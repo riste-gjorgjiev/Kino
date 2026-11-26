@@ -6,6 +6,11 @@ Notable changes to Kino. Format loosely follows [Keep a Changelog](https://keepa
 
 ### Added
 
+- PostgreSQL persistence: Flyway migrations (`users`, `refresh_tokens`), Spring Data JPA entities/repositories, `ddl-auto=validate`; `db` service with a persistent volume and healthcheck in `docker-compose.yml`.
+- JWT authentication: `POST /api/auth/register|login|refresh|logout` and `GET /api/auth/me`; 15-minute HS256 access tokens and rotating, hashed, revocable refresh tokens with family-wide revocation on replay.
+- `SecurityConfig` (stateless, CORS via a shared `CorsConfigurationSource`, JSON 401/403 through `ApiErrorDto`); every `/api/**` endpoint except the auth entry points now requires a bearer token.
+- Frontend auth foundation: `AuthService` (signals), `authInterceptor` (single-flight refresh + replay), `authGuard`/`guestGuard`, `TokenStorage`, login and register pages, guarded profile placeholder, account menu (desktop) and Profile/Sign-in tab (mobile).
+- `KINO_DB_*` and `KINO_JWT_SECRET` environment variables (see `.env.example`); JWT secret validated at startup.
 - Person/actor detail pages: `GET /api/person/{id}` with biography, profile, dates, and a merged movie+TV filmography (sorted by date, capped at 50).
 - Frontend person page (`/person/:id`) with filmography grid; cast cards on details pages now link to it.
 - Mobile bottom tab bar (Home, Movies, TV, Search) for ≤768px screens.
@@ -23,6 +28,9 @@ Notable changes to Kino. Format loosely follows [Keep a Changelog](https://keepa
 - `CHANGELOG.md` (this file).
 
 ### Changed
+
+- Backend tests run on H2 in PostgreSQL mode (`create-drop`, Flyway off); the full auth flow is covered by `AuthFlowIntegrationTest`. Frontend gained specs for the auth service, interceptor, guards, pages and navigation.
+- `GlobalExceptionHandler` maps upstream network failures to 502, hides internal messages on 500, and handles `NotFoundException`/`ConflictException`/`DataIntegrityViolationException`/`BadCredentialsException`.
 
 - Recommendations + similar cap aligned at **12** items.
 - Media cards, cast cards, keyword chips, and episode cards now have consistent hover/active transitions.

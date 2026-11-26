@@ -6,11 +6,15 @@ A quick reference for how Kino is put together. Read this before making structur
 
 ```
 Angular SPA  ──HTTP──▶  Spring Boot API  ──RestClient──▶  TMDB API
- (kino-frontend)          (kino-backend)                    (external)
+ (kino-frontend)          (kino-backend)          │           (external)
+                                │                └──▶ JPA ──▶ PostgreSQL
+                                └── JWT auth (user-owned data)
 ```
 
 - The backend is the **only** thing that talks to TMDB. It hides the API key and normalises the data.
 - The frontend never sees a raw TMDB payload; it consumes Kino's own API DTOs.
+- Kino's own (user-owned) data — accounts, sessions; later watchlists, ratings, reviews — lives in
+  PostgreSQL. TMDB content is never copied into the database for the public catalogue.
 
 ## Backend layering
 
@@ -28,9 +32,12 @@ controller  →  service  →  tmdb/TmdbClient  →  TMDB REST API
 | `tmdb.TmdbClient` | One method per TMDB endpoint; builds URLs and deserialises into `dto/tmdb/**`. |
 | `dto/api` | **Public** API contract. Safe to serialise to the frontend. |
 | `dto/tmdb` | **Internal** TMDB models. Must not leak into responses. |
-| `config` | CORS, caching, REST client, request logging. |
+| `user` | Accounts: `entity/User`, `entity/RefreshToken`, `Role`; repositories; `security/KinoUserPrincipal` + `KinoUserDetailsService`. |
+| `auth` | Identity: `AuthController`, `AuthService`, `JwtService`, `RefreshTokenService`, `JwtAuthenticationFilter`, `JsonSecurityErrorHandler`, auth DTOs. |
+| `config` | CORS (`CorsConfigurationSource`), caching, REST client, request logging, `SecurityConfig`, `JwtProperties`, `AuthConfig`. |
 | `util` | Small stateless helpers (e.g. `ImageUrlBuilder`). |
-| `exception` | `GlobalExceptionHandler` + `ApiErrorDto`. |
+| `exception` | `GlobalExceptionHandler` + `ApiErrorDto`; `NotFoundException` (404), `ConflictException` (409). |
+| `resources/db/migration` | Flyway migrations (`V1__…`). Schema is owned here, never by Hibernate. |
 
 ### DTO rules
 
@@ -40,6 +47,8 @@ controller  →  service  →  tmdb/TmdbClient  →  TMDB REST API
 4. `MediaType` (enum `MOVIE`/`TV`) is used for typing media; it serialises as `"MOVIE"`/`"TV"`.
 5. **Frontend mirroring:** `dto/api/**` is mirrored by hand in `kino-frontend/src/app/core/models/*.ts`. When you change a backend API DTO, update the matching frontend interface in the same change.
 6. TV seasons use `SeasonDto` (list), `SeasonDetailsDto` (season + episodes) and `EpisodeDto`; these are public models and must stay separate from the TMDB season/episode DTOs.
+7. Entities (`user.entity.*`) are **persistence** models. Never return an entity from a controller; map it to a `dto/api` model (see `AuthResponse`, `UserDto`).
+8. Auth request DTOs (`auth.dto.*Request`) carry Bean Validation annotations so failures flow into the same `fieldErrors` shape as every other endpoint.
 
 ### Filtering, sorting, pagination
 
@@ -68,10 +77,26 @@ controller  →  service  →  tmdb/TmdbClient  →  TMDB REST API
 | GET | `/api/search/tv` | `query` |
 | GET | `/api/search/all` | `query`, multi-search (people filtered out) |
 | GET | `/api/person/{id}` | Person details (bio, filmography) |
+| POST | `/api/auth/register` | Public. `{email, password, displayName}` → 201 `AuthResponse`; duplicate → 409 |
+| POST | `/api/auth/login` | Public. `{email, password}` → 200 `AuthResponse`; bad credentials → 401 |
+| POST | `/api/auth/refresh` | Public. `{refreshToken}` → 200 rotated `AuthResponse`; replayed token → 401 and its family is revoked |
+| POST | `/api/auth/logout` | Bearer. `{refreshToken}` → 204 (idempotent) |
+| GET | `/api/auth/me` | Bearer. Current `UserDto` |
 
-All list endpoints accept `page`, `yearFrom`, `yearTo`, `sortBy`, `sortOrder`.
+All media list endpoints accept `page`, `yearFrom`, `yearTo`, `sortBy`, `sortOrder`.
 
 Actuator: `GET /actuator/health`, `GET /actuator/mappings`.
+
+### Authentication & authorization
+
+- Stateless: `Authorization: Bearer <access token>` (HS256 JWT, 15-minute lifetime, claims
+  `sub`=user id, `email`, `role`).
+- Access rules: `/api/auth/register|login|refresh`, `OPTIONS /**` and `/actuator/health/**` are
+  public; **every other `/api/**` endpoint requires a valid access token**; anything else is denied.
+- Refresh tokens are 256-bit random values, stored only as SHA-256 hashes, grouped into a family per
+  login. Rotation revokes the previous token; presenting a revoked token revokes the whole family.
+- 401/403 are rendered as `ApiErrorDto` JSON by `JsonSecurityErrorHandler`.
+- Every account is `USER`; registration cannot choose a role.
 
 ## Frontend structure
 
@@ -79,7 +104,10 @@ Actuator: `GET /actuator/health`, `GET /actuator/mappings`.
 src/app/
 ├── core/models/          # hand-written DTO interfaces mirroring dto/api
 ├── kino-api.service.ts   # single HttpClient wrapper for the backend
-├── pages/                # routed pages: home, media-list-page, search, details, person
+├── core/auth/            # AuthService (signals), authInterceptor, authGuard/guestGuard, TokenStorage
+├── core/forms/           # describeError (ApiErrorDto → user message)
+├── pages/                # routed pages: home, media-list-page, search, details, person,
+│                         # auth/login, auth/register, profile (guarded placeholder)
 ├── shared/               # reusable components: media-card, media-carousel,
 │                         # filter-controls, video-*, keyword-section,
 │                         # trailer-modal, season-episode-guide
@@ -89,7 +117,9 @@ src/app/
 - Standalone components only; no `NgModule`.
 - Templates use the built-in `@if`/`@for` control flow (not `*ngIf`/`*ngFor`).
 - Routes are **lazy-loaded** via `loadComponent` in `app.routes.ts`.
-- Route conventions: `/movies/:category`, `/tv/:category`, `/movies/details/:id`, `/tv/details/:id`, `/person/:id`, `/search`.
+- Route conventions: `/movies/:category`, `/tv/:category`, `/movies/details/:id`, `/tv/details/:id`, `/person/:id`, `/search`, `/login`, `/register`, `/profile` (guarded).
+- Auth: `core/auth/` holds `AuthService` (signals), `authInterceptor`, `authGuard`/`guestGuard` and `TokenStorage`. The interceptor attaches the bearer token, refreshes once on a 401 (single-flight, shared by concurrent requests) and replays the request; a failed refresh clears the session and redirects to `/login?returnUrl=…`. The session lives in `localStorage` under `kino.auth.*`.
+- Navigation shows Sign in / Sign up or an account menu on desktop, and a Profile (or Sign in) tab on mobile.
 - Navigation: a top bar with Movies/TV dropdowns on desktop (≥769px); a fixed **bottom tab bar** (Home, Movies, TV, Search) on mobile (≤768px).
 - The API base URL comes from `environment.apiUrl`:
   - dev (`environment.ts`): `http://localhost:8080/api`
@@ -99,7 +129,9 @@ src/app/
 
 - Backend config lives in `kino-backend/src/main/resources/application.properties`.
 - The TMDB key is read from the `TMDB_API_KEY` env var (`.env` is loaded optionally via `spring.config.import`).
-- `kino.cors.allowed-origins` is a comma-separated allow-list, overridable with `KINO_CORS_ALLOWED_ORIGINS` (defaults to local dev plus the deployed Vercel origin; wildcard patterns are intentionally not used).
+- Database: `KINO_DB_URL` / `KINO_DB_USER` / `KINO_DB_PASSWORD` (defaults target `localhost:5432/kino`; Compose overrides the host to `db`). Schema is managed by Flyway (`resources/db/migration`) with `ddl-auto=validate`.
+- JWT: `KINO_JWT_SECRET` is required (≥ 32 characters) and the app fails fast without it; lifetimes are `kino.jwt.access-token-ttl` / `refresh-token-ttl`.
+- `kino.cors.allowed-origins` is a comma-separated allow-list, overridable with `KINO_CORS_ALLOWED_ORIGINS` (defaults to local dev plus the deployed Vercel origin; wildcard patterns are intentionally not used). It backs a single `CorsConfigurationSource` bean shared by Spring Security and MVC.
 
 ## Caching
 
@@ -108,8 +140,11 @@ src/app/
 
 ## Testing
 
-- **Backend:** JUnit 5 + Mockito. Service tests are plain unit tests; controller tests use `@WebMvcTest`; `TmdbClient` is tested against `MockRestServiceServer`. Tests are hermetic — they use `src/test/resources/application.properties` and never need a real `.env`.
+- **Backend:** JUnit 5 + Mockito. Service tests are plain unit tests; controller tests use `@WebMvcTest`; `TmdbClient` is tested against `MockRestServiceServer`. Tests are hermetic — they use `src/test/resources/application.properties` (H2 in PostgreSQL mode, `ddl-auto=create-drop`, Flyway off) and never need a real `.env` or database.
+  - Boot 4's `@WebMvcTest` slice loads Spring Security auto-configuration *and* user `@Configuration` classes, so slice tests import `TestSecurityConfig` and exclude `SecurityConfig`/`JwtAuthenticationFilter` to keep media endpoints open.
+  - `AuthFlowIntegrationTest` boots the full application (H2) and drives the real filter chain: register → login → refresh/replay → logout → `me`.
+  - Flyway migrations are verified against real PostgreSQL (see `docs/RUNNING.md`); a Testcontainers profile is planned.
 - **Frontend:** Vitest. Component/page specs plus service tests.
-- **E2E:** Playwright smoke test (`kino-frontend/e2e/`) with mocked API routes, so it needs neither a backend nor a TMDB key. It drives the real SPA through home → details → list → search.
+- **E2E:** Playwright tests (`kino-frontend/e2e/`) with mocked API routes, so they need neither a backend nor a TMDB key. They drive the real SPA through home → details → list → search, and through sign-in → guarded route → sign-out.
 
 See [RUNNING.md](RUNNING.md) for commands.

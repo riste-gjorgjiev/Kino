@@ -9,8 +9,13 @@ Known issues, deferred work and follow-ups. Not a commitment — just so nothing
   - Verify the frontend build arg for the API URL before merging (the branch changed `environment.prod.ts` to `/api`; `main` now also does).
 - ⏸️ **CI on `main`.** The GitHub Actions workflow exists only on the deferred branch. Add a build/test workflow to `main` when the DevOps branch is re-applied.
 
+- ⏸️ **Flyway verification in CI.** `./mvnw test` runs on H2 (no Flyway), and the migrations are verified against a real PostgreSQL manually. Add a `-Pit` Testcontainers profile (Postgres image, `@Tag("integration")`) once CI on `main` exists.
+- ⏸️ **Auth hardening (Phase 5 / W19–W20).** Email verification, password reset, login rate limiting/account lockout, refresh-token cleanup job (`RefreshTokenService.deleteExpired` already exists, no scheduler yet), admin role, profile editing. Refresh tokens live in `localStorage`; httpOnly-cookie storage is a Phase 5 security-hardening candidate.
+- ⚠️ **Media API is authenticated.** W11–W12 protect every `/api/**` endpoint (only `/api/auth/register|login|refresh` and health are public). If anonymous browsing is wanted again, relax `SecurityConfig` to `permitAll` for the GET media endpoints; the frontend already tolerates it.
+
 ## Known limitations
 
+- **Auth tokens in localStorage.** Readable by any script on the page (XSS). Bounded by 15-minute access tokens and refresh rotation with replay detection.
 - **Filtering scope.** `MediaFilterService` filters and sorts only the current TMDB page (20 items); it does not fetch additional pages to fill a filtered result set. `totalPages`/`totalResults` are passed through from TMDB, so paging metadata stays correct. The UI states this explicitly: "Filters and sorting apply to the current page of results." Fetching multiple pages per request remains a possible future improvement.
 - **Person search.** Multi-search (`/api/search/all`) filters out people. People are discoverable through cast clicks on details pages. Adding a person search tab is a possible future improvement.
 
