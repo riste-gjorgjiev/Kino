@@ -38,15 +38,49 @@ const paged = (items: unknown[]) => ({
   totalResults: items.length
 });
 
-async function mockApi(page: Page): Promise<void> {
+const AUTH_UNAUTHORISED = { status: 401, message: 'Authentication required' };
+
+/** JWT-shaped token with a far-future expiry so the SPA considers the session live. */
+function fakeAccessToken(): string {
+  const payload = Buffer.from(
+    JSON.stringify({ sub: '1', exp: Math.floor(Date.now() / 1000) + 3600 })
+  ).toString('base64url');
+  return `header.${payload}.signature`;
+}
+
+/** Route handler that records routes needing a token and replays mocks when one is present. */
+async function mockApi(page: Page, options: { requireAuthFor?: RegExp } = {}): Promise<void> {
   await page.route('**/api/**', async route => {
-    const path = new URL(route.request().url()).pathname.replace(/^\/api/, '');
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace(/^\/api/, '');
     const json = async (body: unknown) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify(body)
       });
+
+    if (path.startsWith('/auth/')) {
+      return json({
+        accessToken: fakeAccessToken(),
+        refreshToken: 'refresh-token',
+        expiresInSeconds: 900,
+        refreshExpiresInSeconds: 2592000,
+        user: { id: 1, email: 'test@example.com', displayName: 'Test User', role: 'USER', createdAt: new Date(0).toISOString() }
+      });
+    }
+
+    if (options.requireAuthFor?.test(path)) {
+      const authorization = request.headers()['authorization'];
+      if (!authorization?.startsWith('Bearer ')) {
+        return route.fulfill({
+          status: 401,
+          contentType: 'application/json',
+          body: JSON.stringify(AUTH_UNAUTHORISED)
+        });
+      }
+      return json(paged([movieCard(2, 'Members Movie')]));
+    }
 
     if (path.startsWith('/movies/trending')) {
       return json(paged([movieCard(1, 'Trending Movie')]));
@@ -92,4 +126,32 @@ test('smoke: home → details → list → search', async ({ page }) => {
   await page.getByPlaceholder('Search movies or TV...').fill('batman');
   await page.getByRole('button', { name: 'Search' }).click();
   await expect(page.getByText('Batman Begins')).toBeVisible();
+});
+
+test('smoke: sign in, guarded route keeps the session, sign out', async ({ page }) => {
+  await mockApi(page, { requireAuthFor: /^\/movies\/popular$/ });
+
+  // Guarded page while signed out → redirected to /login with a return URL.
+  await page.goto('/profile');
+  await expect(page).toHaveURL(/\/login\?returnUrl=%2Fprofile/);
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+
+  await page.getByLabel('Email').fill('test@example.com');
+  await page.getByLabel('Password').fill('password123');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByText('Test User')).toBeVisible();
+
+  // Authenticated API calls now carry the bearer token (mock returns 200 only with it).
+  await page.goto('/movies/popular');
+  await expect(page.getByText('Members Movie')).toBeVisible();
+
+  // Sign out from the account menu returns to home and hides the account.
+  await page.getByRole('button', { name: /Test User/ }).hover();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+
+  // And the guarded route is blocked again.
+  await page.goto('/profile');
+  await expect(page).toHaveURL(/\/login/);
 });
