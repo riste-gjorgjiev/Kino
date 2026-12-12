@@ -164,7 +164,7 @@ class TvControllerTest {
     void details_callsMediaDetailsServiceWithId() throws Exception {
         MediaDetailsDto details = TestDataFactory.createTvDetailsDto();
 
-        when(mediaDetailsService.getTvDetails(1399L)).thenReturn(details);
+        when(mediaDetailsService.getTvDetails(eq(1399L), isNull())).thenReturn(details);
 
         mockMvc.perform(get("/api/tv/1399"))
             .andExpect(status().isOk())
@@ -172,7 +172,7 @@ class TvControllerTest {
             .andExpect(jsonPath("$.title").value("Test TV Show"))
             .andExpect(jsonPath("$.mediaType").value("TV"));
 
-        verify(mediaDetailsService).getTvDetails(1399L);
+        verify(mediaDetailsService).getTvDetails(eq(1399L), isNull());
     }
 
     @Test

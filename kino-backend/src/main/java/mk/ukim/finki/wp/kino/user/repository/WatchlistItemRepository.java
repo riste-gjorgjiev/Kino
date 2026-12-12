@@ -1,0 +1,26 @@
+package mk.ukim.finki.wp.kino.user.repository;
+
+import mk.ukim.finki.wp.kino.dto.api.MediaItemType;
+import mk.ukim.finki.wp.kino.user.entity.WatchlistItem;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.Optional;
+
+public interface WatchlistItemRepository extends JpaRepository<WatchlistItem, Long> {
+
+    Page<WatchlistItem> findByUserId(Long userId, Pageable pageable);
+
+    Page<WatchlistItem> findByUserIdAndItemType(Long userId, MediaItemType itemType, Pageable pageable);
+
+    Optional<WatchlistItem> findByIdAndUserId(Long id, Long userId);
+
+    boolean existsByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumber(
+            Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber, Integer episodeNumber);
+
+    Optional<WatchlistItem> findByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumber(
+            Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber, Integer episodeNumber);
+
+    long countByUserId(Long userId);
+}

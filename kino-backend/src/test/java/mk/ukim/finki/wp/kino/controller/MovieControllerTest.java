@@ -158,7 +158,7 @@ class MovieControllerTest {
     void details_callsMediaDetailsServiceWithId() throws Exception {
         MediaDetailsDto details = TestDataFactory.createMovieDetailsDto();
 
-        when(mediaDetailsService.getMovieDetails(550L)).thenReturn(details);
+        when(mediaDetailsService.getMovieDetails(eq(550L), isNull())).thenReturn(details);
 
         mockMvc.perform(get("/api/movies/550"))
             .andExpect(status().isOk())
@@ -166,6 +166,6 @@ class MovieControllerTest {
             .andExpect(jsonPath("$.title").value("Test Movie"))
             .andExpect(jsonPath("$.mediaType").value("MOVIE"));
 
-        verify(mediaDetailsService).getMovieDetails(550L);
+        verify(mediaDetailsService).getMovieDetails(eq(550L), isNull());
     }
 }

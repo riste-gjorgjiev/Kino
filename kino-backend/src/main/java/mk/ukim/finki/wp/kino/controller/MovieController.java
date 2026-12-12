@@ -9,6 +9,8 @@ import mk.ukim.finki.wp.kino.dto.api.PagedResponseDto;
 import mk.ukim.finki.wp.kino.dto.api.MediaDetailsDto;
 import mk.ukim.finki.wp.kino.service.MediaDetailsService;
 import mk.ukim.finki.wp.kino.service.MovieService;
+import mk.ukim.finki.wp.kino.user.security.KinoUserPrincipal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -25,8 +27,9 @@ public class MovieController {
     }
 
     @GetMapping("/{id}")
-    public MediaDetailsDto details(@PathVariable @Positive long id){
-        return mediaDetailsService.getMovieDetails(id);
+    public MediaDetailsDto details(@PathVariable @Positive long id,
+                                   @AuthenticationPrincipal KinoUserPrincipal principal){
+        return mediaDetailsService.getMovieDetails(id, principal == null ? null : principal.getId());
     }
 
     @GetMapping("/trending")

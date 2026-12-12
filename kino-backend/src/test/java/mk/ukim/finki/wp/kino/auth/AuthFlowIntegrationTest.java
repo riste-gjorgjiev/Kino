@@ -47,6 +47,9 @@ class AuthFlowIntegrationTest {
     private RefreshTokenRepository refreshTokenRepository;
 
     @Autowired
+    private mk.ukim.finki.wp.kino.user.repository.WatchlistItemRepository watchlistItemRepository;
+
+    @Autowired
     private org.springframework.cache.CacheManager cacheManager;
 
     @MockitoBean
@@ -57,6 +60,7 @@ class AuthFlowIntegrationTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        watchlistItemRepository.deleteAll();
         refreshTokenRepository.deleteAll();
         userRepository.deleteAll();
         java.util.Objects.requireNonNull(cacheManager.getCache("popularMovies")).clear();

@@ -12,6 +12,7 @@ import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbVideoResponseDto;
 import mk.ukim.finki.wp.kino.tmdb.TmdbClient;
 import mk.ukim.finki.wp.kino.util.ImageUrlBuilder;
 import mk.ukim.finki.wp.kino.util.TestDataFactory;
+import mk.ukim.finki.wp.kino.watchlist.WatchlistService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -32,11 +33,15 @@ class MediaDetailsServiceTest {
     @Mock
     private TmdbClient tmdbClient;
 
+    @Mock
+    private WatchlistService watchlistService;
+
     private MediaDetailsService mediaDetailsService;
 
     @BeforeEach
     void setUp() {
-        mediaDetailsService = new MediaDetailsService(tmdbClient, new ImageUrlBuilder("https://image.tmdb.org/t/p/w500"));
+        mediaDetailsService = new MediaDetailsService(
+                tmdbClient, new ImageUrlBuilder("https://image.tmdb.org/t/p/w500"), watchlistService);
     }
 
     @Test
@@ -298,5 +303,33 @@ class MediaDetailsServiceTest {
         assertNotNull(result);
         assertTrue(result.getKeywords().isEmpty());
         assertTrue(result.getRecommendations().isEmpty());
+    }
+
+    @Test
+    void getMovieDetails_anonymousViewerHasNoPersonalState() {
+        when(tmdbClient.getMovieDetails(anyLong())).thenReturn(TestDataFactory.createMovieDetails());
+        when(tmdbClient.getMovieCredits(anyLong())).thenReturn(TestDataFactory.createCredits());
+        when(tmdbClient.getMovieVideos(anyLong())).thenReturn(TestDataFactory.createTmdbVideoResponse(new ArrayList<>()));
+        when(tmdbClient.getMovieRecommendations(anyLong(), anyInt())).thenReturn(new TmdbPagedResponse<>(1, new ArrayList<TmdbMovieDto>(), 1, 0));
+        when(tmdbClient.getMovieSimilar(anyLong(), anyInt())).thenReturn(new TmdbPagedResponse<>(1, new ArrayList<TmdbMovieDto>(), 1, 0));
+
+        MediaDetailsDto result = mediaDetailsService.getMovieDetails(1L);
+
+        assertNull(result.getPersonal());
+    }
+
+    @Test
+    void getMovieDetails_signedInViewerGetsWatchlistState() {
+        when(tmdbClient.getMovieDetails(anyLong())).thenReturn(TestDataFactory.createMovieDetails());
+        when(tmdbClient.getMovieCredits(anyLong())).thenReturn(TestDataFactory.createCredits());
+        when(tmdbClient.getMovieVideos(anyLong())).thenReturn(TestDataFactory.createTmdbVideoResponse(new ArrayList<>()));
+        when(tmdbClient.getMovieRecommendations(anyLong(), anyInt())).thenReturn(new TmdbPagedResponse<>(1, new ArrayList<TmdbMovieDto>(), 1, 0));
+        when(tmdbClient.getMovieSimilar(anyLong(), anyInt())).thenReturn(new TmdbPagedResponse<>(1, new ArrayList<TmdbMovieDto>(), 1, 0));
+        when(watchlistService.isSaved(7L, mk.ukim.finki.wp.kino.dto.api.MediaItemType.MOVIE, 1L)).thenReturn(true);
+
+        MediaDetailsDto result = mediaDetailsService.getMovieDetails(1L, 7L);
+
+        assertNotNull(result.getPersonal());
+        assertTrue(result.getPersonal().isInWatchlist());
     }
 }
