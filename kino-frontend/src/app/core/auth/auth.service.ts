@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, tap } from 'rxjs';
+import { Observable, Subject, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthResponse, LoginRequest, RegisterRequest, UserDto } from '../models/auth.models';
 import { TokenStorage } from './token-storage';
@@ -65,7 +65,12 @@ export class AuthService {
     TokenStorage.clear();
     this.tokenSignal.set(null);
     this.userSignal.set(null);
+    // Elements (interceptor, guards, sign-out) share this reset point.
+    this.sessionCleared.next();
   }
+
+  /** Emits whenever the session is cleared, so user-scoped state can reset. */
+  readonly sessionCleared = new Subject<void>();
 
   private apply(response: AuthResponse): void {
     TokenStorage.save(response.accessToken, response.refreshToken, response.user);

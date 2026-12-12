@@ -28,7 +28,8 @@ const movieDetails = (id: number, title: string) => ({
   cast: [],
   videos: [],
   keywords: [],
-  recommendations: []
+  recommendations: [],
+  personal: null
 });
 
 const paged = (items: unknown[]) => ({
@@ -59,6 +60,35 @@ async function mockApi(page: Page, options: { requireAuthFor?: RegExp } = {}): P
         contentType: 'application/json',
         body: JSON.stringify(body)
       });
+
+    if (path === '/watchlist') {
+      if (request.method() === 'PUT') {
+        const body = JSON.parse(request.postData() ?? '{}');
+        return route.fulfill({
+          status: 201,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            id: 99,
+            itemType: body.mediaType,
+            mediaType: body.mediaType === 'MOVIE' ? 'MOVIE' : 'TV',
+            tmdbId: body.tmdbId,
+            title: 'Trending Movie',
+            subtitle: null,
+            posterUrl: null,
+            releaseDate: '2024-01-01',
+            rating: 7.5,
+            addedAt: new Date(0).toISOString(),
+            detailId: body.tmdbId,
+            seasonNumber: body.seasonNumber ?? null,
+            episodeNumber: body.episodeNumber ?? null,
+          }),
+        });
+      }
+      return json(paged([]));
+    }
+    if (path.startsWith('/watchlist/')) {
+      return route.fulfill({ status: 204, body: '' });
+    }
 
     if (path.startsWith('/auth/')) {
       return json({
@@ -144,6 +174,13 @@ test('smoke: sign in, guarded route keeps the session, sign out', async ({ page 
   // Authenticated API calls now carry the bearer token (mock returns 200 only with it).
   await page.goto('/movies/popular');
   await expect(page.getByText('Members Movie')).toBeVisible();
+
+  // Saving and unsaving a title from its details page.
+  await page.goto('/movies/details/1');
+  const saveButton = page.getByRole('button', { name: 'Add to watchlist' });
+  await expect(saveButton).toBeVisible();
+  await saveButton.click();
+  await expect(page.getByRole('button', { name: 'Remove from watchlist' })).toBeVisible();
 
   // Sign out from the account menu returns to home and hides the account.
   await page.getByRole('button', { name: /Test User/ }).hover();

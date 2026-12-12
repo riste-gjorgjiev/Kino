@@ -9,11 +9,12 @@ import {TrailerModalComponent} from '../../shared/trailer-modal/trailer-modal.co
 import {MediaCarouselComponent} from '../../shared/media-carousel/media-carousel.component';
 import {KeywordSectionComponent} from '../../shared/keyword-section/keyword-section.component';
 import {SeasonEpisodeGuideComponent} from '../../shared/season-episode-guide/season-episode-guide.component';
+import {WatchlistButtonComponent} from '../../shared/watchlist-button/watchlist-button.component';
 
 @Component({
   selector: 'app-details',
   standalone: true,
-  imports: [RouterLink, VideoSectionComponent, TrailerModalComponent, MediaCarouselComponent, KeywordSectionComponent, SeasonEpisodeGuideComponent],
+  imports: [RouterLink, VideoSectionComponent, TrailerModalComponent, MediaCarouselComponent, KeywordSectionComponent, SeasonEpisodeGuideComponent, WatchlistButtonComponent],
   templateUrl: './details.html',
   styleUrl: './details.css',
 })

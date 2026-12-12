@@ -4,10 +4,13 @@ import { KinoApiService } from '../../kino-api.service';
 import { SeasonDto } from '../../core/models/season-dto';
 import { SeasonDetailsDto } from '../../core/models/season-details-dto';
 import { EpisodeDto } from '../../core/models/episode-dto';
+import { WatchlistService } from '../../core/watchlist/watchlist.service';
+import { WatchlistButtonComponent } from '../watchlist-button/watchlist-button.component';
 
 @Component({
   selector: 'app-season-episode-guide',
   standalone: true,
+  imports: [WatchlistButtonComponent],
   templateUrl: './season-episode-guide.component.html',
   styleUrl: './season-episode-guide.component.css'
 })
@@ -23,6 +26,33 @@ export class SeasonEpisodeGuideComponent implements OnInit {
   error = '';
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly watchlist = inject(WatchlistService);
+
+  /** Saved keys change over time, so saved-ness is recomputed when they do. */
+  readonly savedKeys = this.watchlist.savedKeys;
+
+  isEpisodeSaved(episode: EpisodeDto): boolean {
+    const seasonNumber = this.season?.seasonNumber ?? this.selectedSeasonNumber;
+    if (seasonNumber == null || episode.episodeNumber == null) return false;
+    // Read the signal so the template re-evaluates when the set changes.
+    this.savedKeys();
+    return this.watchlist.isSaved({
+      mediaType: 'EPISODE',
+      tmdbId: this.tvId,
+      seasonNumber,
+      episodeNumber: episode.episodeNumber,
+    });
+  }
+
+  episodeTarget(episode: EpisodeDto) {
+    return {
+      mediaType: 'EPISODE' as const,
+      tmdbId: this.tvId,
+      seasonNumber: this.season?.seasonNumber ?? this.selectedSeasonNumber,
+      episodeNumber: episode.episodeNumber,
+    };
+  }
+
 
   constructor(private api: KinoApiService) {}
 
