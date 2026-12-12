@@ -145,6 +145,7 @@ The production frontend build uses the relative `/api` URL, which the nginx conf
 | `docker compose up` asks for `TMDB_API_KEY` / `KINO_JWT_SECRET` | Create the root `.env` (see above) |
 | Backend refuses to start with a JWT error | `KINO_JWT_SECRET` missing or shorter than 32 characters |
 | Backend fails with "Schema validation: missing table" | Flyway did not run — check the datasource URL/user and that `spring-boot-starter-flyway` is on the classpath |
+| Watchlist save returns 502 | The title could not be resolved on TMDB (bad/expired `TMDB_API_KEY`, or TMDB is down). Nothing was written; retry once TMDB is reachable. |
 | `401 Authentication required` from `/api/…` | The media API now requires a bearer token; sign in through the app or send `Authorization: Bearer <token>` |
 | Frontend can't reach the API locally | Backend not running on :8080, or CORS origin missing from `kino.cors.allowed-origins` |
 | Backend tests fail on context startup | Should not happen — tests are hermetic. If it does, check `kino-backend/src/test/resources/application.properties` |

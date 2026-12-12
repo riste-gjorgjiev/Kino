@@ -34,6 +34,7 @@ controller  →  service  →  tmdb/TmdbClient  →  TMDB REST API
 | `dto/tmdb` | **Internal** TMDB models. Must not leak into responses. |
 | `user` | Accounts: `entity/User`, `entity/RefreshToken`, `Role`; repositories; `security/KinoUserPrincipal` + `KinoUserDetailsService`. |
 | `auth` | Identity: `AuthController`, `AuthService`, `JwtService`, `RefreshTokenService`, `JwtAuthenticationFilter`, `JsonSecurityErrorHandler`, auth DTOs. |
+| `watchlist` | User-owned saved titles: `WatchlistController`, `WatchlistService`, `MediaSnapshotService` (TMDB → display snapshot), request/entry DTOs. |
 | `config` | CORS (`CorsConfigurationSource`), caching, REST client, request logging, `SecurityConfig`, `JwtProperties`, `AuthConfig`. |
 | `util` | Small stateless helpers (e.g. `ImageUrlBuilder`). |
 | `exception` | `GlobalExceptionHandler` + `ApiErrorDto`; `NotFoundException` (404), `ConflictException` (409). |
@@ -47,8 +48,9 @@ controller  →  service  →  tmdb/TmdbClient  →  TMDB REST API
 4. `MediaType` (enum `MOVIE`/`TV`) is used for typing media; it serialises as `"MOVIE"`/`"TV"`.
 5. **Frontend mirroring:** `dto/api/**` is mirrored by hand in `kino-frontend/src/app/core/models/*.ts`. When you change a backend API DTO, update the matching frontend interface in the same change.
 6. TV seasons use `SeasonDto` (list), `SeasonDetailsDto` (season + episodes) and `EpisodeDto`; these are public models and must stay separate from the TMDB season/episode DTOs.
-7. Entities (`user.entity.*`) are **persistence** models. Never return an entity from a controller; map it to a `dto/api` model (see `AuthResponse`, `UserDto`).
-8. Auth request DTOs (`auth.dto.*Request`) carry Bean Validation annotations so failures flow into the same `fieldErrors` shape as every other endpoint.
+7. Watchlist rows store a **snapshot** (`MediaSnapshotDto`) captured when the title is saved, so lists never need TMDB to render. The snapshot is refreshed when the title is saved again.
+8. Entities (`user.entity.*`) are **persistence** models. Never return an entity from a controller; map it to a `dto/api` model (see `AuthResponse`, `UserDto`).
+9. Auth request DTOs (`auth.dto.*Request`) carry Bean Validation annotations so failures flow into the same `fieldErrors` shape as every other endpoint.
 
 ### Filtering, sorting, pagination
 
@@ -82,6 +84,9 @@ controller  →  service  →  tmdb/TmdbClient  →  TMDB REST API
 | POST | `/api/auth/refresh` | Public. `{refreshToken}` → 200 rotated `AuthResponse`; replayed token → 401 and its family is revoked |
 | POST | `/api/auth/logout` | Bearer. `{refreshToken}` → 204 (idempotent) |
 | GET | `/api/auth/me` | Bearer. Current `UserDto` |
+| PUT | `/api/watchlist` | Bearer. `{mediaType, tmdbId, seasonNumber?, episodeNumber?}` → 201 new / 200 existing entry (idempotent) |
+| DELETE | `/api/watchlist/{id}` | Bearer. 204; 404 when the item is not yours |
+| GET | `/api/watchlist` | Bearer. `page` (20/page), `sortBy=added\|title\|releaseDate\|rating`, `sortOrder`, `itemType` |
 
 All media list endpoints accept `page`, `yearFrom`, `yearTo`, `sortBy`, `sortOrder`.
 
@@ -97,6 +102,7 @@ Actuator: `GET /actuator/health`, `GET /actuator/mappings`.
   login. Rotation revokes the previous token; presenting a revoked token revokes the whole family.
 - 401/403 are rendered as `ApiErrorDto` JSON by `JsonSecurityErrorHandler`.
 - Every account is `USER`; registration cannot choose a role.
+- Details responses carry `personal: {inWatchlist}` for signed-in callers and `null` for anonymous ones; the viewer id always comes from the JWT, never from a request parameter.
 
 ## Frontend structure
 
@@ -105,12 +111,13 @@ src/app/
 ├── core/models/          # hand-written DTO interfaces mirroring dto/api
 ├── kino-api.service.ts   # single HttpClient wrapper for the backend
 ├── core/auth/            # AuthService (signals), authInterceptor, authGuard/guestGuard, TokenStorage
+├── core/watchlist/       # WatchlistService: saved-key signals + list/add/remove
 ├── core/forms/           # describeError (ApiErrorDto → user message)
 ├── pages/                # routed pages: home, media-list-page, search, details, person,
 │                         # auth/login, auth/register, profile (guarded placeholder)
 ├── shared/               # reusable components: media-card, media-carousel,
 │                         # filter-controls, video-*, keyword-section,
-│                         # trailer-modal, season-episode-guide
+│                         # trailer-modal, season-episode-guide, watchlist-button
 └── app.routes.ts         # route table
 ```
 

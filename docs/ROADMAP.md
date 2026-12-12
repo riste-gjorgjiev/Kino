@@ -1,7 +1,7 @@
 # 🎬 Kino — Roadmap
 
 > **Document version:** 2.0
-> **Last updated:** 2026-11-27
+> **Last updated:** 2026-12-12
 > **Status:** Living document
 >
 > Status markers used below: ✅ Done · 🚧 In progress · ⬜ Not started · ⏸️ Deferred (see the [docs index](README.md))
@@ -99,12 +99,13 @@ W5–W10 are complete — see [weekly/week5-trailers.md](weekly/week5-trailers.m
 | Week | Focus | Deliverables |
 |------|-------|--------------|
 | **W11–W12** ✅ | Database & Auth Infrastructure | PostgreSQL + Flyway + Spring Data JPA; JWT auth (register / login / refresh / logout / me); guarded API surface; frontend auth foundation (token storage, interceptor with single-flight refresh, guards, login/register pages, account menu). |
-| **W13–W14** | Watchlist | Users can add/remove movies and TV shows to a personal watchlist; persisted in DB. |
+| **W13** ✅ | Watchlist (backend + save UI) | `watchlist_items` table with snapshots; idempotent save/remove/list endpoints for movies, TV shows and episodes; `personal.inWatchlist` on details; save toggles on details pages and episode rows. |
+| **W14** | Watchlist page | `/watchlist` view with type filter, sorting and removal. |
 | **W15–W16** | Favorites & Ratings | Favorite titles; 1–10 star ratings stored locally. |
 | **W17–W18** | Reviews | Users can write text reviews; review list on detail pages. |
 | **W19–W20** | User Profile & Activity | Profile page showing watchlist, favorites, ratings, and recent reviews. |
 
-W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11-12-database-auth.md). Next up: **W13–W14 Watchlist**.
+W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11-12-database-auth.md). W13 (watchlist backend + save UI) is complete — see [weekly/week13-watchlist.md](weekly/week13-watchlist.md). Next up: **W14 Watchlist page**.
 
 **Milestone:** Kino transitions from a discovery app to a personal tracking app.
 
@@ -196,7 +197,7 @@ W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11
 
 ## 8. Immediate Next Steps
 
-1. **Continue Phase 3 with W13–W14 (Watchlist):** `watchlist_items` table (V3), save media snapshots resolved through TMDB, add/remove/list endpoints, watchlist button on details cards/pages and a watchlist view.
+1. **Build the W14 watchlist page:** `/watchlist` grid on top of `GET /api/watchlist` (type filter, sort, remove), with a nav entry and count.
 2. Re-apply the deferred DevOps branch (Dockerfile hardening, CI/CD, Kubernetes) and standardise the namespace — see [backlog](plans/backlog.md). CI on `main` should also run `./mvnw test`, `npm test` and the Flyway-against-Postgres check.
 3. Add API documentation (OpenAPI/Swagger), including the auth endpoints.
 4. Run a manual Lighthouse audit to confirm the Phase 2 mobile score target (≥80).

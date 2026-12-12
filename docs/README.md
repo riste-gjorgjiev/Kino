@@ -35,6 +35,7 @@ Used throughout the docs:
 | 9 | [Person details](weekly/week9-person-details.md) | (summary in the same document) |
 | 10 | [Responsive & animation polish](weekly/week10-responsive-animation.md) | (summary in the same document) |
 | 11–12 | [Database & auth infrastructure](weekly/week11-12-database-auth.md) | (summary, decisions and verification in the same document) |
+| 13 | [Watchlist](weekly/week13-watchlist.md) | (summary, decisions and verification in the same document) |
 
 > Note: `docs/` is tracked in git. It is **not** ignored, and the DevOps guide/report are part of the public repository.
 
