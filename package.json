@@ -1,0 +1,16 @@
+{
+  "name": "kino",
+  "private": true,
+  "description": "Neon infrastructure-as-code for Kino. The backend is Maven/Spring Boot (kino-backend), the frontend is Angular (kino-frontend).",
+  "scripts": {
+    "build": "npm --prefix kino-frontend run build",
+    "start": "npm --prefix kino-frontend start",
+    "test": "npm --prefix kino-frontend test",
+    "neon:plan": "neon config plan",
+    "neon:deploy": "neon deploy"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.21",
+    "@neon/env": "^2.1.23"
+  }
+}

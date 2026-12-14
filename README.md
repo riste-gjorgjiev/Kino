@@ -5,10 +5,10 @@ It uses **Spring Boot (Java)** for the backend and **Angular** for the frontend,
 
 ## 🌐 Live Demo
 
-**Frontend:** https://kino-one-eta.vercel.app/
-**Backend:** https://kino-wt69.onrender.com
+**Frontend:** https://kino.riste-gjorgjiev.dev/ (Cloudflare Pages)
+**Backend:** https://api-kino.riste-gjorgjiev.dev (Oracle Cloud VM, Docker)
 
-> ⚠️ **Note:** The backend is hosted on Render's free tier, which sleeps after inactivity. The first request may take around a minute to wake up.
+> The backend is a small, always-on container on an Oracle Cloud VM. See [docs/RUNNING.md](docs/RUNNING.md#deployed-environments) for how it is deployed.
 
 ## 🛠 Tech Stack
 
@@ -76,8 +76,10 @@ Kino/
 │       ├── kino-api.service.ts   # HttpClient wrapper
 │       └── app.routes.ts
 │
+├── .github/workflows/            # backend image build + Oracle Cloud deploy
 ├── docs/                         # roadmap, architecture, weekly history, devops
-└── docker-compose.yml
+├── docker-compose.yml            # local full stack
+└── docker-compose.prod.yml       # production backend (Oracle VM)
 ```
 
 ## 🔐 Environment Variables
@@ -126,7 +128,7 @@ Backend tests are hermetic and do not require a TMDB key. The E2E suite mocks th
 - [docs/README.md](docs/README.md) — documentation index
 - [docs/ROADMAP.md](docs/ROADMAP.md) — progression plan and current status
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — how the code is organised
-- [docs/RUNNING.md](docs/RUNNING.md) — run & test guide
+- [docs/RUNNING.md](docs/RUNNING.md) — run, test & deploy guide
 - [docs/plans/backlog.md](docs/plans/backlog.md) — known issues & deferred work
 - [CHANGELOG.md](CHANGELOG.md) — notable changes
 

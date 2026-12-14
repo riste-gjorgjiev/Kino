@@ -1,7 +1,7 @@
 export const environment = {
   production: true,
-  // Relative URL so the app works behind any reverse proxy:
-  // - Nginx in the Docker image proxies /api/ to the backend container
-  // - Vercel proxies /api/ to the hosted backend (see vercel.json)
-  apiUrl: '/api'
+  // Absolute URL of the hosted backend. Cloudflare Pages serves only static files,
+  // so the SPA calls the API directly and the backend's CORS must allow the Pages origin.
+  // The local Docker Compose stack overrides the base href with its nginx /api proxy.
+  apiUrl: 'https://api-kino.riste-gjorgjiev.dev/api'
 };

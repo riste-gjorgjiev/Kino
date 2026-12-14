@@ -1,0 +1,24 @@
+# Production stack for the Oracle Cloud VM — backend only.
+# The frontend is hosted on Cloudflare Pages; PostgreSQL is a managed Neon database.
+#
+# Usage on the VM (in ~/kino-api):
+#   docker login ghcr.io -u <user>          # PAT with read:packages
+#   docker compose -f docker-compose.prod.yml pull
+#   docker compose -f docker-compose.prod.yml up -d
+#
+# The .env file next to this file supplies TMDB_API_KEY, KINO_JWT_SECRET,
+# DATABASE_URL / DATABASE_URL_UNPOOLED (from `neon env pull`) and
+# KINO_CORS_ALLOWED_ORIGINS. Never commit it.
+services:
+  backend:
+    image: ghcr.io/riste-gjorgjiev/kino-api:latest
+    container_name: kino-backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PORT: 8080
+      # Route datasource/Flyway through Neon (pooled app traffic, direct migrations).
+      SPRING_PROFILES_ACTIVE: neon
+    ports:
+      # 8080 is used by the photography backend on the same VM.
+      - "8081:8080"

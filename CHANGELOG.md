@@ -45,6 +45,20 @@ Notable changes to Kino. Format loosely follows [Keep a Changelog](https://keepa
 - Caffeine caches added for TV seasons; cache statistics recorded.
 - Filtering/pagination now uses TMDB's `totalPages`/`totalResults`; the UI states that filters apply to the current page.
 - CORS origins are externalised via `KINO_CORS_ALLOWED_ORIGINS`; the wildcard Vercel preview pattern was removed.
+
+### Deployment
+
+- Frontend moved from Vercel to **Cloudflare Pages** (`kino-frontend/wrangler.jsonc`, SPA fallback); `vercel.json` removed.
+- Production bundle calls the backend directly at `https://api-kino.riste-gjorgjiev.dev/api`; the Docker image rewrites it to the relative `/api` for local Compose.
+- Backend moved from Render to an **Oracle Cloud VM** container, built in GitHub Actions and pushed to GHCR (`.github/workflows/deploy-backend.yml`, `docker-compose.prod.yml`).
+- Database is a managed **Neon PostgreSQL**; Flyway applies the schema on first boot.
+- Backend port is configurable via `PORT` (default `8080`); the default CORS origin is now the Pages domain.
+
+### Database (Neon)
+
+- Neon (Lakebase Postgres) linked as infrastructure-as-code: `neon.ts`, `.neon`, root `package.json` with `@neon/config`.
+- `NeonDataSourceEnvironmentPostProcessor` derives the JDBC datasource from `DATABASE_URL` (pooled) and `spring.flyway.*` from `DATABASE_URL_UNPOOLED` (direct), activated by `SPRING_PROFILES_ACTIVE=neon`; `application-neon.properties` sets sensible pool sizes.
+- Root `package.json` gained `build` / `start` / `test` / `neon:*` scripts delegating to `kino-frontend`.
 - Shared `ImageUrlBuilder` and `MediaCardMapper` replace duplicated image/mapping logic across services.
 - Documentation restructured; roadmap and backlog updated (Phase 2 / W5–W10 complete, Phase 3 next).
 

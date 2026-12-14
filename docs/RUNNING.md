@@ -34,7 +34,9 @@ as a Java properties file, so **do not quote them**.
 Schema is managed by Flyway (`kino-backend/src/main/resources/db/migration`) and applied automatically
 on backend start; Hibernate only validates it (`ddl-auto=validate`).
 
-Allowed frontend origins are configured with `KINO_CORS_ALLOWED_ORIGINS` (comma-separated). The default in `application.properties` allows `http://localhost:4200` and the deployed Vercel origin; set the variable to add or replace origins without touching code.
+Allowed frontend origins are configured with `KINO_CORS_ALLOWED_ORIGINS` (comma-separated). The default in `application.properties` allows `http://localhost:4200` and the Cloudflare Pages production origin (`https://kino.riste-gjorgjiev.dev`); set the variable to add or replace origins without touching code. Add `https://*.pages.dev` or specific preview URLs when you need to test deployed previews.
+
+The backend listens on `${PORT:8080}`; container platforms and the Oracle VM can override the port through `PORT`.
 
 ## Local development
 
@@ -130,12 +132,71 @@ docker compose down
 - Backend: http://localhost:8080
 - Database: PostgreSQL container, healthy before the backend starts; data persists in the `kino-pgdata` volume (`docker compose down -v` to reset, which also drops all accounts)
 
-The production frontend build uses the relative `/api` URL, which the nginx config proxies to `backend:8080`.
+The production frontend build is configured with the absolute API URL of the hosted backend (`https://api-kino.riste-gjorgjiev.dev/api`). The Docker image rewrites it back to the relative `/api` at build time so the nginx proxy to `backend:8080` keeps the Compose stack same-origin.
 
 ## Deployed environments
 
-- Frontend: https://kino-one-eta.vercel.app/ (Vercel proxies `/api` to the backend via `vercel.json`)
-- Backend: https://kino-wt69.onrender.com (Render free tier — first request may take ~1 minute to wake)
+- Frontend: https://kino.riste-gjorgjiev.dev/ — Angular SPA on **Cloudflare Pages** (static, config in `kino-frontend/wrangler.jsonc`)
+- Backend: https://api-kino.riste-gjorgjiev.dev — Spring Boot container on an **Oracle Cloud VM**, built and pushed by GitHub Actions and deployed via SSH
+- Database: **Neon PostgreSQL** (managed)
+
+### Neon wiring
+
+`neon.ts` declares the project's Neon services (plain Postgres here) and the branch policy; `neon init` links the project in `.neon` and `neon env pull` writes the connection strings into `.env`:
+
+| Variable | Endpoint | Used by |
+|----------|----------|---------|
+| `DATABASE_URL` | pooled (`-pooler`) | the application's Hikari pool |
+| `DATABASE_URL_UNPOOLED` | direct | Flyway migrations |
+
+Start the backend against Neon with the `neon` profile:
+
+```bash
+cd kino-backend
+SPRING_PROFILES_ACTIVE=neon ./mvnw spring-boot:run
+```
+
+`NeonDataSourceEnvironmentPostProcessor` converts Neon's `postgresql://` URLs into the `jdbc:postgresql://` form Spring needs and splits pooled/direct per Neon's guidance (migrations must not run through PgBouncer). While the profile is active its derived properties take precedence over `KINO_DB_URL`/`KINO_DB_USER`/`KINO_DB_PASSWORD`, so a stale local `.env` cannot point the app at a different database than the one Flyway migrates.
+
+Useful commands:
+
+```bash
+neon config plan                        # dry-run the neon.ts diff
+neon deploy                             # apply neon.ts and pull env
+neon checkout dev --create              # branch-first development
+neon connection-string                  # direct connection string
+```
+
+Because Pages serves static files only, the SPA calls the backend directly, so the Pages origin must be listed in `KINO_CORS_ALLOWED_ORIGINS` on the VM. Local development and Docker Compose still use the same-origin `/api` proxy and are unaffected.
+
+### Backend deployment (Oracle Cloud VM)
+
+`.github/workflows/deploy-backend.yml` runs on pushes touching `kino-backend/**` (or manually):
+
+1. Builds `kino-backend/Dockerfile` for `linux/amd64` and pushes `ghcr.io/riste-gjorgjiev/kino-api:latest` to GHCR.
+2. SSHes into the VM (`ORACLE_HOST`, `ORACLE_SSH_KEY` secrets) and runs `docker compose -f docker-compose.prod.yml pull backend && up -d` in `~/kino-api`.
+
+One-time VM setup:
+
+```bash
+mkdir -p ~/kino-api && cd ~/kino-api
+# copy docker-compose.prod.yml and create .env with TMDB_API_KEY, KINO_JWT_SECRET,
+# the Neon DATABASE_URL / DATABASE_URL_UNPOOLED pair (see `neon env pull`) and
+# KINO_CORS_ALLOWED_ORIGINS
+docker login ghcr.io -u riste-gjorgjiev   # PAT with read:packages
+docker compose -f docker-compose.prod.yml up -d
+curl -s http://localhost:8081/actuator/health
+```
+
+`docker-compose.prod.yml` sets `SPRING_PROFILES_ACTIVE=neon`, so the container reads its database from the Neon variables and runs Flyway against the direct endpoint on first boot.
+
+The container listens on host port `8081` (port `8080` belongs to the photography-portfolio backend on the same VM); the Cloudflare `api-kino` origin points at it.
+
+> Do not reuse the photography project's `docker-compose.prod.yml` — it hardcodes that project's build/image and container names.
+
+### Frontend deployment (Cloudflare Pages)
+
+Pages builds the Angular app itself; `wrangler.jsonc` tells it which folder to upload (`dist/kino-frontend/browser`) and to serve `index.html` for unknown routes (SPA fallback). In the Pages project set the root directory to `kino-frontend`, the build command to `npm ci && npm run build`, and the output directory to `dist/kino-frontend/browser`.
 
 ## Troubleshooting
 
@@ -148,4 +209,5 @@ The production frontend build uses the relative `/api` URL, which the nginx conf
 | Watchlist save returns 502 | The title could not be resolved on TMDB (bad/expired `TMDB_API_KEY`, or TMDB is down). Nothing was written; retry once TMDB is reachable. |
 | `401 Authentication required` from `/api/…` | The media API now requires a bearer token; sign in through the app or send `Authorization: Bearer <token>` |
 | Frontend can't reach the API locally | Backend not running on :8080, or CORS origin missing from `kino.cors.allowed-origins` |
+| Deployed frontend loads but every API call fails while `curl` succeeds | CORS — the Pages origin is missing from `KINO_CORS_ALLOWED_ORIGINS` on the VM; restart the container after editing `.env` (`docker compose -f docker-compose.prod.yml up -d`) |
 | Backend tests fail on context startup | Should not happen — tests are hermetic. If it does, check `kino-backend/src/test/resources/application.properties` |

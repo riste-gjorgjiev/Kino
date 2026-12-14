@@ -50,3 +50,6 @@ build/
 ### OpenCode ###
 opencode.json
 .opencode/
+.neon
+node_modules/
+.env.local
