@@ -13,6 +13,8 @@ import mk.ukim.finki.wp.kino.dto.api.SeasonDto;
 import mk.ukim.finki.wp.kino.service.MediaDetailsService;
 import mk.ukim.finki.wp.kino.service.TvSeasonService;
 import mk.ukim.finki.wp.kino.service.TvService;
+import mk.ukim.finki.wp.kino.user.security.KinoUserPrincipal;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
@@ -33,8 +35,9 @@ public class TvController {
     }
 
     @GetMapping("/{id}")
-    public MediaDetailsDto details(@PathVariable @Positive long id){
-        return mediaDetailsService.getTvDetails(id);
+    public MediaDetailsDto details(@PathVariable @Positive long id,
+                                   @AuthenticationPrincipal KinoUserPrincipal principal){
+        return mediaDetailsService.getTvDetails(id, principal == null ? null : principal.getId());
     }
 
     @GetMapping("/{id}/seasons")

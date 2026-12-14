@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { authGuard, guestGuard } from './core/auth/auth.guard';
 
 export const routes: Routes = [
   {
@@ -28,6 +29,21 @@ export const routes: Routes = [
   {
     path: 'search',
     loadComponent: () => import('./pages/search/search').then(m => m.Search),
+  },
+  {
+    path: 'login',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/auth/login/login').then(m => m.Login),
+  },
+  {
+    path: 'register',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./pages/auth/register/register').then(m => m.Register),
+  },
+  {
+    path: 'profile',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/profile/profile').then(m => m.Profile),
   },
   { path: '**', redirectTo: '' },
 ];

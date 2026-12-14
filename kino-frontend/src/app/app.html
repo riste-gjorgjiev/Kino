@@ -45,6 +45,24 @@
   <a routerLink="/search" routerLinkActive="active">
     Search
   </a>
+
+  <div class="account">
+    @if (user(); as user) {
+      <div class="dropdown account-dropdown">
+        <button type="button" class="dropbtn account-btn">
+          <span class="avatar" aria-hidden="true">{{ user.displayName.charAt(0).toUpperCase() }}</span>
+          {{ user.displayName }} ▾
+        </button>
+        <div class="menu">
+          <a routerLink="/profile" routerLinkActive="active">Profile</a>
+          <button type="button" class="menu-action" (click)="signOut()">Sign out</button>
+        </div>
+      </div>
+    } @else {
+      <a routerLink="/login" routerLinkActive="active">Sign in</a>
+      <a routerLink="/register" class="signup">Sign up</a>
+    }
+  </div>
 </nav>
 
 <main class="main-content">
@@ -106,4 +124,22 @@
     </svg>
     <span>Search</span>
   </a>
+
+  @if (isAuthenticated()) {
+    <a routerLink="/profile" routerLinkActive="active" class="bottom-nav-item">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+        <circle cx="12" cy="7" r="4"/>
+      </svg>
+      <span>Profile</span>
+    </a>
+  } @else {
+    <a routerLink="/login" routerLinkActive="active" class="bottom-nav-item">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+        <circle cx="12" cy="7" r="4"/>
+      </svg>
+      <span>Sign in</span>
+    </a>
+  }
 </nav>

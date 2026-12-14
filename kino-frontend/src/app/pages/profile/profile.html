@@ -1,0 +1,10 @@
+<section class="profile-page">
+  @if (user(); as user) {
+    <div class="profile-card">
+      <div class="avatar" aria-hidden="true">{{ user.displayName.charAt(0).toUpperCase() }}</div>
+      <h1>{{ user.displayName }}</h1>
+      <p class="email">{{ user.email }}</p>
+      <p class="muted">Watchlist, favorites and ratings arrive soon.</p>
+    </div>
+  }
+</section>

@@ -8,6 +8,8 @@ import mk.ukim.finki.wp.kino.dto.tmdb.TmdbTvDto;
 import mk.ukim.finki.wp.kino.dto.api.CastDto;
 import mk.ukim.finki.wp.kino.dto.api.KeywordDto;
 import mk.ukim.finki.wp.kino.dto.api.MediaDetailsDto;
+import mk.ukim.finki.wp.kino.dto.api.MediaItemType;
+import mk.ukim.finki.wp.kino.dto.api.PersonalStateDto;
 import mk.ukim.finki.wp.kino.dto.tmdb.details.TmdbMovieDetailsDto;
 import mk.ukim.finki.wp.kino.dto.tmdb.details.TmdbTvDetailsDto;
 import mk.ukim.finki.wp.kino.dto.api.VideoDto;
@@ -21,6 +23,7 @@ import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbVideoDto;
 import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbVideoResponseDto;
 import mk.ukim.finki.wp.kino.tmdb.TmdbClient;
 import mk.ukim.finki.wp.kino.util.ImageUrlBuilder;
+import mk.ukim.finki.wp.kino.watchlist.WatchlistService;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -39,14 +42,20 @@ public class MediaDetailsService {
 
     private final TmdbClient tmdbClient;
     private final ImageUrlBuilder imageUrlBuilder;
+    private final WatchlistService watchlistService;
 
-    public MediaDetailsService(TmdbClient tmdbClient, ImageUrlBuilder imageUrlBuilder) {
+    public MediaDetailsService(TmdbClient tmdbClient, ImageUrlBuilder imageUrlBuilder, WatchlistService watchlistService) {
         this.tmdbClient = tmdbClient;
         this.imageUrlBuilder = imageUrlBuilder;
+        this.watchlistService = watchlistService;
     }
 
 
     public MediaDetailsDto getMovieDetails(long id){
+        return getMovieDetails(id, null);
+    }
+
+    public MediaDetailsDto getMovieDetails(long id, Long viewerId){
         TmdbMovieDetailsDto movie = tmdbClient.getMovieDetails(id);
         TmdbCreditsDto credits = tmdbClient.getMovieCredits(id);
         TmdbVideoResponseDto videos = tmdbClient.getMovieVideos(id);
@@ -81,11 +90,16 @@ public class MediaDetailsService {
         dto.setVideos(mappedVideos);
         dto.setKeywords(mappedKeywords);
         dto.setRecommendations(mappedRecommendations);
+        dto.setPersonal(personalState(viewerId, MediaItemType.MOVIE, id));
 
         return dto;
     }
 
     public MediaDetailsDto getTvDetails(long id){
+        return getTvDetails(id, null);
+    }
+
+    public MediaDetailsDto getTvDetails(long id, Long viewerId){
         TmdbTvDetailsDto tv = tmdbClient.getTvDetails(id);
         TmdbCreditsDto credits = tmdbClient.getTvCredits(id);
         TmdbVideoResponseDto videos = tmdbClient.getTvVideos(id);
@@ -121,8 +135,19 @@ public class MediaDetailsService {
         dto.setVideos(mappedVideos);
         dto.setKeywords(mappedKeywords);
         dto.setRecommendations(mappedRecommendations);
+        dto.setPersonal(personalState(viewerId, MediaItemType.TV, id));
 
         return dto;
+    }
+
+    /**
+     * Null for anonymous callers; otherwise one indexed existence check.
+     */
+    private PersonalStateDto personalState(Long viewerId, MediaItemType type, long tmdbId) {
+        if (viewerId == null) {
+            return null;
+        }
+        return new PersonalStateDto(watchlistService.isSaved(viewerId, type, tmdbId));
     }
 
     private List<String> mapGenres(List<TmdbGenreDto> genres){

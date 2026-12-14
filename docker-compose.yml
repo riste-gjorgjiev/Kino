@@ -1,8 +1,31 @@
 services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: ${KINO_DB_NAME:-kino}
+      POSTGRES_USER: ${KINO_DB_USER:-kino}
+      POSTGRES_PASSWORD: ${KINO_DB_PASSWORD:-kino}
+    volumes:
+      - kino-pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${KINO_DB_USER:-kino} -d ${KINO_DB_NAME:-kino}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   backend:
     build: ./kino-backend
+    depends_on:
+      db:
+        condition: service_healthy
     environment:
       TMDB_API_KEY: ${TMDB_API_KEY}
+      KINO_DB_URL: jdbc:postgresql://db:5432/${KINO_DB_NAME:-kino}
+      KINO_DB_USER: ${KINO_DB_USER:-kino}
+      KINO_DB_PASSWORD: ${KINO_DB_PASSWORD:-kino}
+      KINO_JWT_SECRET: ${KINO_JWT_SECRET}
     ports:
       - "8080:8080"
 
@@ -12,3 +35,6 @@ services:
       - backend
     ports:
       - "4200:80"
+
+volumes:
+  kino-pgdata:

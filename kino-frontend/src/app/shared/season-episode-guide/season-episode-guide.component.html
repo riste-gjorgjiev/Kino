@@ -69,6 +69,16 @@
                 @if (episode.overview) {
                   <p class="episode-overview">{{ episode.overview }}</p>
                 }
+
+                @if (episode.episodeNumber != null) {
+                  <div class="episode-actions">
+                    <app-watchlist-button
+                      [compact]="true"
+                      [target]="episodeTarget(episode)"
+                      [initialSaved]="isEpisodeSaved(episode)"
+                    />
+                  </div>
+                }
               </div>
             </li>
           }

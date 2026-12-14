@@ -25,4 +25,6 @@ export interface MediaDetailsDto{
   videos: VideoDto[];
   keywords: KeywordDto[];
   recommendations: MediaCardDto[];
+  /** The viewer's state; null or absent for anonymous visitors. */
+  personal?: import('./watchlist.models').PersonalState | null;
 }

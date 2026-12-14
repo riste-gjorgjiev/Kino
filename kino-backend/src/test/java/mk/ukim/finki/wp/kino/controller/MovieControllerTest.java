@@ -7,10 +7,16 @@ import mk.ukim.finki.wp.kino.dto.api.PagedResponseDto;
 import mk.ukim.finki.wp.kino.dto.api.MediaDetailsDto;
 import mk.ukim.finki.wp.kino.service.MediaDetailsService;
 import mk.ukim.finki.wp.kino.service.MovieService;
+import mk.ukim.finki.wp.kino.auth.security.JwtAuthenticationFilter;
+import mk.ukim.finki.wp.kino.config.SecurityConfig;
+import mk.ukim.finki.wp.kino.config.TestSecurityConfig;
 import mk.ukim.finki.wp.kino.util.TestDataFactory;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
+import org.springframework.context.annotation.Import;
 import org.springframework.cache.CacheManager;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,7 +28,8 @@ import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@WebMvcTest(MovieController.class)
+@Import(TestSecurityConfig.class)
+@WebMvcTest(excludeFilters = @ComponentScan.Filter(type = FilterType.ASSIGNABLE_TYPE, classes = {SecurityConfig.class, JwtAuthenticationFilter.class}), controllers = MovieController.class)
 class MovieControllerTest {
 
     @Autowired
@@ -151,7 +158,7 @@ class MovieControllerTest {
     void details_callsMediaDetailsServiceWithId() throws Exception {
         MediaDetailsDto details = TestDataFactory.createMovieDetailsDto();
 
-        when(mediaDetailsService.getMovieDetails(550L)).thenReturn(details);
+        when(mediaDetailsService.getMovieDetails(eq(550L), isNull())).thenReturn(details);
 
         mockMvc.perform(get("/api/movies/550"))
             .andExpect(status().isOk())
@@ -159,6 +166,6 @@ class MovieControllerTest {
             .andExpect(jsonPath("$.title").value("Test Movie"))
             .andExpect(jsonPath("$.mediaType").value("MOVIE"));
 
-        verify(mediaDetailsService).getMovieDetails(550L);
+        verify(mediaDetailsService).getMovieDetails(eq(550L), isNull());
     }
 }

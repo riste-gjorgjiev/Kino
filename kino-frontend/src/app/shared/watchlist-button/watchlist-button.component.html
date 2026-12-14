@@ -1,0 +1,20 @@
+<button
+  type="button"
+  class="watchlist-btn"
+  [class.saved]="saved()"
+  [class.compact]="compact"
+  [class.busy]="busy()"
+  [disabled]="busy()"
+  [attr.aria-pressed]="saved()"
+  [attr.aria-label]="ariaLabel()"
+  [attr.title]="error() || ariaLabel()"
+  (click)="toggle()"
+>
+  <span class="icon" aria-hidden="true">{{ saved() ? '✓' : '＋' }}</span>
+  @if (!compact) {
+    <span class="label">{{ label() }}</span>
+  }
+</button>
+@if (error()) {
+  <span class="watchlist-error" role="alert">{{ error() }}</span>
+}

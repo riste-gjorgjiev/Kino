@@ -28,5 +28,7 @@ public class MediaDetailsDto {
     private List<VideoDto> videos;
     private List<KeywordDto> keywords;
     private List<MediaCardDto> recommendations;
+    /** The viewer's own state (null for anonymous callers). */
+    private PersonalStateDto personal;
 
 }

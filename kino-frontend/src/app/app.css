@@ -191,3 +191,61 @@
     height: 20px;
   }
 }
+
+/* Account area (desktop nav) */
+.account {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.account .signup {
+  background: #007bff;
+  color: #fff;
+}
+
+.account .signup:hover {
+  background: #0062cc;
+  color: #fff;
+}
+
+.account-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+}
+
+.account-btn .avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #007bff;
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.account-dropdown .menu {
+  right: 0;
+  left: auto;
+}
+
+.menu-action {
+  background: none;
+  border: none;
+  font: inherit;
+  text-align: left;
+  padding: 10px 16px;
+  cursor: pointer;
+  color: #333;
+}
+
+.menu-action:hover {
+  background: #f0f0f0;
+}

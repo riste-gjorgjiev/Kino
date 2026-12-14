@@ -36,6 +36,15 @@
           }
         </div>
 
+        <div class="actions">
+          <app-watchlist-button
+            [target]="data.mediaType === 'MOVIE'
+              ? { mediaType: 'MOVIE', tmdbId: data.id }
+              : { mediaType: 'TV', tmdbId: data.id }"
+            [initialSaved]="data.personal?.inWatchlist ?? false"
+          />
+        </div>
+
         @if (data.overview) {
           <p class="overview">{{ data.overview }}</p>
         }
