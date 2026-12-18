@@ -24,6 +24,8 @@ import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbVideoResponseDto;
 import mk.ukim.finki.wp.kino.tmdb.TmdbClient;
 import mk.ukim.finki.wp.kino.util.ImageUrlBuilder;
 import mk.ukim.finki.wp.kino.watchlist.WatchlistService;
+import mk.ukim.finki.wp.kino.favorites.FavoriteService;
+import mk.ukim.finki.wp.kino.ratings.RatingService;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -43,11 +45,17 @@ public class MediaDetailsService {
     private final TmdbClient tmdbClient;
     private final ImageUrlBuilder imageUrlBuilder;
     private final WatchlistService watchlistService;
+    private final FavoriteService favoriteService;
+    private final RatingService ratingService;
 
-    public MediaDetailsService(TmdbClient tmdbClient, ImageUrlBuilder imageUrlBuilder, WatchlistService watchlistService) {
+    public MediaDetailsService(TmdbClient tmdbClient, ImageUrlBuilder imageUrlBuilder,
+                               WatchlistService watchlistService, FavoriteService favoriteService,
+                               RatingService ratingService) {
         this.tmdbClient = tmdbClient;
         this.imageUrlBuilder = imageUrlBuilder;
         this.watchlistService = watchlistService;
+        this.favoriteService = favoriteService;
+        this.ratingService = ratingService;
     }
 
 
@@ -141,13 +149,16 @@ public class MediaDetailsService {
     }
 
     /**
-     * Null for anonymous callers; otherwise one indexed existence check.
+     * Null for anonymous callers; otherwise one indexed existence check per feature.
      */
     private PersonalStateDto personalState(Long viewerId, MediaItemType type, long tmdbId) {
         if (viewerId == null) {
             return null;
         }
-        return new PersonalStateDto(watchlistService.isSaved(viewerId, type, tmdbId));
+        return new PersonalStateDto(
+                watchlistService.isSaved(viewerId, type, tmdbId),
+                favoriteService.isFavorite(viewerId, type, tmdbId),
+                ratingService.findScore(viewerId, type, tmdbId));
     }
 
     private List<String> mapGenres(List<TmdbGenreDto> genres){

@@ -31,6 +31,7 @@ It uses **Spring Boot (Java)** for the backend and **Angular** for the frontend,
 ## ✅ Implemented Features
 
 **Backend**
+- PostgreSQL + Flyway persistence for users, refresh tokens, watchlist, favorites and ratings; JWT auth
 - TMDB API client abstraction (`TmdbClient`)
 - Unified API DTOs — no TMDB leakage to the frontend
 - Movie & TV endpoints: trending, popular, top-rated, upcoming (movies), on-the-air (TV)
@@ -50,6 +51,7 @@ It uses **Spring Boot (Java)** for the backend and **Angular** for the frontend,
 - Details page: backdrop hero, poster, tagline, overview, genres, rating, runtime/status, cast, video gallery with trailer modal, keyword chips, and a "More Like This" carousel
 - TV details season selector and episode guide (episode codes, air dates, runtimes, ratings)
 - Watchlist page (`/watchlist`) with type filter, sorting, pagination and removal; nav entry with saved count
+- Favorites (heart toggle) and 1–10 ratings shown as five half-stars, on details pages and episode rows
 - Loading / empty / error states on every page
 - Responsive layout
 

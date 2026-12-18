@@ -6,11 +6,15 @@ import { SeasonDetailsDto } from '../../core/models/season-details-dto';
 import { EpisodeDto } from '../../core/models/episode-dto';
 import { WatchlistService } from '../../core/watchlist/watchlist.service';
 import { WatchlistButtonComponent } from '../watchlist-button/watchlist-button.component';
+import { FavoriteButtonComponent } from '../favorite-button/favorite-button.component';
+import { StarRatingComponent } from '../star-rating/star-rating.component';
+import { FavoriteService } from '../../core/favorites/favorite.service';
+import { RatingService } from '../../core/ratings/rating.service';
 
 @Component({
   selector: 'app-season-episode-guide',
   standalone: true,
-  imports: [WatchlistButtonComponent],
+  imports: [WatchlistButtonComponent, FavoriteButtonComponent, StarRatingComponent],
   templateUrl: './season-episode-guide.component.html',
   styleUrl: './season-episode-guide.component.css'
 })
@@ -27,6 +31,8 @@ export class SeasonEpisodeGuideComponent implements OnInit {
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly watchlist = inject(WatchlistService);
+  private readonly favorites = inject(FavoriteService);
+  private readonly ratings = inject(RatingService);
 
   /** Saved keys change over time, so saved-ness is recomputed when they do. */
   readonly savedKeys = this.watchlist.savedKeys;
@@ -42,6 +48,14 @@ export class SeasonEpisodeGuideComponent implements OnInit {
       seasonNumber,
       episodeNumber: episode.episodeNumber,
     });
+  }
+
+  isEpisodeFavorite(episode: EpisodeDto): boolean {
+    return this.favorites.isFavorite(this.episodeTarget(episode));
+  }
+
+  episodeScore(episode: EpisodeDto): number | null {
+    return this.ratings.score(this.episodeTarget(episode));
   }
 
   episodeTarget(episode: EpisodeDto) {

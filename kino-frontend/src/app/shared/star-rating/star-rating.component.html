@@ -1,0 +1,24 @@
+<div class="rating" role="group" [attr.aria-label]="'Your rating: ' + label()" (mouseleave)="leave()">
+  @for (star of stars; track star) {
+    <span class="star" [style.--fill.%]="starFill(star) * 100">
+      <span class="glyph" aria-hidden="true">★</span>
+      @for (half of halves; track half.value) {
+        @if (half.star === star) {
+          <button
+            type="button"
+            class="hit {{ half.side }}"
+            [attr.aria-label]="(half.side === 'left' ? 'Rate ' : 'Rate ') + (half.value / 2) + ' stars'"
+            [attr.aria-pressed]="score() === half.value"
+            (mouseenter)="preview(half.value)"
+            (focus)="preview(half.value)"
+            (click)="select(half.value)"
+          ></button>
+        }
+      }
+    </span>
+  }
+  <span class="label">{{ label() }}</span>
+</div>
+@if (error()) {
+  <p class="rating-error" role="alert">{{ error() }}</p>
+}

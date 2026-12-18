@@ -4,6 +4,8 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet, RouterLinkActive } fro
 import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
 import { WatchlistService } from './core/watchlist/watchlist.service';
+import { FavoriteService } from './core/favorites/favorite.service';
+import { RatingService } from './core/ratings/rating.service';
 
 @Component({
   selector: 'app-root',
@@ -17,6 +19,8 @@ export class App {
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly watchlist = inject(WatchlistService);
+  private readonly favorites = inject(FavoriteService);
+  private readonly ratings = inject(RatingService);
 
   protected readonly user = this.auth.user;
 
@@ -25,7 +29,11 @@ export class App {
 
   constructor() {
     // Saved titles belong to a user: forget them when the session ends.
-    this.auth.sessionCleared.subscribe(() => this.watchlist.reset());
+    this.auth.sessionCleared.subscribe(() => {
+      this.watchlist.reset();
+      this.favorites.reset();
+      this.ratings.reset();
+    });
 
     // Seed the nav count for an existing session (including one restored on reload),
     // and refresh it whenever a new session starts. A one-shot check rather than an

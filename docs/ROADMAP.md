@@ -35,7 +35,7 @@ This plan outlines a pragmatic, incremental roadmap to evolve Kino from a functi
 - **No rate limiting** or quota protection for TMDB calls. ⬜ (Phase 5)
 - **No API documentation** (Swagger/OpenAPI). ⬜
 - ~~**No database** — all data is transient and fetched from TMDB.~~ ✅ Resolved — PostgreSQL + Flyway + Spring Data JPA (W11–W12).
-- ~~**No personal lists.**~~ ✅ Watchlist shipped (W13–W14); favorites, ratings and reviews remain (W15–W20).
+- ~~**No personal lists.**~~ ✅ Watchlist, favorites and ratings shipped (W13–W16); reviews remain (W17–W18).
 - ~~**No authentication/authorization** infrastructure.~~ ✅ Resolved — JWT auth (register/login/refresh/logout/me) with rotating refresh tokens (W11–W12). Email verification, password reset and login rate limiting remain open.
 
 ### 2.3 External Dependencies
@@ -102,11 +102,11 @@ W5–W10 are complete — see [weekly/week5-trailers.md](weekly/week5-trailers.m
 | **W11–W12** ✅ | Database & Auth Infrastructure | PostgreSQL + Flyway + Spring Data JPA; JWT auth (register / login / refresh / logout / me); guarded API surface; frontend auth foundation (token storage, interceptor with single-flight refresh, guards, login/register pages, account menu). |
 | **W13** ✅ | Watchlist (backend + save UI) | `watchlist_items` table with snapshots; idempotent save/remove/list endpoints for movies, TV shows and episodes; `personal.inWatchlist` on details; save toggles on details pages and episode rows. |
 | **W14** ✅ | Watchlist page | `/watchlist` view with type filter, sorting and removal; nav entry with saved count (`GET /api/watchlist/count`). |
-| **W15–W16** | Favorites & Ratings | Favorite titles; 1–10 star ratings stored locally. |
+| **W15–W16** ✅ | Favorites & Ratings | `favorite_items` and `ratings` tables; idempotent favorite and 1–10 rating endpoints; `personal` now includes favorite and rating; heart toggle and five half-star control on details and episode rows. |
 | **W17–W18** | Reviews | Users can write text reviews; review list on detail pages. |
 | **W19–W20** | User Profile & Activity | Profile page showing watchlist, favorites, ratings, and recent reviews. |
 
-W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11-12-database-auth.md). W13 (watchlist backend + save UI) is complete — see [weekly/week13-watchlist.md](weekly/week13-watchlist.md). W14 (watchlist page) is complete — see [weekly/week14-watchlist-page.md](weekly/week14-watchlist-page.md). Next up: **W15–W16 Favorites & Ratings**.
+W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11-12-database-auth.md). W13 (watchlist backend + save UI) is complete — see [weekly/week13-watchlist.md](weekly/week13-watchlist.md). W14 (watchlist page) is complete — see [weekly/week14-watchlist-page.md](weekly/week14-watchlist-page.md). W15–W16 (favorites & ratings) are complete — see [weekly/week15-16-favorites-ratings.md](weekly/week15-16-favorites-ratings.md). Next up: **W17–W18 Reviews**.
 
 **Milestone:** Kino transitions from a discovery app to a personal tracking app.
 
@@ -198,7 +198,7 @@ W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11
 
 ## 8. Immediate Next Steps
 
-1. **Start W15–W16 (favorites & ratings):** favorite table + endpoint next to the watchlist, then 1–10 ratings. Decide first whether ratings use TMDB's 10-point scale directly.
+1. **Start W17–W18 (reviews):** a `reviews` table (one per user and title, or many?), write/edit/delete endpoints, and a review list on details pages. Decide first whether reviews are public or visible only to their author.
 2. Re-apply the deferred DevOps branch (Dockerfile hardening, CI/CD, Kubernetes) and standardise the namespace — see [backlog](plans/backlog.md). CI on `main` should also run `./mvnw test`, `npm test` and the Flyway-against-Postgres check.
 3. Add API documentation (OpenAPI/Swagger), including the auth endpoints.
 4. Run a manual Lighthouse audit to confirm the Phase 2 mobile score target (≥80).

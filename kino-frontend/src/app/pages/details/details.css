@@ -212,4 +212,19 @@
 
 .actions {
   margin: 12px 0 4px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rate-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.rate-label {
+  font-size: 13px;
+  color: #666;
 }

@@ -1,0 +1,83 @@
+:host {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.star {
+  position: relative;
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  font-size: 26px;
+  line-height: 26px;
+}
+
+/* Background (empty) star; ::before is the filled copy clipped to --fill. */
+.star .glyph {
+  position: absolute;
+  inset: 0;
+  color: #d0d0d0;
+  text-align: center;
+}
+
+.star::before {
+  content: '★';
+  position: absolute;
+  inset: 0;
+  width: var(--fill, 0%);
+  overflow: hidden;
+  color: #f5b301;
+  text-align: left;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Each star exposes a left and a right half as separate hit areas. */
+.star .hit {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.star .hit.left {
+  left: 0;
+}
+
+.star .hit.right {
+  right: 0;
+}
+
+.star .hit:focus-visible {
+  outline: 2px solid #007bff;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.label {
+  margin-left: 6px;
+  font-size: 13px;
+  color: #666;
+  min-width: 5.5em;
+}
+
+.rating-error {
+  margin: 0;
+  color: #b3261e;
+  font-size: 0.8rem;
+}

@@ -8,7 +8,7 @@ import mk.ukim.finki.wp.kino.dto.api.PagedResponseDto;
 import mk.ukim.finki.wp.kino.user.security.KinoUserPrincipal;
 import mk.ukim.finki.wp.kino.watchlist.WatchlistService;
 import mk.ukim.finki.wp.kino.watchlist.dto.AddWatchlistItemRequest;
-import mk.ukim.finki.wp.kino.watchlist.dto.WatchlistCountDto;
+import mk.ukim.finki.wp.kino.dto.api.CountDto;
 import mk.ukim.finki.wp.kino.watchlist.dto.WatchlistEntryDto;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -56,7 +56,7 @@ public class WatchlistController {
 
     /** Total saved titles, independent of paging and type filters. */
     @GetMapping("/count")
-    public WatchlistCountDto count(@AuthenticationPrincipal KinoUserPrincipal principal) {
-        return new WatchlistCountDto(watchlistService.count(principal.getId()));
+    public CountDto count(@AuthenticationPrincipal KinoUserPrincipal principal) {
+        return new CountDto(watchlistService.count(principal.getId()));
     }
 }

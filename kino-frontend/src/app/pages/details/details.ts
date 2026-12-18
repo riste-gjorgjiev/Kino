@@ -10,11 +10,13 @@ import {MediaCarouselComponent} from '../../shared/media-carousel/media-carousel
 import {KeywordSectionComponent} from '../../shared/keyword-section/keyword-section.component';
 import {SeasonEpisodeGuideComponent} from '../../shared/season-episode-guide/season-episode-guide.component';
 import {WatchlistButtonComponent} from '../../shared/watchlist-button/watchlist-button.component';
+import {FavoriteButtonComponent} from '../../shared/favorite-button/favorite-button.component';
+import {StarRatingComponent} from '../../shared/star-rating/star-rating.component';
 
 @Component({
   selector: 'app-details',
   standalone: true,
-  imports: [RouterLink, VideoSectionComponent, TrailerModalComponent, MediaCarouselComponent, KeywordSectionComponent, SeasonEpisodeGuideComponent, WatchlistButtonComponent],
+  imports: [RouterLink, VideoSectionComponent, TrailerModalComponent, MediaCarouselComponent, KeywordSectionComponent, SeasonEpisodeGuideComponent, WatchlistButtonComponent, FavoriteButtonComponent, StarRatingComponent],
   templateUrl: './details.html',
   styleUrl: './details.css',
 })

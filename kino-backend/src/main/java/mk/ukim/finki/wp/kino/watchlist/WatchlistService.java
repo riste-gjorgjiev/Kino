@@ -122,6 +122,7 @@ public class WatchlistService {
                 userId, type, tmdbId, null, null);
     }
 
+
     public static WatchlistEntryDto toDto(WatchlistItem item) {
         boolean episode = item.getItemType() == MediaItemType.EPISODE;
         return new WatchlistEntryDto(

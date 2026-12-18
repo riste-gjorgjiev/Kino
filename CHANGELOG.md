@@ -6,6 +6,11 @@ Notable changes to Kino. Format loosely follows [Keep a Changelog](https://keepa
 
 ### Added
 
+- Favorites: `favorite_items` table (Flyway `V4`), idempotent `PUT /api/favorites` (201/200), `DELETE`, paged list and `GET /api/favorites/count`.
+- Ratings: `ratings` table with a 1–10 score; `PUT /api/ratings` upserts (201 first / 200 change, 400 outside 1–10), `DELETE`, paged list and count.
+- `personal` on details now includes `favorite` and the user's `rating` alongside `inWatchlist`.
+- Heart favorite toggle on details pages and episode rows; five half-star rating control that clears by re-clicking the current score.
+- CI workflow: backend tests plus a Flyway check against PostgreSQL 18, frontend tests and both builds, and the mocked-API Playwright suite, on every push and PR.
 - Watchlist page: `/watchlist` with type tabs (All / Movies / TV / Episodes), sorting (recently added / title / release date / rating, asc–desc) and pagination; state lives in the URL.
 - Watchlist rows: dedicated card with item-type badge, episode code and parent-show link, release/added date and a per-row remove action with inline errors.
 - `GET /api/watchlist/count` for the saved total; nav entry (desktop, account menu, mobile bottom tab) with a live count badge.

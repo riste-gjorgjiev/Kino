@@ -36,12 +36,19 @@ class MediaDetailsServiceTest {
     @Mock
     private WatchlistService watchlistService;
 
+    @Mock
+    private mk.ukim.finki.wp.kino.favorites.FavoriteService favoriteService;
+
+    @Mock
+    private mk.ukim.finki.wp.kino.ratings.RatingService ratingService;
+
     private MediaDetailsService mediaDetailsService;
 
     @BeforeEach
     void setUp() {
         mediaDetailsService = new MediaDetailsService(
-                tmdbClient, new ImageUrlBuilder("https://image.tmdb.org/t/p/w500"), watchlistService);
+                tmdbClient, new ImageUrlBuilder("https://image.tmdb.org/t/p/w500"),
+                watchlistService, favoriteService, ratingService);
     }
 
     @Test
@@ -331,5 +338,22 @@ class MediaDetailsServiceTest {
 
         assertNotNull(result.getPersonal());
         assertTrue(result.getPersonal().isInWatchlist());
+    }
+
+    @Test
+    void getMovieDetails_signedInViewerGetsFavoriteAndRatingState() {
+        when(tmdbClient.getMovieDetails(anyLong())).thenReturn(TestDataFactory.createMovieDetails());
+        when(tmdbClient.getMovieCredits(anyLong())).thenReturn(TestDataFactory.createCredits());
+        when(tmdbClient.getMovieVideos(anyLong())).thenReturn(TestDataFactory.createTmdbVideoResponse(new ArrayList<>()));
+        when(tmdbClient.getMovieRecommendations(anyLong(), anyInt())).thenReturn(new TmdbPagedResponse<>(1, new ArrayList<TmdbMovieDto>(), 1, 0));
+        when(tmdbClient.getMovieSimilar(anyLong(), anyInt())).thenReturn(new TmdbPagedResponse<>(1, new ArrayList<TmdbMovieDto>(), 1, 0));
+        when(favoriteService.isFavorite(7L, mk.ukim.finki.wp.kino.dto.api.MediaItemType.MOVIE, 1L)).thenReturn(true);
+        when(ratingService.findScore(7L, mk.ukim.finki.wp.kino.dto.api.MediaItemType.MOVIE, 1L)).thenReturn(9);
+
+        MediaDetailsDto result = mediaDetailsService.getMovieDetails(1L, 7L);
+
+        assertNotNull(result.getPersonal());
+        assertTrue(result.getPersonal().isFavorite());
+        assertEquals(9, result.getPersonal().getRating());
     }
 }

@@ -77,6 +77,15 @@
                       [target]="episodeTarget(episode)"
                       [initialSaved]="isEpisodeSaved(episode)"
                     />
+                    <app-favorite-button
+                      [compact]="true"
+                      [target]="episodeTarget(episode)"
+                      [initialFavorite]="isEpisodeFavorite(episode)"
+                    />
+                    <app-star-rating
+                      [target]="episodeTarget(episode)"
+                      [initialScore]="episodeScore(episode)"
+                    />
                   </div>
                 }
               </div>

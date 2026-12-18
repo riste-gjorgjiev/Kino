@@ -14,6 +14,9 @@ export interface MediaSnapshot {
 /** The caller's relationship to a title; null for anonymous visitors. */
 export interface PersonalState {
   inWatchlist: boolean;
+  favorite: boolean;
+  /** The user's own score, 1–10, or null when unrated. */
+  rating: number | null;
 }
 
 export interface WatchlistEntryDto {
