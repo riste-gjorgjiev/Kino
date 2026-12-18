@@ -4,8 +4,8 @@ import mk.ukim.finki.wp.kino.dto.api.MediaItemType;
 import mk.ukim.finki.wp.kino.dto.api.MediaSnapshotDto;
 import mk.ukim.finki.wp.kino.dto.api.MediaType;
 import mk.ukim.finki.wp.kino.dto.api.PagedResponseDto;
-import mk.ukim.finki.wp.kino.exception.ConflictException;
 import mk.ukim.finki.wp.kino.exception.NotFoundException;
+import mk.ukim.finki.wp.kino.media.MediaTarget;
 import mk.ukim.finki.wp.kino.favorites.dto.AddFavoriteItemRequest;
 import mk.ukim.finki.wp.kino.favorites.dto.FavoriteEntryDto;
 import mk.ukim.finki.wp.kino.user.entity.FavoriteItem;
@@ -48,18 +48,11 @@ public class FavoriteService {
     /** Idempotent: re-favoriting refreshes the display snapshot and keeps the row. */
     @Transactional
     public SaveResult add(Long userId, AddFavoriteItemRequest request) {
-        MediaItemType type = request.mediaType();
-        Integer season = type == MediaItemType.EPISODE ? require(request.seasonNumber(), "seasonNumber") : null;
-        Integer episode = type == MediaItemType.EPISODE ? require(request.episodeNumber(), "episodeNumber") : null;
-        if (type != MediaItemType.EPISODE && (request.seasonNumber() != null || request.episodeNumber() != null)) {
-            throw new ConflictException("seasonNumber and episodeNumber are only valid for EPISODE items");
-        }
-        if (type == MediaItemType.EPISODE && season < 0) {
-            throw new ConflictException("seasonNumber must be at least 0");
-        }
-        if (type == MediaItemType.EPISODE && episode < 1) {
-            throw new ConflictException("episodeNumber must be at least 1");
-        }
+        MediaTarget target = MediaTarget.of(request.mediaType(), request.tmdbId(),
+                request.seasonNumber(), request.episodeNumber());
+        MediaItemType type = target.type();
+        Integer season = target.seasonNumber();
+        Integer episode = target.episodeNumber();
 
         var existing = repository.findByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumber(
                 userId, type, request.tmdbId(), season, episode);
@@ -149,12 +142,5 @@ public class FavoriteService {
         public FavoriteEntryDto dto() {
             return toDto(item);
         }
-    }
-
-    private static Integer require(Integer value, String name) {
-        if (value == null) {
-            throw new ConflictException(name + " is required for EPISODE items");
-        }
-        return value;
     }
 }

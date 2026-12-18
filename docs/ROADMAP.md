@@ -35,7 +35,7 @@ This plan outlines a pragmatic, incremental roadmap to evolve Kino from a functi
 - **No rate limiting** or quota protection for TMDB calls. ⬜ (Phase 5)
 - **No API documentation** (Swagger/OpenAPI). ⬜
 - ~~**No database** — all data is transient and fetched from TMDB.~~ ✅ Resolved — PostgreSQL + Flyway + Spring Data JPA (W11–W12).
-- ~~**No personal lists.**~~ ✅ Watchlist, favorites and ratings shipped (W13–W16); reviews remain (W17–W18).
+- ~~**No personal lists.**~~ ✅ Watchlist, favorites, ratings and reviews shipped (W13–W18); the profile page remains (W19–W20).
 - ~~**No authentication/authorization** infrastructure.~~ ✅ Resolved — JWT auth (register/login/refresh/logout/me) with rotating refresh tokens (W11–W12). Email verification, password reset and login rate limiting remain open.
 
 ### 2.3 External Dependencies
@@ -103,10 +103,10 @@ W5–W10 are complete — see [weekly/week5-trailers.md](weekly/week5-trailers.m
 | **W13** ✅ | Watchlist (backend + save UI) | `watchlist_items` table with snapshots; idempotent save/remove/list endpoints for movies, TV shows and episodes; `personal.inWatchlist` on details; save toggles on details pages and episode rows. |
 | **W14** ✅ | Watchlist page | `/watchlist` view with type filter, sorting and removal; nav entry with saved count (`GET /api/watchlist/count`). |
 | **W15–W16** ✅ | Favorites & Ratings | `favorite_items` and `ratings` tables; idempotent favorite and 1–10 rating endpoints; `personal` now includes favorite and rating; heart toggle and five half-star control on details and episode rows. |
-| **W17–W18** | Reviews | Users can write text reviews; review list on detail pages. |
+| **W17–W18** ✅ | Reviews | `reviews` log table (many dated entries per title, optional 1–10 score, rewatch flag); create/edit/delete with author-only 403; review list + average on detail pages. |
 | **W19–W20** | User Profile & Activity | Profile page showing watchlist, favorites, ratings, and recent reviews. |
 
-W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11-12-database-auth.md). W13 (watchlist backend + save UI) is complete — see [weekly/week13-watchlist.md](weekly/week13-watchlist.md). W14 (watchlist page) is complete — see [weekly/week14-watchlist-page.md](weekly/week14-watchlist-page.md). W15–W16 (favorites & ratings) are complete — see [weekly/week15-16-favorites-ratings.md](weekly/week15-16-favorites-ratings.md). Next up: **W17–W18 Reviews**.
+W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11-12-database-auth.md). W13 (watchlist backend + save UI) is complete — see [weekly/week13-watchlist.md](weekly/week13-watchlist.md). W14 (watchlist page) is complete — see [weekly/week14-watchlist-page.md](weekly/week14-watchlist-page.md). W15–W16 (favorites & ratings) are complete — see [weekly/week15-16-favorites-ratings.md](weekly/week15-16-favorites-ratings.md). W17–W18 (reviews) are complete — see [weekly/week17-18-reviews.md](weekly/week17-18-reviews.md). Next up: **W19–W20 User Profile & Activity**.
 
 **Milestone:** Kino transitions from a discovery app to a personal tracking app.
 
@@ -198,7 +198,7 @@ W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11
 
 ## 8. Immediate Next Steps
 
-1. **Start W17–W18 (reviews):** a `reviews` table (one per user and title, or many?), write/edit/delete endpoints, and a review list on details pages. Decide first whether reviews are public or visible only to their author.
+1. **Start W19–W20 (profile & activity):** a profile page showing watchlist, favorites, ratings and the review log (`GET /api/reviews/mine` already exists), plus counts. Decide first whether the profile is private or shows summaries publicly.
 2. Re-apply the deferred DevOps branch (Dockerfile hardening, CI/CD, Kubernetes) and standardise the namespace — see [backlog](plans/backlog.md). CI on `main` should also run `./mvnw test`, `npm test` and the Flyway-against-Postgres check.
 3. Add API documentation (OpenAPI/Swagger), including the auth endpoints.
 4. Run a manual Lighthouse audit to confirm the Phase 2 mobile score target (≥80).

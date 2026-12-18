@@ -1,0 +1,187 @@
+import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
+import { ReviewService } from '../../core/reviews/review.service';
+import { describeError } from '../../core/forms/describe-error';
+import { PersonalTarget, toStars } from '../../core/models/personal.models';
+import { ReviewDto } from '../../core/models/review.models';
+
+const MAX_BODY = 5000;
+
+/**
+ * A title's review log: every entry, newest watch date first, plus a form to write a
+ * new one. Rewatches are new entries (the log grows); only the author may edit or
+ * delete an entry.
+ */
+@Component({
+  selector: 'app-review-section',
+  standalone: true,
+  imports: [FormsModule],
+  templateUrl: './review-section.component.html',
+  styleUrl: './review-section.component.css',
+})
+export class ReviewSectionComponent implements OnInit {
+  @Input({ required: true }) target!: PersonalTarget;
+
+  private readonly auth = inject(AuthService);
+  private readonly reviews = inject(ReviewService);
+  private readonly router = inject(Router);
+
+  readonly maxBody = MAX_BODY;
+  readonly items = signal<ReviewDto[]>([]);
+  readonly totalResults = signal(0);
+  readonly averageScore = signal<number | null>(null);
+  readonly loading = signal(true);
+  readonly error = signal('');
+
+  readonly writing = signal(false);
+  /** When set, the form is editing this entry instead of creating a new one. */
+  readonly editingId = signal<number | null>(null);
+  readonly saving = signal(false);
+  readonly formError = signal('');
+
+  body = '';
+  /** 1–10, or null for no score. */
+  score: number | null = null;
+  watchedOn = today();
+  /** Watched dates cannot be in the future. */
+  readonly todayMax = today();
+  rewatch = false;
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  load(): void {
+    this.loading.set(true);
+    this.error.set('');
+    this.reviews.list(this.target).subscribe({
+      next: page => {
+        this.items.set(page.items);
+        this.totalResults.set(page.totalResults);
+        this.averageScore.set(page.summary.averageScore);
+        this.loading.set(false);
+      },
+      error: err => {
+        this.error.set(describeError(err, 'Failed to load reviews. Please try again.'));
+        this.loading.set(false);
+      },
+    });
+  }
+
+  readonly stars = [1, 2, 3, 4, 5];
+
+  /** The ten selectable halves, each standing for a 1–10 score. */
+  readonly halves = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+  /** Read-only star fill (0, 0.5, 1) for a stored 1–10 score. */
+  fill(score: number | null): number {
+    return toStars(score);
+  }
+
+  starFill(score: number | null, star: number): string {
+    const filled = Math.min(1, Math.max(0, this.fill(score) - (star - 1)));
+    return `${filled * 100}%`;
+  }
+
+  displayStars(score: number | null): string {
+    return `${toStars(score)} / 5`;
+  }
+
+  formTitle(): string {
+    return this.editingId() == null ? 'Write a review' : 'Edit review';
+  }
+
+  startNew(): void {
+    if (!this.requireAuth()) return;
+    this.editingId.set(null);
+    this.body = '';
+    this.score = null;
+    this.watchedOn = today();
+    this.rewatch = false;
+    this.formError.set('');
+    this.writing.set(true);
+  }
+
+  startEdit(review: ReviewDto): void {
+    this.editingId.set(review.id);
+    this.body = review.body;
+    this.score = review.score;
+    this.watchedOn = review.watchedOn;
+    this.rewatch = review.rewatch;
+    this.formError.set('');
+    this.writing.set(true);
+  }
+
+  cancel(): void {
+    this.writing.set(false);
+    this.editingId.set(null);
+    this.formError.set('');
+  }
+
+  setFormScore(score: number | null): void {
+    this.score = this.score === score ? null : score;
+  }
+
+  canSave(): boolean {
+    const body = this.body.trim();
+    return body.length > 0 && body.length <= MAX_BODY && !this.saving();
+  }
+
+  save(): void {
+    if (!this.canSave() || !this.requireAuth()) return;
+
+    this.saving.set(true);
+    this.formError.set('');
+    const request = {
+      mediaType: this.target.mediaType,
+      tmdbId: this.target.tmdbId,
+      seasonNumber: this.target.seasonNumber ?? null,
+      episodeNumber: this.target.episodeNumber ?? null,
+      body: this.body.trim(),
+      score: this.score,
+      watchedOn: this.watchedOn || null,
+      rewatch: this.rewatch,
+    };
+
+    const editing = this.editingId();
+    const call = editing == null ? this.reviews.create(request) : this.reviews.update(editing, request);
+    call.subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.writing.set(false);
+        this.editingId.set(null);
+        this.load();
+      },
+      error: err => {
+        this.saving.set(false);
+        this.formError.set(describeError(err, 'Could not save your review. Please try again.'));
+      },
+    });
+  }
+
+  remove(review: ReviewDto): void {
+    if (!window.confirm('Delete this review entry?')) return;
+    this.removeError.set('');
+    this.reviews.delete(review.id).subscribe({
+      next: () => this.load(),
+      error: err => this.removeError.set(describeError(err, 'Could not delete this review.')),
+    });
+  }
+
+  readonly removeError = signal('');
+
+  private requireAuth(): boolean {
+    if (this.auth.isAuthenticated()) return true;
+    void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+    return false;
+  }
+}
+
+function today(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${day}`;
+}
