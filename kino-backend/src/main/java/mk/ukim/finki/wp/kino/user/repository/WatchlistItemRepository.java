@@ -16,6 +16,9 @@ public interface WatchlistItemRepository extends JpaRepository<WatchlistItem, Lo
 
     Optional<WatchlistItem> findByIdAndUserId(Long id, Long userId);
 
+    /** Single-query delete scoped to the owner; returns 0 when the row is not the caller's. */
+    long deleteByIdAndUserId(Long id, Long userId);
+
     boolean existsByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumber(
             Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber, Integer episodeNumber);
 

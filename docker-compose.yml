@@ -6,7 +6,9 @@ services:
       POSTGRES_USER: ${KINO_DB_USER:-kino}
       POSTGRES_PASSWORD: ${KINO_DB_PASSWORD:-kino}
     volumes:
-      - kino-pgdata:/var/lib/postgresql/data
+      # Postgres 18+ expects the mount one level up so it can keep versioned
+      # subdirectories (pg_upgrade across image upgrades); .../data is rejected.
+      - kino-pgdata:/var/lib/postgresql
     ports:
       - "5432:5432"
     healthcheck:

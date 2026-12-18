@@ -41,6 +41,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/auth/register/register').then(m => m.Register),
   },
   {
+    path: 'watchlist',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/watchlist/watchlist').then(m => m.Watchlist),
+  },
+  {
     path: 'profile',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/profile/profile').then(m => m.Profile),

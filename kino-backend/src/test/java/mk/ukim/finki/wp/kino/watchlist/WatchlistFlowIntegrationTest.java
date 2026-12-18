@@ -117,10 +117,23 @@ class WatchlistFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalResults").value(1));
 
+        mockMvc.perform(get("/api/watchlist").param("sortBy", "title").param("sortOrder", "asc")
+                        .header("Authorization", "Bearer " + alice))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalResults").value(2));
+
+        // The count is the saved total, not just the current page.
+        mockMvc.perform(get("/api/watchlist/count").header("Authorization", "Bearer " + alice))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(2));
+
         // Bob sees nothing of Alice's and cannot delete her row.
         mockMvc.perform(get("/api/watchlist").header("Authorization", "Bearer " + bob))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalResults").value(0));
+        mockMvc.perform(get("/api/watchlist/count").header("Authorization", "Bearer " + bob))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(0));
         mockMvc.perform(delete("/api/watchlist/" + itemId).header("Authorization", "Bearer " + bob))
                 .andExpect(status().isNotFound());
 
@@ -129,6 +142,9 @@ class WatchlistFlowIntegrationTest {
                 .andExpect(status().isNoContent());
         mockMvc.perform(delete("/api/watchlist/" + itemId).header("Authorization", "Bearer " + alice))
                 .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/watchlist/count").header("Authorization", "Bearer " + alice))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(1));
     }
 
     @Test
@@ -162,6 +178,7 @@ class WatchlistFlowIntegrationTest {
     @Test
     void anonymousCallersGet401OnWatchlist() throws Exception {
         mockMvc.perform(get("/api/watchlist")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/watchlist/count")).andExpect(status().isUnauthorized());
         mockMvc.perform(put("/api/watchlist").contentType("application/json").content("{}"))
                 .andExpect(status().isUnauthorized());
     }

@@ -195,6 +195,15 @@ class WatchlistControllerTest {
     }
 
     @Test
+    void count_returnsSavedTotal() throws Exception {
+        when(watchlistService.count(7L)).thenReturn(23L);
+
+        mockMvc.perform(get("/api/watchlist/count").with(authentication(principal())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.count").value(23));
+    }
+
+    @Test
     void list_withUnknownItemType_returns400() throws Exception {
         mockMvc.perform(get("/api/watchlist")
                         .with(authentication(principal()))

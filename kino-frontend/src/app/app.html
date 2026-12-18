@@ -46,6 +46,15 @@
     Search
   </a>
 
+  @if (isAuthenticated()) {
+    <a routerLink="/watchlist" routerLinkActive="active" class="watchlist-link">
+      Watchlist
+      @if (watchlistCount() > 0) {
+        <span class="nav-count" [attr.aria-label]="watchlistCount() + ' saved titles'">{{ watchlistCount() }}</span>
+      }
+    </a>
+  }
+
   <div class="account">
     @if (user(); as user) {
       <div class="dropdown account-dropdown">
@@ -54,6 +63,12 @@
           {{ user.displayName }} ▾
         </button>
         <div class="menu">
+          <a routerLink="/watchlist" routerLinkActive="active">
+            Watchlist
+            @if (watchlistCount() > 0) {
+              <span class="nav-count">{{ watchlistCount() }}</span>
+            }
+          </a>
           <a routerLink="/profile" routerLinkActive="active">Profile</a>
           <button type="button" class="menu-action" (click)="signOut()">Sign out</button>
         </div>
@@ -126,6 +141,15 @@
   </a>
 
   @if (isAuthenticated()) {
+    <a routerLink="/watchlist" routerLinkActive="active" class="bottom-nav-item">
+      <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>
+      </svg>
+      <span>Watchlist</span>
+      @if (watchlistCount() > 0) {
+        <span class="nav-badge">{{ watchlistCount() }}</span>
+      }
+    </a>
     <a routerLink="/profile" routerLinkActive="active" class="bottom-nav-item">
       <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>

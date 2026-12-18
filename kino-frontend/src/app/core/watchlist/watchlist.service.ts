@@ -15,11 +15,22 @@ export class WatchlistService {
 
   private readonly savedKeysState = signal<ReadonlySet<string>>(new Set());
   private readonly itemIds = signal<ReadonlyMap<string, number>>(new Map());
+  /** Saved total reported by GET /watchlist/count; null until fetched. */
+  private readonly serverCount = signal<number | null>(null);
 
   /** Exposed so components can react to saved-state changes in templates. */
   readonly savedKeys = this.savedKeysState.asReadonly();
 
-  readonly count = computed(() => this.savedKeysState().size);
+  /**
+   * The user's real saved total. The local set only knows the titles this
+   * session has seen, so it is only a fallback until the count is fetched.
+   */
+  readonly count = computed(() => this.serverCount() ?? this.savedKeysState().size);
+
+  private readonly countInFlight = signal(false);
+
+  /** Whether the real saved total has been fetched (or is being fetched) this session. */
+  readonly countLoaded = computed(() => this.serverCount() !== null || this.countInFlight());
 
   isSaved(target: WatchlistTarget): boolean {
     return this.savedKeysState().has(watchlistKey(target));
@@ -52,6 +63,7 @@ export class WatchlistService {
   reset(): void {
     this.savedKeysState.set(new Set());
     this.itemIds.set(new Map());
+    this.serverCount.set(null);
   }
 
   list(
@@ -67,11 +79,36 @@ export class WatchlistService {
       .pipe(
         tap(response => {
           if (page === 1 && !itemType) {
-            // A full first page is a good enough seed for button state elsewhere.
-            this.savedKeysState.set(new Set(response.items.map(entry => watchlistKey(targetOf(entry)))));
+            // A fresh unfiltered first page is the full picture of saved titles.
+            this.savedKeysState.set(new Set());
+            this.itemIds.set(new Map());
+          }
+          // Every listed row carries its id, so save buttons and removal keep working
+          // on pages that never saved the title in this session.
+          for (const entry of response.items) {
+            this.seed(targetOf(entry), true, entry.id);
+          }
+          // Older pages shift when rows are removed, so a filtered list may never
+          // return the real total. The count endpoint is cheap; ask it repeatedly.
+          if (page === 1 && itemType) {
+            this.loadCount();
           }
         }),
       );
+  }
+
+  /** Refresh the saved total shown in navigation. */
+  loadCount(): void {
+    this.countInFlight.set(true);
+    this.http
+      .get<{ count: number }>(`${environment.apiUrl}/watchlist/count`)
+      .subscribe({
+        next: ({ count }) => {
+          this.serverCount.set(count);
+          this.countInFlight.set(false);
+        },
+        error: () => this.countInFlight.set(false),
+      });
   }
 
   add(target: WatchlistTarget): Observable<WatchlistEntryDto> {
@@ -93,6 +130,11 @@ export class WatchlistService {
         subscriber.error(new Error('Watchlist item id is unknown')),
       );
     }
+    return this.removeById(id, target);
+  }
+
+  /** Removes a listed row whose id is already known (watchlist page). */
+  removeById(id: number, target: WatchlistTarget): Observable<void> {
     return this.http
       .delete<void>(`${environment.apiUrl}/watchlist/${id}`)
       .pipe(

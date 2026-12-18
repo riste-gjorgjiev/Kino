@@ -20,9 +20,24 @@ export class App {
 
   protected readonly user = this.auth.user;
 
+  /** Badge on the Watchlist links; hidden while zero. */
+  protected readonly watchlistCount = this.watchlist.count;
+
   constructor() {
     // Saved titles belong to a user: forget them when the session ends.
     this.auth.sessionCleared.subscribe(() => this.watchlist.reset());
+
+    // Seed the nav count for an existing session (including one restored on reload),
+    // and refresh it whenever a new session starts. A one-shot check rather than an
+    // effect: later refreshes (after saving or removing) must not be skipped.
+    this.refreshCountIfSignedIn();
+    this.auth.sessionStarted.subscribe(() => this.watchlist.loadCount());
+  }
+
+  private refreshCountIfSignedIn(): void {
+    if (this.auth.isAuthenticated() && !this.watchlist.countLoaded()) {
+      this.watchlist.loadCount();
+    }
   }
   protected readonly isAuthenticated = this.auth.isAuthenticated;
   private readonly currentUrl = toSignal(

@@ -49,8 +49,39 @@ function fakeAccessToken(): string {
   return `header.${payload}.signature`;
 }
 
+const savedMovie = {
+  id: 42,
+  itemType: 'MOVIE',
+  mediaType: 'MOVIE',
+  tmdbId: 550,
+  title: 'Saved Movie',
+  subtitle: null,
+  posterUrl: null,
+  releaseDate: '1999-10-15',
+  rating: 8.4,
+  addedAt: '2026-12-01T10:00:00Z',
+  detailId: 550,
+  seasonNumber: null,
+  episodeNumber: null,
+};
+
+const savedEpisode = {
+  ...savedMovie,
+  id: 43,
+  itemType: 'EPISODE',
+  mediaType: 'TV',
+  tmdbId: 1396,
+  title: 'Breaking Bad — Pilot',
+  subtitle: 'Pilot',
+  detailId: 1396,
+  seasonNumber: 1,
+  episodeNumber: 2,
+};
+
 /** Route handler that records routes needing a token and replays mocks when one is present. */
 async function mockApi(page: Page, options: { requireAuthFor?: RegExp } = {}): Promise<void> {
+  const watchlistRows = [savedMovie, savedEpisode];
+
   await page.route('**/api/**', async route => {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace(/^\/api/, '');
@@ -61,6 +92,9 @@ async function mockApi(page: Page, options: { requireAuthFor?: RegExp } = {}): P
         body: JSON.stringify(body)
       });
 
+    if (path === '/watchlist/count') {
+      return json({ count: watchlistRows.length });
+    }
     if (path === '/watchlist') {
       if (request.method() === 'PUT') {
         const body = JSON.parse(request.postData() ?? '{}');
@@ -84,9 +118,14 @@ async function mockApi(page: Page, options: { requireAuthFor?: RegExp } = {}): P
           }),
         });
       }
-      return json(paged([]));
+      const type = new URL(request.url()).searchParams.get('itemType');
+      const items = type ? watchlistRows.filter(row => row.itemType === type) : watchlistRows;
+      return json(paged(items));
     }
     if (path.startsWith('/watchlist/')) {
+      const id = Number(path.split('/')[2]);
+      const index = watchlistRows.findIndex(row => row.id === id);
+      if (index >= 0) watchlistRows.splice(index, 1);
       return route.fulfill({ status: 204, body: '' });
     }
 
@@ -191,4 +230,46 @@ test('smoke: sign in, guarded route keeps the session, sign out', async ({ page 
   // And the guarded route is blocked again.
   await page.goto('/profile');
   await expect(page).toHaveURL(/\/login/);
+});
+
+test('smoke: watchlist page filters, removes and keeps state in the URL', async ({ page }) => {
+  await mockApi(page);
+
+  // Signed out, the page is guarded.
+  await page.goto('/watchlist');
+  await expect(page).toHaveURL(/\/login\?returnUrl=%2Fwatchlist/);
+
+  await page.getByLabel('Email').fill('test@example.com');
+  await page.getByLabel('Password').fill('password123');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page).toHaveURL(/\/watchlist$/);
+
+  // Both saved titles, with the count in the nav.
+  await expect(page.getByRole('heading', { name: 'My Watchlist' })).toBeVisible();
+  await expect(page.getByText('2 saved titles')).toBeVisible();
+  await expect(page.getByText('Saved Movie')).toBeVisible();
+  await expect(page.getByText('Breaking Bad — Pilot')).toBeVisible();
+  await expect(page.locator('.watchlist-link .nav-count')).toHaveText('2');
+
+  // Type filter is URL state.
+  await page.getByRole('button', { name: 'Episodes', exact: true }).click();
+  await expect(page).toHaveURL(/[?&]type=EPISODE/);
+  await expect(page.getByText('Saved Movie')).toHaveCount(0);
+  await expect(page.getByText('Breaking Bad — Pilot')).toBeVisible();
+
+  // Back to all: type param removed.
+  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(page).not.toHaveURL(/type=/);
+  await expect(page.getByText('Saved Movie')).toBeVisible();
+
+  // Sorting is URL state too.
+  await page.getByLabel('Sort by').selectOption('title');
+  await expect(page).toHaveURL(/[?&]sortBy=title/);
+  await expect(page).toHaveURL(/[?&]sortOrder=asc/);
+
+  // Removing a row drops it from the grid and from the count.
+  await page.getByRole('button', { name: 'Remove Saved Movie from watchlist' }).click();
+  await expect(page.getByText('Saved Movie')).toHaveCount(0);
+  await expect(page.getByText('1 saved title')).toBeVisible();
+  await expect(page.locator('.watchlist-link .nav-count')).toHaveText('1');
 });

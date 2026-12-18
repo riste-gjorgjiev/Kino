@@ -130,7 +130,9 @@ docker compose down
 
 - Frontend: http://localhost:4200 (nginx serves the SPA and proxies `/api/` to the backend container)
 - Backend: http://localhost:8080
-- Database: PostgreSQL container, healthy before the backend starts; data persists in the `kino-pgdata` volume (`docker compose down -v` to reset, which also drops all accounts)
+- Database: PostgreSQL container, healthy before the backend starts; data persists in the `kino-pgdata` volume (`docker compose down -v` to reset, which also drops all accounts). The volume is mounted at `/var/lib/postgresql`: Postgres 18+ refuses a mount at `…/data`.
+- Compose reuses existing images. After pulling code that changes the backend or frontend, start with `docker compose up -d --build` (or `docker compose build`) — otherwise an old image runs silently (e.g. without `/api/auth`).
+- Seed the root `.env` with `KINO_JWT_SECRET` (plus `KINO_DB_NAME/USER/PASSWORD` if you are not using the `kino` defaults); Compose passes it to the backend and warns on every command otherwise.
 
 The production frontend build is configured with the absolute API URL of the hosted backend (`https://api-kino.riste-gjorgjiev.dev/api`). The Docker image rewrites it back to the relative `/api` at build time so the nginx proxy to `backend:8080` keeps the Compose stack same-origin.
 

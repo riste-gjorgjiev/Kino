@@ -1,0 +1,81 @@
+<header class="page-header">
+  <h1>My Watchlist</h1>
+  @if (totalResults > 0) {
+    <p class="subtitle">{{ totalResults }} saved {{ totalResults === 1 ? 'title' : 'titles' }}</p>
+  }
+</header>
+
+<nav class="type-tabs" aria-label="Filter by type">
+  @for (tab of typeTabs; track tab.value) {
+    <button
+      type="button"
+      class="type-tab"
+      [class.active]="type === tab.value"
+      [attr.aria-pressed]="type === tab.value"
+      (click)="setType(tab.value)"
+    >{{ tab.label }}</button>
+  }
+</nav>
+
+<div class="toolbar">
+  <div class="sort-group">
+    <label for="sort-by">Sort by</label>
+    <select
+      id="sort-by"
+      [ngModel]="sortBy"
+      (ngModelChange)="setSortBy($event)"
+    >
+      @for (option of sortOptions; track option.value) {
+        <option [value]="option.value">{{ option.label }}</option>
+      }
+    </select>
+
+    <button
+      type="button"
+      class="order-btn"
+      [attr.aria-label]="sortOrder === 'desc' ? 'Sort descending, switch to ascending' : 'Sort ascending, switch to descending'"
+      (click)="setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc')"
+    >{{ sortOrder === 'desc' ? '↑↓ Descending' : '↑↓ Ascending' }}</button>
+  </div>
+
+  <div class="pager">
+    <button (click)="prev()" [disabled]="page === 1 || loading">Prev</button>
+    <span>Page {{ page }} / {{ totalPages }}</span>
+    <button (click)="next()" [disabled]="page === totalPages || loading">Next</button>
+  </div>
+</div>
+
+@if (loading) {
+  <div class="loading">
+    <p>Loading...</p>
+  </div>
+} @else if (error) {
+  <div class="error">
+    <p>{{ error }}</p>
+    <button class="retry-btn" (click)="retry()">Retry</button>
+  </div>
+} @else if (items.length === 0) {
+  <div class="empty">
+    @if (type === 'ALL') {
+      <p>Your watchlist is empty.</p>
+      <p class="empty-hint">
+        Browse <a routerLink="/movies/popular">movies</a> or <a routerLink="/tv/popular">TV shows</a>
+        and hit ＋ to save them here.
+      </p>
+    } @else {
+      <p>Nothing saved in this category yet.</p>
+      <p class="empty-hint">Try another tab, or save something new.</p>
+    }
+  </div>
+} @else {
+  <div class="grid">
+    @for (item of items; track item.id) {
+      <app-watchlist-card
+        [entry]="item"
+        [removing]="removingId === item.id"
+        [error]="rowErrors.get(item.id) ?? ''"
+        (removed)="remove($event)"
+      />
+    }
+  </div>
+}

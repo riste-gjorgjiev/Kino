@@ -75,6 +75,33 @@ describe('App navigation auth state', () => {
     expect(element.querySelector('a[href="/profile"]')).not.toBeNull();
   });
 
+  it('hides the Watchlist link when signed out', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('a[href="/watchlist"]')).toBeNull();
+  });
+
+  it('shows the Watchlist link with the saved count when signed in', async () => {
+    TokenStorage.save(validToken(), 'r', user);
+    const http = TestBed.inject(HttpTestingController);
+
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    const link = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>('.watchlist-link')!;
+    expect(link).not.toBeNull();
+    expect(link.getAttribute('href')).toBe('/watchlist');
+    // No badge until the count is known (and it is never zero).
+    expect(link.querySelector('.nav-count')).toBeNull();
+
+    http.expectOne('http://localhost:8080/api/watchlist/count').flush({ count: 7 });
+    fixture.detectChanges();
+
+    expect(link.querySelector('.nav-count')?.textContent?.trim()).toBe('7');
+    expect(link.querySelector('.nav-count')?.getAttribute('aria-label')).toBe('7 saved titles');
+  });
+
   it('signing out clears storage and returns home', async () => {
     TokenStorage.save(validToken(), 'r', user);
     const fixture = TestBed.createComponent(App);

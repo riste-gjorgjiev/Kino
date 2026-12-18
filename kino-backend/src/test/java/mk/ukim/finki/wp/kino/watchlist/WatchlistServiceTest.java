@@ -133,21 +133,27 @@ class WatchlistServiceTest {
     }
 
     @Test
-    void removingSomeoneElsesItemIsNotFound() {
-        when(itemRepository.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.empty());
-
-        assertThrows(NotFoundException.class, () -> service.remove(USER_ID, 5L));
-        verify(itemRepository, never()).delete(any());
-    }
-
-    @Test
-    void removingOwnItemDeletesIt() {
-        WatchlistItem own = stored(5L, MediaItemType.MOVIE, 550L, null, null);
-        when(itemRepository.findByIdAndUserId(5L, USER_ID)).thenReturn(Optional.of(own));
+    void removingOwnItemDeletesItInOneQuery() {
+        when(itemRepository.deleteByIdAndUserId(5L, USER_ID)).thenReturn(1L);
 
         service.remove(USER_ID, 5L);
 
-        verify(itemRepository).delete(own);
+        verify(itemRepository).deleteByIdAndUserId(5L, USER_ID);
+        verify(itemRepository, never()).findByIdAndUserId(anyLong(), anyLong());
+    }
+
+    @Test
+    void removingSomeoneElsesOrMissingItemIsNotFound() {
+        when(itemRepository.deleteByIdAndUserId(5L, USER_ID)).thenReturn(0L);
+
+        assertThrows(NotFoundException.class, () -> service.remove(USER_ID, 5L));
+    }
+
+    @Test
+    void countDelegatesToTheRepository() {
+        when(itemRepository.countByUserId(USER_ID)).thenReturn(12L);
+
+        assertEquals(12L, service.count(USER_ID));
     }
 
     @Test

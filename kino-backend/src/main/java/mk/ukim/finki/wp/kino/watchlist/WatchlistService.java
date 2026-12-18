@@ -91,9 +91,15 @@ public class WatchlistService {
 
     @Transactional
     public void remove(Long userId, Long itemId) {
-        WatchlistItem item = itemRepository.findByIdAndUserId(itemId, userId)
-                .orElseThrow(() -> new NotFoundException("Watchlist item " + itemId + " was not found"));
-        itemRepository.delete(item);
+        // One statement covers both missing and foreign rows: neither is the caller's.
+        if (itemRepository.deleteByIdAndUserId(itemId, userId) == 0) {
+            throw new NotFoundException("Watchlist item " + itemId + " was not found");
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public long count(Long userId) {
+        return itemRepository.countByUserId(userId);
     }
 
     @Transactional(readOnly = true)

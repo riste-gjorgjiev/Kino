@@ -1,0 +1,49 @@
+<div class="card" [class.removing]="removing">
+  <a class="poster-link" [routerLink]="getLink()" [attr.aria-label]="getTitle()">
+    <img
+      [src]="entry.posterUrl || 'assets/no-poster.png'"
+      [alt]="getTitle()"
+      loading="lazy"
+    />
+  </a>
+
+  <div class="meta">
+    <div class="badges">
+      <span class="badge type">{{ getTypeLabel() }}</span>
+      @if (getEpisodeCode(); as code) {
+        <span class="badge">{{ code }}</span>
+      }
+    </div>
+
+    <a class="title" [routerLink]="getLink()">{{ getTitle() }}</a>
+
+    @if (entry.itemType === 'EPISODE' && entry.subtitle) {
+      <div class="subtitle">{{ entry.subtitle }}</div>
+    }
+
+    <div class="sub">
+      @if (getRating(); as rating) {
+        <span>⭐ {{ rating }}</span>
+      }
+      @if (getYear(); as year) {
+        <span>{{ year }}</span>
+      }
+    </div>
+
+    <div class="added">{{ getDateLabel() }}</div>
+
+    <button
+      type="button"
+      class="remove-btn"
+      [disabled]="removing"
+      [attr.aria-label]="'Remove ' + getTitle() + ' from watchlist'"
+      (click)="removed.emit(entry)"
+    >
+      <span aria-hidden="true">✕</span> {{ removing ? 'Removing…' : 'Remove' }}
+    </button>
+  </div>
+</div>
+
+@if (error) {
+  <p class="row-error" role="alert">{{ error }}</p>
+}

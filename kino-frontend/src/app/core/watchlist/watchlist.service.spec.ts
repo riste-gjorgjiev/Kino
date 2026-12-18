@@ -82,6 +82,78 @@ describe('WatchlistService', () => {
     expect(service.isSaved({ mediaType: 'MOVIE', tmdbId: 550 })).toBe(false);
   });
 
+  it('listed rows carry their ids, so remove works without adding first', async () => {
+    const listed = firstValueFrom(service.list());
+    http.expectOne(req => req.url === `${environment.apiUrl}/watchlist`)
+      .flush({ page: 1, totalPages: 1, items: [movie, episode], totalResults: 2 });
+    await listed;
+
+    const removed = firstValueFrom(service.remove({ mediaType: 'MOVIE', tmdbId: 550 }));
+    const request = http.expectOne(`${environment.apiUrl}/watchlist/42`);
+    expect(request.request.method).toBe('DELETE');
+    request.flush(null);
+    await removed;
+
+    expect(service.isSaved({ mediaType: 'MOVIE', tmdbId: 550 })).toBe(false);
+    expect(service.isSaved(targetOf(episode))).toBe(true);
+  });
+
+  it('removeById deletes the given row and clears its saved state', async () => {
+    const target = targetOf(episode);
+    service.seed(target, true, 43);
+
+    const removed = firstValueFrom(service.removeById(43, target));
+    const request = http.expectOne(`${environment.apiUrl}/watchlist/43`);
+    expect(request.request.method).toBe('DELETE');
+    request.flush(null);
+    await removed;
+
+    expect(service.isSaved(target)).toBe(false);
+  });
+
+  it('an unfiltered first page replaces stale saved keys from a previous list', async () => {
+    service.seed({ mediaType: 'TV', tmdbId: 99 }, true, 1);
+
+    const listed = firstValueFrom(service.list());
+    http.expectOne(req => req.url === `${environment.apiUrl}/watchlist`)
+      .flush({ page: 1, totalPages: 1, items: [movie], totalResults: 1 });
+    await listed;
+
+    expect(service.isSaved({ mediaType: 'TV', tmdbId: 99 })).toBe(false);
+    expect(service.isSaved({ mediaType: 'MOVIE', tmdbId: 550 })).toBe(true);
+  });
+
+  it('loadCount exposes the server total and a filtered first page refreshes it', async () => {
+    service.loadCount();
+    http.expectOne(`${environment.apiUrl}/watchlist/count`).flush({ count: 23 });
+    expect(service.count()).toBe(23);
+    expect(service.countLoaded()).toBe(true);
+    expect(service.countLoaded()).toBe(true);
+
+    const listed = firstValueFrom(service.list(1, 'MOVIE'));
+    http.expectOne(req => req.url === `${environment.apiUrl}/watchlist`)
+      .flush({ page: 1, totalPages: 1, items: [movie], totalResults: 1 });
+    await listed;
+    http.expectOne(`${environment.apiUrl}/watchlist/count`).flush({ count: 24 });
+    expect(service.count()).toBe(24);
+  });
+
+  it('count falls back to locally known titles until the server answers', () => {
+    service.seed({ mediaType: 'MOVIE', tmdbId: 550 }, true, 42);
+    expect(service.countLoaded()).toBe(false);
+    expect(service.count()).toBe(1);
+  });
+
+  it('reset forgets the server count too', () => {
+    service.loadCount();
+    http.expectOne(`${environment.apiUrl}/watchlist/count`).flush({ count: 23 });
+
+    service.reset();
+
+    expect(service.countLoaded()).toBe(false);
+    expect(service.count()).toBe(0);
+  });
+
   it('remove fails locally when the id is unknown (e.g. seeded from details)', async () => {
     service.seed({ mediaType: 'MOVIE', tmdbId: 550 }, true);
 

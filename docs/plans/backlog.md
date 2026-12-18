@@ -16,7 +16,9 @@ Known issues, deferred work and follow-ups. Not a commitment — just so nothing
 ## Known limitations
 
 - **H2 does not enforce the watchlist uniqueness.** The unique index on `watchlist_items` uses PostgreSQL's `NULLS NOT DISTINCT`; H2 only reports it. Verify with the query in [week13-watchlist.md](../weekly/week13-watchlist.md) when touching that table, or land the Testcontainers profile.
-- **Watchlist state for episodes is not preloaded.** `GET /api/tv/{id}/seasons/{n}` does not include personal state, so episode toggles start unsaved until the watchlist page (or a save in the session) seeds them.
+- **Watchlist state for episodes is not preloaded.** `GET /api/tv/{id}/seasons/{n}` does not include personal state, so episode toggles start unsaved until the watchlist page (or a save in the session) seeds them. (W14 seeds ids for every listed page, so removal works after a reload once the watchlist has been opened.)
+- **Watchlist removal is not optimistic.** An invalidated item stays on screen (button disabled) until the DELETE completes, so a slow request feels unresponsive. Consider optimistic removal with rollback once the list grows.
+- **Watchlist snapshot has no genres.** The page can sort by rating/date/title but cannot filter by genre/year; genres would need a column (or a TMDB hop) on save.
 - **Saving people** is not supported (no `PERSON` item type); decide whether "saved people" is a list or part of profiles before adding it.
 - **Auth tokens in localStorage.** Readable by any script on the page (XSS). Bounded by 15-minute access tokens and refresh rotation with replay detection.
 - **Filtering scope.** `MediaFilterService` filters and sorts only the current TMDB page (20 items); it does not fetch additional pages to fill a filtered result set. `totalPages`/`totalResults` are passed through from TMDB, so paging metadata stays correct. The UI states this explicitly: "Filters and sorting apply to the current page of results." Fetching multiple pages per request remains a possible future improvement.

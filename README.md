@@ -49,6 +49,7 @@ It uses **Spring Boot (Java)** for the backend and **Angular** for the frontend,
 - Search page with All / Movies / TV tabs and per-tab pagination
 - Details page: backdrop hero, poster, tagline, overview, genres, rating, runtime/status, cast, video gallery with trailer modal, keyword chips, and a "More Like This" carousel
 - TV details season selector and episode guide (episode codes, air dates, runtimes, ratings)
+- Watchlist page (`/watchlist`) with type filter, sorting, pagination and removal; nav entry with saved count
 - Loading / empty / error states on every page
 - Responsive layout
 
@@ -135,7 +136,7 @@ Backend tests are hermetic and do not require a TMDB key. The E2E suite mocks th
 ## 📌 Notes
 
 - The project intentionally separates TMDB DTOs from API DTOs to keep the frontend independent of TMDB's data format.
-- No authentication is implemented yet — the focus is on clean architecture and API design first.
+- JWT authentication guards the API; accounts, sessions and saved titles live in PostgreSQL (users, refresh tokens, watchlist).
 
 ## 📄 License
 

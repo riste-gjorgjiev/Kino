@@ -72,10 +72,14 @@ export class AuthService {
   /** Emits whenever the session is cleared, so user-scoped state can reset. */
   readonly sessionCleared = new Subject<void>();
 
+  /** Emits on sign-in, registration and refresh, so user-scoped data can be loaded. */
+  readonly sessionStarted = new Subject<void>();
+
   private apply(response: AuthResponse): void {
     TokenStorage.save(response.accessToken, response.refreshToken, response.user);
     this.tokenSignal.set(response.accessToken);
     this.userSignal.set(response.user);
+    this.sessionStarted.next();
   }
 }
 

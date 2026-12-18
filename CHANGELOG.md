@@ -6,6 +6,10 @@ Notable changes to Kino. Format loosely follows [Keep a Changelog](https://keepa
 
 ### Added
 
+- Watchlist page: `/watchlist` with type tabs (All / Movies / TV / Episodes), sorting (recently added / title / release date / rating, asc–desc) and pagination; state lives in the URL.
+- Watchlist rows: dedicated card with item-type badge, episode code and parent-show link, release/added date and a per-row remove action with inline errors.
+- `GET /api/watchlist/count` for the saved total; nav entry (desktop, account menu, mobile bottom tab) with a live count badge.
+- List responses seed item ids into `WatchlistService`, so save toggles and removal work for titles a session never saved.
 - Watchlist: `watchlist_items` table (Flyway `V3`) storing a TMDB-resolved snapshot per saved title; `PUT /api/watchlist` (201 new / 200 existing, idempotent), `DELETE /api/watchlist/{id}`, `GET /api/watchlist` (paged, sortable, type filter).
 - Movies, TV shows and individual episodes can be saved; another user's items are invisible (404).
 - `personal.inWatchlist` on movie/TV details for signed-in callers.
