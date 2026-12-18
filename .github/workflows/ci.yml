@@ -1,0 +1,166 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (tests + Flyway on PostgreSQL)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        # Same image as docker-compose.yml, so migrations are checked against the
+        # database that actually runs locally and in production.
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: kino
+          POSTGRES_USER: kino
+          POSTGRES_PASSWORD: kino
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U kino -d kino"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Run backend tests
+        working-directory: kino-backend
+        # Hermetic: the suite runs on H2 (Flyway off), so no TMDB key or database is needed.
+        run: ./mvnw --batch-mode --no-transfer-progress test
+
+      # Flyway is disabled in tests, so validate the migrations here: boot the app
+      # against the real Postgres, let Flyway apply V1..Vn, confirm every migration
+      # succeeded, then boot again to prove they are idempotent.
+      - name: Validate Flyway migrations on PostgreSQL
+        working-directory: kino-backend
+        env:
+          KINO_JWT_SECRET: ci-only-jwt-secret-at-least-32-characters-long
+          KINO_DB_URL: jdbc:postgresql://localhost:5432/kino
+          KINO_DB_USER: kino
+          KINO_DB_PASSWORD: kino
+          TMDB_API_KEY: ci-placeholder
+        run: |
+          for run in 1 2; do
+            echo "::group::Boot #$run — Flyway migrate"
+            ./mvnw --batch-mode --no-transfer-progress spring-boot:run \
+              -Dspring-boot.run.arguments=--server.port=18080 \
+              > "boot-$run.log" 2>&1 &
+            BOOT_PID=$!
+
+            ready=
+            for _ in $(seq 1 60); do
+              if grep -q "Started KinoApplication" "boot-$run.log"; then ready=yes; break; fi
+              if ! kill -0 "$BOOT_PID" 2>/dev/null; then break; fi
+              sleep 2
+            done
+
+            kill "$BOOT_PID" 2>/dev/null || true
+            wait "$BOOT_PID" 2>/dev/null || true
+            cat "boot-$run.log"
+            echo "::endgroup::"
+
+            if [ -z "$ready" ]; then
+              echo "::error::Application failed to start on boot #$run (see log above)"
+              exit 1
+            fi
+          done
+
+          if grep -q "ERROR" boot-1.log; then
+            echo "::warning::Flyway or startup logged errors on the first boot"
+          fi
+
+      - name: Check migrations were applied and are recorded
+        env:
+          PGPASSWORD: kino
+        run: |
+          psql -h localhost -U kino -d kino -c "select installed_rank, version, description, success from flyway_schema_history order by installed_rank;"
+          failed=$(psql -h localhost -U kino -d kino -tAc "select count(*) from flyway_schema_history where success = false")
+          applied=$(psql -h localhost -U kino -d kino -tAc "select count(*) from flyway_schema_history")
+          echo "applied=$applied failed=$failed"
+          test "$failed" -eq 0
+          test "$applied" -ge 3
+          psql -h localhost -U kino -d kino -tAc "select to_regclass('public.watchlist_items') is not null" | grep -qx t
+
+  frontend:
+    name: Frontend (unit tests + build)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: kino-frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: kino-frontend
+        run: npm ci
+
+      - name: Run unit tests
+        working-directory: kino-frontend
+        run: npm test -- --watch=false
+
+      # Both targets must build: production (Cloudflare Pages, absolute API URL) and
+      # docker (same-origin /api behind nginx).
+      - name: Build (production)
+        working-directory: kino-frontend
+        run: npx ng build --configuration production
+
+      - name: Build (docker)
+        working-directory: kino-frontend
+        run: npx ng build --configuration docker
+
+  e2e:
+    name: E2E (Playwright, mocked API)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: kino-frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: kino-frontend
+        run: npm ci
+
+      - name: Install Chromium
+        working-directory: kino-frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Run smoke tests
+        working-directory: kino-frontend
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: kino-frontend/playwright-report/
+          retention-days: 7
