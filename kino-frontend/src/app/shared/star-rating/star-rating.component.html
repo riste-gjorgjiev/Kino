@@ -1,13 +1,13 @@
-<div class="rating" role="group" [attr.aria-label]="'Your rating: ' + label()" (mouseleave)="leave()">
+<div class="rating flex flex-wrap items-center" role="group" [attr.aria-label]="'Your rating: ' + label()" (mouseleave)="leave()">
   @for (star of stars; track star) {
-    <span class="star" [style.--fill.%]="starFill(star) * 100">
-      <span class="glyph" aria-hidden="true">★</span>
+    <span class="star relative inline-block h-12 w-12 text-4xl leading-none" [style.--fill.%]="starFill(star) * 100">
+      <span class="glyph absolute inset-0 flex items-center justify-center" aria-hidden="true">★</span>
       @for (half of halves; track half.value) {
         @if (half.star === star) {
           <button
             type="button"
-            class="hit {{ half.side }}"
-            [attr.aria-label]="(half.side === 'left' ? 'Rate ' : 'Rate ') + (half.value / 2) + ' stars'"
+            class="hit {{ half.side }} absolute top-0 bottom-0 z-20 w-1/2 cursor-pointer border-0 bg-transparent p-0 focus-visible:z-30 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+            [attr.aria-label]="'Rate ' + (half.value / 2) + ' stars'"
             [attr.aria-pressed]="score() === half.value"
             (mouseenter)="preview(half.value)"
             (focus)="preview(half.value)"
@@ -17,8 +17,8 @@
       }
     </span>
   }
-  <span class="label">{{ label() }}</span>
+  <span class="label ml-2 min-w-24 text-sm font-medium text-gray-300">{{ label() }}</span>
 </div>
 @if (error()) {
-  <p class="rating-error" role="alert">{{ error() }}</p>
+  <p class="rating-error mt-1 max-w-md text-xs leading-relaxed text-rose-300" role="alert">{{ error() }}</p>
 }

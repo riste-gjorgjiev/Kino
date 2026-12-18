@@ -1,54 +1,56 @@
-<nav class="category-tabs" [attr.aria-label]="(media === 'movies' ? 'Movie' : 'TV') + ' categories'">
-  @for (category of categories; track category.slug) {
-    <a
-      class="category-tab"
-      [routerLink]="['/', media, category.slug]"
-      routerLinkActive="active"
-      [routerLinkActiveOptions]="{ exact: true }"
-    >{{ category.label }}</a>
-  }
-</nav>
+<div class="container-page space-y-6 py-8 md:space-y-8 md:py-10">
+  <header class="space-y-3">
+    <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-400">Browse {{ media === 'movies' ? 'Movies' : 'TV Shows' }}</p>
+    <h1 class="text-2xl font-bold tracking-tight text-gray-100 md:text-3xl">{{ title }}</h1>
+    <p class="max-w-2xl text-sm leading-relaxed text-gray-400 md:text-base">Explore handpicked {{ media === 'movies' ? 'movies' : 'series' }}, find your next favorite, and save it for later.</p>
+  </header>
 
-<h1>{{ title }}</h1>
-
-<app-filter-controls [filter]="filter" (filterChanged)="onFilterChanged($event)"></app-filter-controls>
-
-<div class="toolbar">
-  <button class="apply-btn" (click)="applyFilters()" [disabled]="loading">
-    Apply Filters
-  </button>
-
-  <div class="pager">
-    <button (click)="prev()" [disabled]="page === 1 || loading">
-      Prev
-    </button>
-
-    <span>Page {{ page }} / {{ totalPages }}</span>
-
-    <button (click)="next()" [disabled]="page === totalPages || loading">
-      Next
-    </button>
-  </div>
-</div>
-
-@if (loading) {
-  <div class="loading">
-    <p>Loading...</p>
-  </div>
-} @else if (error) {
-  <div class="error">
-    <p>{{ error }}</p>
-    <button class="retry-btn" (click)="load()">Retry</button>
-  </div>
-} @else if (items.length === 0) {
-  <div class="empty">
-    <p>No results found.</p>
-    <p class="empty-hint">Try adjusting your filters or browse a different category.</p>
-  </div>
-} @else {
-  <div class="grid">
-    @for (item of items; track item.id) {
-      <app-media-card [item]="item" />
+  <nav class="category-tabs scrollbar-none flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-white/8 bg-[#141923] p-1" [attr.aria-label]="(media === 'movies' ? 'Movie' : 'TV') + ' categories'">
+    @for (category of categories; track category.slug) {
+      <a
+        class="category-tab inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-transparent px-4 py-2 text-sm font-medium text-gray-300 transition-colors duration-150 hover:bg-[#1D2432] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+        [routerLink]="['/', media, category.slug]"
+        routerLinkActive="active border-violet-500 bg-violet-600! text-white!"
+        [routerLinkActiveOptions]="{ exact: true }"
+      >{{ category.label }}</a>
     }
-  </div>
-}
+  </nav>
+
+  <app-filter-controls [filter]="filter" (filterChanged)="onFilterChanged($event)" (apply)="applyFilters()" />
+
+  @if (loading) {
+    <div class="loading grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5" aria-label="Loading titles">
+      <app-skeleton-loader variant="card" [count]="10" />
+    </div>
+  } @else if (error) {
+    <div class="error">
+      <app-empty-state title="Unable to load this collection" [message]="error" actionLabel="Retry" actionClass="retry-btn" icon="error" (action)="load()" />
+    </div>
+  } @else if (items.length === 0) {
+    <div class="empty">
+      <app-empty-state
+        title="No results found"
+        message="Try adjusting your filters or browse a different category."
+        actionLabel="Browse Trending"
+        [actionLink]="['/']"
+        icon="search"
+      />
+    </div>
+  } @else {
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5">
+      @for (item of items; track item.id) {
+        <app-media-card [item]="item" [dateFormat]="category === 'upcoming' ? 'monthYear' : 'year'" />
+      }
+    </div>
+
+    <div class="pager flex flex-wrap items-center justify-center gap-3 pt-2 sm:justify-end">
+      <button type="button" class="btn-secondary" (click)="prev()" [disabled]="page === 1 || loading">
+        <span aria-hidden="true">←</span> Prev
+      </button>
+      <span class="min-w-28 text-center text-sm font-medium text-gray-400">Page {{ page }} / {{ totalPages }}</span>
+      <button type="button" class="btn-secondary" (click)="next()" [disabled]="page >= totalPages || loading">
+        Next <span aria-hidden="true">→</span>
+      </button>
+    </div>
+  }
+</div>

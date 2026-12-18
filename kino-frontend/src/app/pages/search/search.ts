@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import {NgClass} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {MediaCardDto} from '../../core/models/media-card.dto';
 import {KinoApiService} from '../../kino-api.service';
@@ -6,13 +7,15 @@ import {ActivatedRoute, Router} from '@angular/router';
 import {DEFAULT_FILTER, FilterState} from '../../core/models/filter-state.model';
 import {FilterControlsComponent} from '../../shared/filter-controls/filter-controls.component';
 import {MediaCardComponent} from '../../shared/media-card/media-card.component';
+import {SkeletonLoaderComponent} from '../../shared/components/skeleton-loader/skeleton-loader.component';
+import {EmptyStateComponent} from '../../shared/components/empty-state/empty-state.component';
 
 type SearchTab = 'all' | 'movie' | 'tv'
 
 @Component({
   selector: 'app-search',
   standalone: true,
-  imports: [FormsModule, FilterControlsComponent, MediaCardComponent],
+  imports: [NgClass, FormsModule, FilterControlsComponent, MediaCardComponent, SkeletonLoaderComponent, EmptyStateComponent],
   templateUrl: './search.html',
   styleUrl: './search.css',
 })
@@ -55,6 +58,42 @@ export class Search {
     this.resetPagination();
     this.syncFiltersToUrl();
     if (this.hasSearched){
+      this.fetch();
+    }
+  }
+
+  get currentItems(): MediaCardDto[] {
+    if (this.tab === 'movie') return this.movieItems;
+    if (this.tab === 'tv') return this.tvItems;
+    return this.allItems;
+  }
+
+  get currentPage(): number {
+    if (this.tab === 'movie') return this.moviePage;
+    if (this.tab === 'tv') return this.tvPage;
+    return this.allPage;
+  }
+
+  get currentTotalPages(): number {
+    if (this.tab === 'movie') return this.movieTotalPages;
+    if (this.tab === 'tv') return this.tvTotalPages;
+    return this.allTotalPages;
+  }
+
+  prev(): void {
+    if (this.tab === 'movie') this.prevMovies();
+    else if (this.tab === 'tv') this.prevTv();
+    else if (this.allPage > 1) {
+      this.allPage--;
+      this.fetch();
+    }
+  }
+
+  next(): void {
+    if (this.tab === 'movie') this.nextMovie();
+    else if (this.tab === 'tv') this.nextTv();
+    else if (this.allPage < this.allTotalPages) {
+      this.allPage++;
       this.fetch();
     }
   }

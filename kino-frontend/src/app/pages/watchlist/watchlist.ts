@@ -1,3 +1,4 @@
+import { NgClass } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
@@ -8,6 +9,7 @@ import {
   MediaItemType,
   WatchlistEntryDto,
 } from '../../core/models/watchlist.models';
+import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { WatchlistCardComponent } from '../../shared/watchlist-card/watchlist-card.component';
 
 type TypeFilter = MediaItemType | 'ALL';
@@ -42,7 +44,7 @@ const SORTS: SortBy[] = ['added', 'title', 'releaseDate', 'rating'];
 @Component({
   selector: 'app-watchlist',
   standalone: true,
-  imports: [FormsModule, RouterLink, WatchlistCardComponent],
+  imports: [NgClass, FormsModule, RouterLink, SkeletonLoaderComponent, WatchlistCardComponent],
   templateUrl: './watchlist.html',
   styleUrl: './watchlist.css',
 })

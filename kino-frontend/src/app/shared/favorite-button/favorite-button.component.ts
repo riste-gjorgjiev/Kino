@@ -1,4 +1,5 @@
 import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { NgClass } from '@angular/common';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -12,6 +13,7 @@ import { PersonalTarget } from '../../core/models/personal.models';
  */
 @Component({
   selector: 'app-favorite-button',
+  imports: [NgClass],
   templateUrl: './favorite-button.component.html',
   styleUrl: './favorite-button.component.css',
 })

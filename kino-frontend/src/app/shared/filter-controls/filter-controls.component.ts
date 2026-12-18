@@ -12,6 +12,7 @@ import { FilterState } from '../../core/models/filter-state.model';
 export class FilterControlsComponent {
   @Input() filter: FilterState = { yearFrom: null, yearTo: null, sortBy: null, sortOrder: "asc" };
   @Output() filterChanged = new EventEmitter<FilterState>();
+  @Output() apply = new EventEmitter<void>();
 
   onYearFromChange(value: string): void {
     const num = value === '' ? null : Number(value);

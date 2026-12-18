@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { MediaItemType, WatchlistEntryDto } from '../../core/models/watchlist.models';
+import { MediaCardDto } from '../../core/models/media-card.dto';
+import { MediaCardComponent } from '../media-card/media-card.component';
 
 const TYPE_LABELS: Record<MediaItemType, string> = {
   MOVIE: 'Movie',
@@ -15,7 +16,7 @@ const TYPE_LABELS: Record<MediaItemType, string> = {
 @Component({
   selector: 'app-watchlist-card',
   standalone: true,
-  imports: [RouterLink],
+  imports: [MediaCardComponent],
   templateUrl: './watchlist-card.component.html',
   styleUrl: './watchlist-card.component.css',
 })
@@ -24,8 +25,25 @@ export class WatchlistCardComponent {
   /** True while this row's removal is in flight. */
   @Input() removing = false;
   @Input() error = '';
+  @Input() removable = true;
+  @Input() removeLabel = '';
 
   @Output() removed = new EventEmitter<WatchlistEntryDto>();
+
+  get mediaItem(): MediaCardDto {
+    return {
+      id: this.entry.id,
+      mediaType: this.entry.mediaType,
+      title: this.entry.title,
+      posterUrl: this.entry.posterUrl,
+      rating: this.entry.rating,
+      date: this.entry.releaseDate,
+    };
+  }
+
+  getRemoveLabel(): string {
+    return this.removeLabel || `Remove ${this.getTitle()} from watchlist`;
+  }
 
   /** Episodes open their parent show; everything else opens its own details page. */
   getLink(): any[] {

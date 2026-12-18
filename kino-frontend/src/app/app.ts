@@ -6,10 +6,11 @@ import { AuthService } from './core/auth/auth.service';
 import { WatchlistService } from './core/watchlist/watchlist.service';
 import { FavoriteService } from './core/favorites/favorite.service';
 import { RatingService } from './core/ratings/rating.service';
+import { BrandLogoComponent } from './shared/components/brand-logo/brand-logo.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterOutlet, RouterLinkActive],
+  imports: [RouterLink, RouterOutlet, RouterLinkActive, BrandLogoComponent],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })

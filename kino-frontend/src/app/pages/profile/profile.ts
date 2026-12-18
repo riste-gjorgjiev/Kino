@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { NgClass } from '@angular/common';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
+import { Observable, Subscription } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { ProfileService } from '../../core/profile/profile.service';
 import { describeError } from '../../core/forms/describe-error';
@@ -9,7 +10,10 @@ import { toStars } from '../../core/models/personal.models';
 import { WatchlistEntryDto } from '../../core/models/watchlist.models';
 import { FavoriteEntryDto, RatingEntryDto } from '../../core/models/personal.models';
 import { ReviewDto } from '../../core/models/review.models';
+import { WatchlistService, targetOf } from '../../core/watchlist/watchlist.service';
+import { FavoriteService, targetOfEntry } from '../../core/favorites/favorite.service';
 import { WatchlistCardComponent } from '../../shared/watchlist-card/watchlist-card.component';
+import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 
 interface TabDef {
   value: ProfileTab;
@@ -32,13 +36,15 @@ type Row = WatchlistEntryDto | FavoriteEntryDto | RatingEntryDto | ReviewDto;
  */
 @Component({
   selector: 'app-profile',
-  imports: [RouterLink, WatchlistCardComponent],
+  imports: [NgClass, RouterLink, WatchlistCardComponent, SkeletonLoaderComponent],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })
 export class Profile implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly profile = inject(ProfileService);
+  private readonly watchlistService = inject(WatchlistService);
+  private readonly favoriteService = inject(FavoriteService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 
@@ -56,6 +62,8 @@ export class Profile implements OnInit, OnDestroy {
   loading = signal(true);
   error = signal('');
 
+  private readonly removingRows = signal<ReadonlySet<string>>(new Set());
+  private readonly rowErrors = signal<ReadonlyMap<string, string>>(new Map());
   private sub = new Subscription();
 
   ngOnInit(): void {
@@ -114,6 +122,29 @@ export class Profile implements OnInit, OnDestroy {
     return tab === this.tab;
   }
 
+  isRemoving(tab: ProfileTab, id: number): boolean {
+    return this.removingRows().has(this.rowKey(tab, id));
+  }
+
+  rowError(tab: ProfileTab, id: number): string {
+    return this.rowErrors().get(this.rowKey(tab, id)) ?? '';
+  }
+
+  removeWatchlist(entry: WatchlistEntryDto): void {
+    const target = targetOf(entry);
+    this.watchlistService.seed(target, true, entry.id);
+    this.removeRow('watchlist', entry.id, () =>
+      this.watchlistService.removeById(entry.id, target),
+    );
+  }
+
+  removeFavorite(entry: FavoriteEntryDto): void {
+    const target = targetOfEntry(entry);
+    // The profile list already has the id, so removal need not fetch every favorite.
+    this.favoriteService.seed(target, true, entry.id);
+    this.removeRow('favorites', entry.id, () => this.favoriteService.remove(target));
+  }
+
   linkOf(row: Row): unknown[] {
     return row.mediaType === 'MOVIE'
       ? ['/movies/details', row.detailId]
@@ -148,6 +179,66 @@ export class Profile implements OnInit, OnDestroy {
 
   retry(): void {
     this.loadTab();
+  }
+
+  private rowKey(tab: ProfileTab, id: number): string {
+    return `${tab}:${id}`;
+  }
+
+  private setRemoving(key: string, removing: boolean): void {
+    this.removingRows.update(current => {
+      const next = new Set(current);
+      if (removing) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }
+
+  private removeRow(
+    tab: 'watchlist' | 'favorites',
+    id: number,
+    request: () => Observable<void>,
+  ): void {
+    const key = this.rowKey(tab, id);
+    if (this.removingRows().has(key)) return;
+
+    this.setRemoving(key, true);
+    this.rowErrors.update(current => {
+      const next = new Map(current);
+      next.delete(key);
+      return next;
+    });
+
+    this.sub.add(request().subscribe({
+      next: () => {
+        this.setRemoving(key, false);
+        this.decrementSummary(tab);
+        if (tab === 'watchlist') this.watchlistService.loadCount();
+        else this.favoriteService.loadCount();
+        // Reload in place because rows shift after a removal; same-URL navigation is a no-op.
+        if (this.tab === tab) this.loadTab();
+      },
+      error: (err: unknown) => {
+        this.setRemoving(key, false);
+        const fallback = tab === 'watchlist'
+          ? 'Could not remove this title from your watchlist. Please try again.'
+          : 'Could not remove this title from your favorites. Please try again.';
+        this.rowErrors.update(current => {
+          const next = new Map(current);
+          next.set(key, describeError(err, fallback));
+          return next;
+        });
+      },
+    }));
+  }
+
+  private decrementSummary(tab: 'watchlist' | 'favorites'): void {
+    this.summary.update(current => {
+      if (!current) return current;
+      return tab === 'watchlist'
+        ? { ...current, watchlistCount: Math.max(0, current.watchlistCount - 1) }
+        : { ...current, favoriteCount: Math.max(0, current.favoriteCount - 1) };
+    });
   }
 
   private goToPage(page: number): void {

@@ -1,42 +1,42 @@
-<section class="reviews">
-  <header class="reviews-head">
-    <h2>Reviews</h2>
+<section class="reviews space-y-5">
+  <header class="reviews-head flex flex-wrap items-end justify-between gap-3">
+    <h2 class="text-lg font-semibold tracking-tight text-gray-100 md:text-xl">Reviews</h2>
     @if (totalResults() > 0) {
-      <span class="reviews-count">
+      <span class="reviews-count text-sm text-gray-400">
         {{ totalResults() }} {{ totalResults() === 1 ? 'entry' : 'entries' }}
         @if (averageScore() !== null) {
-          · avg {{ averageScore()!.toFixed(1) }}/10
+          <span class="text-amber-400">· avg {{ averageScore()!.toFixed(1) }}/10</span>
         }
       </span>
     }
   </header>
 
   @if (!writing()) {
-    <button type="button" class="write-btn" (click)="startNew()">+ Write a review</button>
+    <button type="button" class="write-btn btn-primary" (click)="startNew()">+ Write a review</button>
   }
 
   @if (writing()) {
-    <form class="review-form" (ngSubmit)="save()">
-      <label class="field">
-        <span>Watched on</span>
-        <input type="date" name="watchedOn" [(ngModel)]="watchedOn" [max]="todayMax" />
+    <form class="review-form surface-card space-y-5 p-4 md:p-6" (ngSubmit)="save()">
+      <label class="field block">
+        <span class="form-label">Watched on</span>
+        <input class="form-control sm:max-w-xs" type="date" name="watchedOn" [(ngModel)]="watchedOn" [max]="todayMax" />
       </label>
 
-      <label class="check">
-        <input type="checkbox" name="rewatch" [(ngModel)]="rewatch" />
+      <label class="check flex min-h-11 w-fit cursor-pointer items-center gap-3 text-sm text-gray-300">
+        <input class="h-4 w-4 shrink-0 accent-violet-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" type="checkbox" name="rewatch" [(ngModel)]="rewatch" />
         I have watched this before (rewatch)
       </label>
 
-      <div class="score-row">
-        <span class="score-label">Your score</span>
-        <div class="pick-stars" role="group" aria-label="Review score">
+      <div class="score-row flex flex-wrap items-center gap-3">
+        <span class="score-label text-sm font-medium text-gray-300">Your score</span>
+        <div class="pick-stars flex items-center" role="group" aria-label="Review score">
           @for (star of stars; track star) {
-            <span class="pick-star" [style.--fill.%]="starFill(score, star)">
-              <span class="pick-glyph" aria-hidden="true">★</span>
+            <span class="pick-star relative inline-block h-11 w-11 text-3xl leading-none" [style.--fill]="starFill(score, star)">
+              <span class="pick-glyph absolute inset-0 flex items-center justify-center" aria-hidden="true">★</span>
               @for (half of [star * 2 - 1, star * 2]; track half) {
                 <button
                   type="button"
-                  class="pick-half {{ half % 2 === 0 ? 'right' : 'left' }}"
+                  class="pick-half {{ half % 2 === 0 ? 'right' : 'left' }} absolute top-0 bottom-0 z-20 w-1/2 cursor-pointer border-0 bg-transparent p-0 focus-visible:z-30 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
                   [attr.aria-label]="(half / 2) + ' stars'"
                   [attr.aria-pressed]="score === half"
                   (click)="setFormScore(half)"
@@ -45,76 +45,81 @@
             </span>
           }
         </div>
-        <span class="score-value">{{ score == null ? 'No score' : displayStars(score) }}</span>
+        <span class="score-value min-w-20 text-sm font-semibold text-amber-400">{{ score == null ? 'No score' : displayStars(score) }}</span>
       </div>
 
-      <textarea
-        name="body"
-        rows="5"
-        [placeholder]="'What did you think? (' + maxBody + ' characters max)'"
-        [(ngModel)]="body"
-      ></textarea>
-      <div class="form-foot">
-        <span class="counter" [class.over]="body.length > maxBody">{{ body.length }} / {{ maxBody }}</span>
-        <span class="form-title">{{ formTitle() }}</span>
-        <span class="spacer"></span>
-        <button type="button" class="ghost" (click)="cancel()" [disabled]="saving()">Cancel</button>
-        <button type="submit" class="primary" [disabled]="!canSave()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+      <div>
+        <label class="sr-only" for="review-body">Review</label>
+        <textarea
+          id="review-body"
+          class="form-control min-h-32 resize-y leading-relaxed"
+          name="body"
+          rows="5"
+          [placeholder]="'What did you think? (' + maxBody + ' characters max)'"
+          [(ngModel)]="body"
+        ></textarea>
+      </div>
+      <div class="form-foot flex flex-wrap items-center gap-3">
+        <span class="counter text-xs text-gray-400" [class.over]="body.length > maxBody" [class.text-rose-300]="body.length > maxBody">{{ body.length }} / {{ maxBody }}</span>
+        <span class="form-title text-sm font-semibold text-gray-200">{{ formTitle() }}</span>
+        <span class="spacer flex-1"></span>
+        <button type="button" class="ghost btn-ghost" (click)="cancel()" [disabled]="saving()">Cancel</button>
+        <button type="submit" class="primary btn-primary" [disabled]="!canSave()">{{ saving() ? 'Saving…' : 'Save' }}</button>
       </div>
       @if (formError()) {
-        <p class="error" role="alert">{{ formError() }}</p>
+        <p class="error rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-sm text-rose-300" role="alert">{{ formError() }}</p>
       }
     </form>
   }
 
   @if (loading()) {
-    <p class="state">Loading reviews…</p>
+    <p class="state surface-card animate-pulse p-8 text-center text-sm text-gray-400">Loading reviews…</p>
   } @else if (error()) {
-    <div class="state error">
-      <p>{{ error() }}</p>
-      <button type="button" class="ghost" (click)="load()">Retry</button>
+    <div class="state error surface-card flex flex-col items-center gap-4 border-rose-500/20 p-8 text-center">
+      <p class="text-sm text-rose-300">{{ error() }}</p>
+      <button type="button" class="ghost btn-secondary" (click)="load()">Retry</button>
     </div>
   } @else if (items().length === 0) {
-    <p class="state">No reviews yet. Be the first to write one.</p>
+    <p class="state surface-card border-dashed p-8 text-center text-sm text-gray-400">No reviews yet. Be the first to write one.</p>
   } @else {
-    <ol class="review-list">
+    <ol class="review-list space-y-4">
       @for (review of items(); track review.id) {
-        <li class="review" [class.mine]="review.mine">
-          <div class="review-head">
-            <span class="avatar" aria-hidden="true">{{ review.authorDisplayName.charAt(0).toUpperCase() }}</span>
-            <span class="author">{{ review.authorDisplayName }}</span>
+        <li class="review surface-card p-4 transition-colors md:p-5" [class.mine]="review.mine">
+          <div class="review-head flex flex-wrap items-center gap-2">
+            <span class="avatar flex h-9 w-9 items-center justify-center rounded-full border border-violet-400/20 bg-violet-500/15 text-sm font-bold text-violet-200" aria-hidden="true">{{ review.authorDisplayName.charAt(0).toUpperCase() }}</span>
+            <span class="author text-sm font-semibold text-gray-100">{{ review.authorDisplayName }}</span>
             @if (review.mine) {
-              <span class="badge">You</span>
+              <span class="badge rounded-full bg-violet-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-300">You</span>
             }
             @if (review.rewatch) {
-              <span class="badge rewatch">Rewatch</span>
+              <span class="badge rewatch rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300">Rewatch</span>
             }
-            <span class="spacer"></span>
-            <span class="watched">{{ review.watchedOn }}</span>
+            <span class="spacer flex-1"></span>
+            <time class="watched text-xs text-gray-400" [attr.datetime]="review.watchedOn">{{ review.watchedOn }}</time>
           </div>
 
           @if (review.score !== null) {
-            <div class="review-stars" [attr.aria-label]="displayStars(review.score)">
+            <div class="review-stars mt-3 flex items-center" [attr.aria-label]="displayStars(review.score)">
               @for (star of stars; track star) {
-                <span class="star" [style.--fill.%]="starFill(review.score, star)" aria-hidden="true">★</span>
+                <span class="star relative inline-block h-6 w-6 text-xl leading-none" [style.--fill]="starFill(review.score, star)" aria-hidden="true">★</span>
               }
-              <span class="score-value">{{ displayStars(review.score) }}</span>
+              <span class="score-value ml-2 text-xs font-semibold text-amber-400">{{ displayStars(review.score) }}</span>
             </div>
           }
 
-          <p class="review-body">{{ review.body }}</p>
+          <p class="review-body mt-3 whitespace-pre-wrap text-sm leading-relaxed text-gray-300">{{ review.body }}</p>
 
           @if (review.mine) {
-            <div class="review-actions">
-              <button type="button" class="ghost" (click)="startEdit(review)">Edit</button>
-              <button type="button" class="ghost danger" (click)="remove(review)">Delete</button>
+            <div class="review-actions mt-4 flex gap-2 border-t border-white/8 pt-3">
+              <button type="button" class="ghost btn-ghost" (click)="startEdit(review)">Edit</button>
+              <button type="button" class="ghost danger btn-ghost text-rose-300 hover:bg-rose-500/10 hover:text-rose-200" (click)="remove(review)">Delete</button>
             </div>
           }
         </li>
       }
     </ol>
     @if (removeError()) {
-      <p class="error" role="alert">{{ removeError() }}</p>
+      <p class="error rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-sm text-rose-300" role="alert">{{ removeError() }}</p>
     }
   }
 </section>

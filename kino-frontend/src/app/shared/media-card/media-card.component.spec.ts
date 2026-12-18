@@ -41,7 +41,8 @@ describe('MediaCardComponent', () => {
     expect(img.getAttribute('alt')).toBe('The Movie');
     expect(title.textContent.trim()).toBe('The Movie');
     expect(sub.textContent).toContain('7.3');
-    expect(sub.textContent).toContain('2024-05-01');
+    expect(sub.textContent).toContain('2024');
+    expect(sub.textContent).not.toContain('2024-05-01');
   });
 
   it('should link movies to the movie details route', () => {

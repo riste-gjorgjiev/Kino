@@ -1,4 +1,5 @@
 import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { NgClass } from '@angular/common';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -12,6 +13,7 @@ import { WatchlistTarget } from '../../core/models/watchlist.models';
  */
 @Component({
   selector: 'app-watchlist-button',
+  imports: [NgClass],
   templateUrl: './watchlist-button.component.html',
   styleUrl: './watchlist-button.component.css',
 })

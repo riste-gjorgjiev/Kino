@@ -5,6 +5,8 @@ import { Subscription, filter } from 'rxjs';
 import { KinoApiService } from '../../kino-api.service';
 import { PersonDetailsDto } from '../../core/models/person-details-dto';
 import { PersonCreditDto } from '../../core/models/person-credit-dto';
+import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
+import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 
 /** Parse a bare ISO date (YYYY-MM-DD) as a local date, not UTC. */
 function parseIsoDate(dateStr: string): Date {
@@ -15,7 +17,7 @@ function parseIsoDate(dateStr: string): Date {
 @Component({
   selector: 'app-person',
   standalone: true,
-  imports: [DecimalPipe, RouterLink],
+  imports: [DecimalPipe, RouterLink, SkeletonLoaderComponent, EmptyStateComponent],
   templateUrl: './person.html',
   styleUrl: './person.css',
 })
@@ -23,6 +25,16 @@ export class Person implements OnInit, OnDestroy {
   data?: PersonDetailsDto;
   loading = true;
   error = '';
+  biographyExpanded = false;
+
+  get hasLongBiography(): boolean {
+    const biography = this.data?.biography?.trim() ?? '';
+    return biography.length > 600;
+  }
+
+  toggleBiography(): void {
+    this.biographyExpanded = !this.biographyExpanded;
+  }
 
   private sub = new Subscription();
 
@@ -46,6 +58,7 @@ export class Person implements OnInit, OnDestroy {
   }
 
   load() {
+    this.biographyExpanded = false;
     const id = Number(this.route.snapshot.paramMap.get('id'));
 
     if (!id) {

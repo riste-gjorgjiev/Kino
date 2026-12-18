@@ -1,75 +1,81 @@
-<h1>Search</h1>
+<div class="container-page space-y-6 py-8 md:space-y-8 md:py-10">
+  <header class="space-y-3">
+    <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-400">Discover something great</p>
+    <h1 class="text-2xl font-bold tracking-tight text-gray-100 md:text-3xl">Search</h1>
+    <p class="max-w-2xl text-sm leading-relaxed text-gray-400 md:text-base">Search across movies and TV shows, then filter the results to find exactly what you want to watch.</p>
+  </header>
 
-<form class="searchbar" (ngSubmit)="submit()">
-  <input
-    type="text"
-    name="q"
-    [(ngModel)]="q"
-    placeholder="Search movies or TV..."
-    autocomplete="off"
-  />
-  <button type="submit" [disabled]="loading">Search</button>
-</form>
+  <form class="searchbar surface-card flex flex-col gap-3 p-3 sm:flex-row" (ngSubmit)="submit()" role="search">
+    <div class="relative flex-1">
+      <label class="sr-only" for="search-query">Search movies or TV</label>
+      <svg class="pointer-events-none absolute left-3 top-3.5 h-5 w-5 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-4-4" stroke-linecap="round" />
+      </svg>
+      <input
+        id="search-query"
+        class="form-control pl-10 text-base"
+        type="text"
+        name="q"
+        [(ngModel)]="q"
+        placeholder="Search movies or TV..."
+        autocomplete="off"
+      />
+    </div>
+    <button type="submit" class="btn-primary sm:min-w-28" [disabled]="loading">Search</button>
+  </form>
 
-<div class="tabs">
-  <button (click)="setTab('all')" [class.active]="tab==='all'">All</button>
-  <button (click)="setTab('movie')" [class.active]="tab==='movie'">Movies</button>
-  <button (click)="setTab('tv')" [class.active]="tab==='tv'">TV</button>
-</div>
+  <div class="tabs scrollbar-none flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-white/8 bg-[#141923] p-1" role="group" aria-label="Search type">
+    <button type="button" class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border px-5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" [class.active]="tab==='all'" [ngClass]="tab === 'all' ? 'border-violet-500 bg-violet-600 text-white' : 'border-transparent text-gray-300 hover:bg-[#1D2432] hover:text-white'" [attr.aria-pressed]="tab==='all'" (click)="setTab('all')">All</button>
+    <button type="button" class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border px-5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" [class.active]="tab==='movie'" [ngClass]="tab === 'movie' ? 'border-violet-500 bg-violet-600 text-white' : 'border-transparent text-gray-300 hover:bg-[#1D2432] hover:text-white'" [attr.aria-pressed]="tab==='movie'" (click)="setTab('movie')">Movies</button>
+    <button type="button" class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border px-5 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" [class.active]="tab==='tv'" [ngClass]="tab === 'tv' ? 'border-violet-500 bg-violet-600 text-white' : 'border-transparent text-gray-300 hover:bg-[#1D2432] hover:text-white'" [attr.aria-pressed]="tab==='tv'" (click)="setTab('tv')">TV</button>
+  </div>
 
-<app-filter-controls [filter]="filter" (filterChanged)="onFilterChanged($event)"></app-filter-controls>
+  <app-filter-controls [filter]="filter" (filterChanged)="onFilterChanged($event)" (apply)="applyFilters()" />
 
-<div class="toolbar">
-  <button class="apply-btn" (click)="applyFilters()" [disabled]="loading">
-    Apply Filters
-  </button>
-</div>
-
-@if (loading) {
-  <p>Loading...</p>
-} @else if (error) {
-  <p>{{ error }}</p>
-} @else {
-
-  @if (q.trim().length === 0) {
-    <p>Type something and press Search.</p>
+  @if (loading) {
+    <div class="loading grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5" aria-label="Loading search results">
+      <app-skeleton-loader variant="card" [count]="10" />
+    </div>
+  } @else if (error) {
+    <div class="error">
+      <app-empty-state title="Search didn't complete" [message]="error" actionLabel="Retry" icon="error" (action)="fetch()" />
+    </div>
+  } @else if (!hasSearched || q.trim().length === 0) {
+    <div class="empty">
+      <app-empty-state
+        title="Find your next favorite"
+        message="Type something and press Search."
+        actionLabel="Browse Trending"
+        [actionLink]="['/']"
+        icon="search"
+      />
+    </div>
+  } @else if (currentItems.length === 0) {
+    <div class="empty">
+      <app-empty-state
+        title="No results found"
+        [message]="'We couldn\'t find anything for “' + q.trim() + '”. Try another title or adjust your filters.'"
+        actionLabel="Browse Trending"
+        [actionLink]="['/']"
+        icon="search"
+      />
+    </div>
   } @else {
+    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5">
+      @for (item of currentItems; track item.id) {
+        <app-media-card [item]="item" [showType]="true" />
+      }
+    </div>
 
-    @if (tab === 'all') {
-      <div class="grid">
-        @for (it of allItems; track it.id) {
-          <app-media-card [item]="it" />
-        }
-      </div>
-    }
-
-    @if (tab === 'movie') {
-      <div class="pager">
-        <button (click)="prevMovies()" [disabled]="moviePage===1 || loading">Prev</button>
-        <span>Page {{ moviePage }} / {{ movieTotalPages }}</span>
-        <button (click)="nextMovie()" [disabled]="moviePage===movieTotalPages || loading">Next</button>
-      </div>
-
-      <div class="grid">
-        @for (it of movieItems; track it.id) {
-          <app-media-card [item]="it" />
-        }
-      </div>
-    }
-
-    @if (tab === 'tv') {
-      <div class="pager">
-        <button (click)="prevTv()" [disabled]="tvPage===1 || loading">Prev</button>
-        <span>Page {{ tvPage }} / {{ tvTotalPages }}</span>
-        <button (click)="nextTv()" [disabled]="tvPage===tvTotalPages || loading">Next</button>
-      </div>
-
-      <div class="grid">
-        @for (it of tvItems; track it.id) {
-          <app-media-card [item]="it" />
-        }
-      </div>
-    }
-
+    <div class="pager flex flex-wrap items-center justify-center gap-3 pt-2 sm:justify-end">
+      <button type="button" class="btn-secondary" (click)="prev()" [disabled]="currentPage === 1 || loading">
+        <span aria-hidden="true">←</span> Prev
+      </button>
+      <span class="min-w-28 text-center text-sm font-medium text-gray-400">Page {{ currentPage }} / {{ currentTotalPages }}</span>
+      <button type="button" class="btn-secondary" (click)="next()" [disabled]="currentPage >= currentTotalPages || loading">
+        Next <span aria-hidden="true">→</span>
+      </button>
+    </div>
   }
-}
+</div>

@@ -1,17 +1,26 @@
-<div class="video-card" (click)="onClick()" (keydown.enter)="onClick()" (keydown.space)="onClick(); $event.preventDefault()" tabindex="0" role="button" [attr.aria-label]="'Play video: ' + video.name">
-  <div class="thumbnail-wrapper">
-    <img [src]="thumbnailUrl" [alt]="video.name" />
-    <div class="play-overlay" aria-hidden="true">
-      <span class="play-icon">&#9654;</span>
-    </div>
-  </div>
-  <div class="card-body">
-    <div class="video-title">{{ video.name }}</div>
-    <div class="badges">
-      <span class="badge type-badge">{{ video.type }}</span>
+<div
+  class="video-card group w-full cursor-pointer overflow-hidden rounded-xl border border-white/8 bg-[#141923] text-left transition duration-300 hover:-translate-y-1 hover:border-violet-500/40 hover:shadow-xl hover:shadow-black/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+  (click)="onClick()"
+  (keydown.enter)="onClick()"
+  (keydown.space)="onClick(); $event.preventDefault()"
+  tabindex="0"
+  role="button"
+  [attr.aria-label]="'Play video: ' + video.name"
+>
+  <div class="thumbnail-wrapper relative aspect-video overflow-hidden bg-[#1D2432]">
+    <img class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105" [src]="thumbnailUrl" [alt]="video.name" loading="lazy" />
+    <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/20" aria-hidden="true"></div>
+    <div class="badges absolute left-2 right-2 top-2 flex items-start justify-between gap-2">
+      <span class="badge type-badge rounded-full border border-white/10 bg-black/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-gray-200 backdrop-blur-sm">{{ video.type }}</span>
       @if (video.official) {
-        <span class="badge official-badge">Official</span>
+        <span class="badge official-badge rounded-full border border-violet-400/25 bg-violet-500/20 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-violet-200 backdrop-blur-sm">Official</span>
       }
     </div>
+    <div class="play-overlay pointer-events-none absolute inset-0 flex items-center justify-center bg-black/0 opacity-80 transition-all duration-300 group-hover:bg-black/30 group-hover:opacity-100 group-focus-within:bg-black/30 group-focus-within:opacity-100 md:opacity-0" aria-hidden="true">
+      <span class="play-icon flex h-12 w-12 items-center justify-center rounded-full border border-white/25 bg-black/60 pl-1 text-lg text-white shadow-xl backdrop-blur-md transition-transform duration-300 group-hover:scale-110">▶</span>
+    </div>
+  </div>
+  <div class="card-body p-3">
+    <div class="video-title line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-gray-100">{{ video.name }}</div>
   </div>
 </div>

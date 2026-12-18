@@ -76,6 +76,23 @@ describe('ReviewSectionComponent', () => {
     expect(el(fixture).querySelectorAll('.review').length).toBe(2);
   });
 
+  it('binds full and half star fills as valid CSS percentages', () => {
+    signIn();
+    const fixture = create([review()]);
+    const readOnlyStars = el(fixture).querySelectorAll<HTMLElement>('.review-stars .star');
+    expect(readOnlyStars[0].style.getPropertyValue('--fill')).toBe('100%');
+    expect(readOnlyStars[4].style.getPropertyValue('--fill')).toBe('50%');
+
+    el(fixture).querySelector<HTMLButtonElement>('.write-btn')!.click();
+    fixture.detectChanges();
+    el(fixture).querySelectorAll<HTMLButtonElement>('.pick-half')[6].click();
+    fixture.detectChanges();
+
+    const pickStars = el(fixture).querySelectorAll<HTMLElement>('.pick-star');
+    expect(pickStars[0].style.getPropertyValue('--fill')).toBe('100%');
+    expect(pickStars[3].style.getPropertyValue('--fill')).toBe('50%');
+  });
+
   it('shows edit and delete only on my own entries', () => {
     const fixture = create();
     const mine = [...el(fixture).querySelectorAll('.review')].find(r => r.classList.contains('mine'))!;

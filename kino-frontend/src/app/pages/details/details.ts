@@ -13,11 +13,13 @@ import {WatchlistButtonComponent} from '../../shared/watchlist-button/watchlist-
 import {FavoriteButtonComponent} from '../../shared/favorite-button/favorite-button.component';
 import {StarRatingComponent} from '../../shared/star-rating/star-rating.component';
 import {ReviewSectionComponent} from '../../shared/review-section/review-section.component';
+import {SkeletonLoaderComponent} from '../../shared/components/skeleton-loader/skeleton-loader.component';
+import {EmptyStateComponent} from '../../shared/components/empty-state/empty-state.component';
 
 @Component({
   selector: 'app-details',
   standalone: true,
-  imports: [RouterLink, VideoSectionComponent, TrailerModalComponent, MediaCarouselComponent, KeywordSectionComponent, SeasonEpisodeGuideComponent, WatchlistButtonComponent, FavoriteButtonComponent, StarRatingComponent, ReviewSectionComponent],
+  imports: [RouterLink, VideoSectionComponent, TrailerModalComponent, MediaCarouselComponent, KeywordSectionComponent, SeasonEpisodeGuideComponent, WatchlistButtonComponent, FavoriteButtonComponent, StarRatingComponent, ReviewSectionComponent, SkeletonLoaderComponent, EmptyStateComponent],
   templateUrl: './details.html',
   styleUrl: './details.css',
 })
@@ -51,12 +53,32 @@ export class Details implements OnInit, OnDestroy{
     this.selectedVideoKey = null;
   }
 
+  get trailerKey(): string | null {
+    const videos = this.data?.videos ?? [];
+    const trailer = videos.find(video => video.type === 'Trailer' && video.site === 'YouTube')
+      ?? videos.find(video => video.site === 'YouTube');
+    return trailer?.key ?? null;
+  }
+
+  watchTrailer(): void {
+    if (this.trailerKey) this.selectedVideoKey = this.trailerKey;
+  }
+
+  formatRating(rating: number | null): string {
+    return rating == null ? 'N/A' : rating.toFixed(1);
+  }
+
+  formatYear(date: string | null): string {
+    return date?.slice(0, 4) || '—';
+  }
+
   load() {
     const id = Number(this.route.snapshot.paramMap.get('id'))
     const isMovie = this.router.url.startsWith('/movies');
 
     if (!id){
       this.error = 'Invalid ID'
+      this.loading = false;
       return;
     }
     this.loading = true;

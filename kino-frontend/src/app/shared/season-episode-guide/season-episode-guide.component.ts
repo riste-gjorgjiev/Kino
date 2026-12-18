@@ -173,4 +173,16 @@ export class SeasonEpisodeGuideComponent implements OnInit {
   episodeRating(rating: number | null): string {
     return rating == null ? '' : rating.toFixed(1);
   }
+
+  episodeDate(date: string | null): string {
+    if (!date) return '';
+    const parsed = new Date(date.length === 10 ? `${date}T00:00:00Z` : date);
+    if (Number.isNaN(parsed.getTime())) return date.slice(0, 4);
+    return parsed.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
+  }
 }

@@ -1,0 +1,45 @@
+<span class="sr-only" role="status">Loading…</span>
+
+@switch (variant) {
+  @case ('hero') {
+    <section class="relative min-h-[420px] overflow-hidden bg-[#141923] md:min-h-[520px]" aria-hidden="true">
+      <div class="absolute inset-0 animate-pulse bg-[#1D2432]"></div>
+      <div class="container-page relative flex min-h-[420px] flex-col justify-end pb-16 md:min-h-[520px]">
+        <div class="h-4 w-32 animate-pulse rounded-full bg-[#1D2432]"></div>
+        <div class="mt-5 h-12 max-w-xl animate-pulse rounded-lg bg-[#1D2432]"></div>
+        <div class="mt-4 h-4 max-w-lg animate-pulse rounded bg-[#1D2432]"></div>
+        <div class="mt-2 h-4 max-w-md animate-pulse rounded bg-[#1D2432]"></div>
+        <div class="mt-7 flex gap-3">
+          <div class="h-11 w-32 animate-pulse rounded-lg bg-[#1D2432]"></div>
+          <div class="h-11 w-36 animate-pulse rounded-lg bg-[#1D2432]"></div>
+        </div>
+      </div>
+    </section>
+  }
+  @case ('detail') {
+    <div class="container-page grid gap-8 py-10 md:grid-cols-[280px_1fr]" aria-hidden="true">
+      <div class="aspect-[2/3] animate-pulse rounded-xl bg-[#1D2432]"></div>
+      <div class="flex flex-col justify-center">
+        <div class="h-10 max-w-lg animate-pulse rounded-lg bg-[#1D2432]"></div>
+        <div class="mt-4 h-4 w-56 animate-pulse rounded bg-[#1D2432]"></div>
+        <div class="mt-8 flex gap-3">
+          <div class="h-11 w-40 animate-pulse rounded-lg bg-[#1D2432]"></div>
+          <div class="h-11 w-32 animate-pulse rounded-lg bg-[#1D2432]"></div>
+        </div>
+        <div class="mt-8 h-24 max-w-2xl animate-pulse rounded-lg bg-[#1D2432]"></div>
+      </div>
+    </div>
+  }
+  @default {
+    @for (item of items; track item) {
+      <div class="overflow-hidden rounded-xl border border-white/8 bg-[#141923]" aria-hidden="true">
+        <div class="aspect-[2/3] animate-pulse bg-[#1D2432]"></div>
+        <div class="space-y-2 p-3">
+          <div class="h-4 w-11/12 animate-pulse rounded bg-[#1D2432]"></div>
+          <div class="h-4 w-2/3 animate-pulse rounded bg-[#1D2432]"></div>
+          <div class="h-3 w-16 animate-pulse rounded bg-[#1D2432]"></div>
+        </div>
+      </div>
+    }
+  }
+}

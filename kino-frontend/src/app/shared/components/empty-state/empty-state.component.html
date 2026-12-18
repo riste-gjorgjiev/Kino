@@ -1,0 +1,37 @@
+<section class="mx-auto my-6 max-w-2xl rounded-xl border border-white/8 bg-[#141923] px-6 py-12 text-center shadow-xl shadow-black/10">
+  <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/8 bg-[#1D2432] text-gray-400" aria-hidden="true">
+    @switch (icon) {
+      @case ('search') {
+        <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-4-4" stroke-linecap="round" />
+        </svg>
+      }
+      @case ('error') {
+        <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v6m0 4h.01" stroke-linecap="round" />
+        </svg>
+      }
+      @default {
+        <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+          <rect x="3" y="4" width="18" height="16" rx="3" />
+          <path d="m3 15 5-5 4 4 3-3 6 6M8 4v16M16 4v16" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      }
+    }
+  </div>
+  <h2 class="mt-5 text-lg font-semibold tracking-tight text-gray-100">{{ title }}</h2>
+  @if (message) {
+    <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-400">{{ message }}</p>
+  }
+  @if (actionLabel) {
+    <div class="mt-6">
+      @if (actionLink) {
+        <a [routerLink]="actionLink" class="btn-primary {{ actionClass }}">{{ actionLabel }}</a>
+      } @else {
+        <button type="button" class="btn-primary {{ actionClass }}" (click)="action.emit()">{{ actionLabel }}</button>
+      }
+    </div>
+  }
+</section>

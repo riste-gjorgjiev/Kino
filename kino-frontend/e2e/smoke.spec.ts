@@ -180,7 +180,7 @@ test('smoke: home → details → list → search', async ({ page }) => {
 
   await page.goto('/');
   await expect(page.locator('app-media-card').first()).toBeVisible();
-  await expect(page.getByText('Trending Movie', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Trending Movie', exact: true })).toBeVisible();
 
   await page.locator('app-media-carousel app-media-card').first().click();
   await expect(page).toHaveURL(/\/movies\/details\/1$/);
@@ -208,7 +208,7 @@ test('smoke: sign in, guarded route keeps the session, sign out', async ({ page 
   await page.getByLabel('Email').fill('test@example.com');
   await page.getByLabel('Password').fill('password123');
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByText('Test User')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Test User/ })).toBeVisible();
 
   // Authenticated API calls now carry the bearer token (mock returns 200 only with it).
   await page.goto('/movies/popular');

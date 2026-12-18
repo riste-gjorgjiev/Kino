@@ -1,13 +1,74 @@
-<h1>Trending</h1>
-
 @if (loading) {
-  <p>Loading...</p>
+  <app-skeleton-loader variant="hero" />
+  <div class="container-page grid grid-cols-2 gap-4 py-8 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5">
+    <app-skeleton-loader variant="card" [count]="10" />
+  </div>
 } @else if (error) {
-  <p>{{ error }}</p>
-  <button (click)="load()">Retry</button>
+  <div class="error container-page py-10">
+    <app-empty-state
+      title="We couldn't load trending titles"
+      [message]="error"
+      actionLabel="Retry"
+      icon="error"
+      (action)="load()"
+    />
+  </div>
 } @else {
+  @if (heroLoading) {
+    <app-skeleton-loader variant="hero" />
+  } @else if (hero; as featured) {
+    <section class="hero relative min-h-[420px] overflow-hidden bg-[#141923] md:min-h-[520px]" aria-labelledby="featured-title">
+      @if (featured.backdropUrl) {
+        <img class="absolute inset-0 h-full w-full object-cover" [src]="featured.backdropUrl" alt="" aria-hidden="true" />
+      }
+      <div class="absolute inset-0 bg-[linear-gradient(90deg,rgba(11,14,20,0.98)_0%,rgba(11,14,20,0.86)_38%,rgba(11,14,20,0.25)_78%,rgba(11,14,20,0.5)_100%)]" aria-hidden="true"></div>
+      <div class="absolute inset-0 bg-[linear-gradient(0deg,#0B0E14_0%,rgba(11,14,20,0.88)_20%,rgba(11,14,20,0.1)_68%,rgba(11,14,20,0.25)_100%)]" aria-hidden="true"></div>
 
-  <app-media-carousel title="Trending Movies" [items]="movies" />
-  <app-media-carousel title="Trending TV" [items]="tv" />
+      <div class="container-page relative z-10 flex min-h-[420px] items-end pb-16 pt-24 md:min-h-[520px] md:pb-20">
+        <div class="max-w-2xl">
+          <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-violet-400/25 bg-violet-500/15 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-violet-200 backdrop-blur-sm">
+            <span class="h-1.5 w-1.5 rounded-full bg-violet-400" aria-hidden="true"></span>
+            #1 Trending · {{ featured.mediaType === 'MOVIE' ? 'Movie' : 'TV Show' }}
+          </div>
+          <h1 id="featured-title" class="text-3xl font-extrabold tracking-tight text-white md:text-5xl">{{ featured.title }}</h1>
 
+          <div class="meta mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-medium text-gray-300">
+            @if (featured.rating != null) {
+              <span class="inline-flex items-center gap-1.5 text-amber-400"><span aria-hidden="true">★</span>{{ heroRating }}</span>
+              <span class="text-gray-600" aria-hidden="true">·</span>
+            }
+            <span>{{ heroYear }}</span>
+            @if (featured.runtimeMinutes) {
+              <span class="text-gray-600" aria-hidden="true">·</span>
+              <span>{{ featured.runtimeMinutes }} min</span>
+            }
+          </div>
+
+          @if (featured.overview) {
+            <p class="overview mt-4 line-clamp-3 max-w-2xl text-sm leading-relaxed text-gray-300 md:text-base">{{ featured.overview }}</p>
+          }
+
+          <div class="actions mt-7 flex flex-wrap gap-3">
+            <a [routerLink]="heroLink" class="btn-primary px-5">
+              View Details
+              <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.64L10.23 5.1a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.16-4.17H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd" /></svg>
+            </a>
+            @if (trailerKey) {
+              <button type="button" class="btn-secondary px-5" (click)="watchTrailer()">
+                <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.5 4.75c0-.9.98-1.45 1.75-1L15.5 8.9a1.15 1.15 0 0 1 0 2l-7.25 5.15c-.77.45-1.75-.1-1.75-1V4.75Z" /></svg>
+                Watch Trailer
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+
+  <div class="container-page space-y-10 py-8 md:space-y-12 md:py-12">
+    <app-media-carousel title="Trending Movies" [items]="movies" />
+    <app-media-carousel title="Trending TV" [items]="tv" />
+  </div>
 }
+
+<app-trailer-modal [videoKey]="selectedVideoKey" (close)="closeTrailer()" />

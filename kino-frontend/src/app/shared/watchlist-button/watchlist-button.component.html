@@ -1,20 +1,25 @@
 <button
   type="button"
-  class="watchlist-btn"
+  class="watchlist-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas disabled:cursor-progress disabled:opacity-60"
   [class.saved]="saved()"
   [class.compact]="compact"
   [class.busy]="busy()"
+  [ngClass]="{
+    'h-11 w-11 px-0': compact,
+    'border-violet-500/50 bg-violet-600 text-white hover:bg-violet-500': saved(),
+    'border-white/10 bg-white/10 text-gray-100 backdrop-blur-sm hover:border-white/20 hover:bg-white/15': !saved()
+  }"
   [disabled]="busy()"
   [attr.aria-pressed]="saved()"
   [attr.aria-label]="ariaLabel()"
   [attr.title]="error() || ariaLabel()"
   (click)="toggle()"
 >
-  <span class="icon" aria-hidden="true">{{ saved() ? '✓' : '＋' }}</span>
+  <span class="icon text-base leading-none" aria-hidden="true">{{ saved() ? '✓' : '＋' }}</span>
   @if (!compact) {
     <span class="label">{{ label() }}</span>
   }
 </button>
 @if (error()) {
-  <span class="watchlist-error" role="alert">{{ error() }}</span>
+  <span class="watchlist-error max-w-xs text-xs leading-relaxed text-rose-300" role="alert">{{ error() }}</span>
 }

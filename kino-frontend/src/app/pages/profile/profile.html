@@ -1,144 +1,197 @@
 @if (user(); as user) {
-  <header class="profile-head">
-    <div class="avatar" aria-hidden="true">{{ user.displayName.charAt(0).toUpperCase() }}</div>
-    <div class="identity">
-      <h1>{{ user.displayName }}</h1>
-      <p class="email">{{ user.email }}</p>
-    </div>
-  </header>
+  <div class="container-page py-6 sm:py-8 lg:py-10">
+    <header class="profile-head relative isolate overflow-hidden rounded-2xl border border-white/8 bg-gradient-to-br from-[#191526] via-[#141923] to-[#0b0e14] px-5 py-8 shadow-2xl shadow-black/25 sm:px-8 sm:py-10">
+      <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,rgba(139,92,246,0.24),transparent_58%)]" aria-hidden="true"></div>
+      <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_88%_100%,rgba(76,29,149,0.2),transparent_55%)]" aria-hidden="true"></div>
+      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-violet-400/30 to-transparent" aria-hidden="true"></div>
 
-  <section class="stats" aria-label="Your activity">
-    <div class="stat">
-      <span class="stat-value">{{ summary()?.watchlistCount ?? '—' }}</span>
-      <span class="stat-label">In watchlist</span>
-    </div>
-    <div class="stat">
-      <span class="stat-value">{{ summary()?.favoriteCount ?? '—' }}</span>
-      <span class="stat-label">Favorites</span>
-    </div>
-    <div class="stat">
-      <span class="stat-value">{{ summary()?.ratingCount ?? '—' }}</span>
-      <span class="stat-label">Ratings</span>
-    </div>
-    <div class="stat">
-      <span class="stat-value">{{ summary()?.reviewCount ?? '—' }}</span>
-      <span class="stat-label">Reviews</span>
-    </div>
-    <div class="stat">
-      <span class="stat-value">{{ summary()?.averageScore != null ? (summary()!.averageScore!.toFixed(1)) : '—' }}</span>
-      <span class="stat-label">Avg score</span>
-    </div>
-  </section>
-
-  @if (summaryError()) {
-    <p class="error" role="alert">{{ summaryError() }}</p>
-  }
-
-  <nav class="tabs" aria-label="Profile sections">
-    @for (tab of tabs; track tab.value) {
-      <button
-        type="button"
-        class="tab"
-        [class.active]="isActive(tab.value)"
-        [attr.aria-pressed]="isActive(tab.value)"
-        (click)="setTab(tab.value)"
-      >
-        {{ tab.label }}
-        @if (tabCount(tab.value) !== null) {
-          <span class="tab-count">{{ tabCount(tab.value) }}</span>
-        }
-      </button>
-    }
-  </nav>
-
-  @if (loading()) {
-    <p class="state">Loading…</p>
-  } @else if (error()) {
-    <div class="state error">
-      <p>{{ error() }}</p>
-      <button type="button" class="retry-btn" (click)="retry()">Retry</button>
-    </div>
-  } @else if (rows().length === 0) {
-    <div class="state empty">
-      @switch (tab) {
-        @case ('watchlist') {
-          <p>Your watchlist is empty.</p>
-          <p class="hint">Browse <a routerLink="/movies/popular">movies</a> or <a routerLink="/tv/popular">TV shows</a> and save something.</p>
-        }
-        @case ('favorites') {
-          <p>No favorites yet.</p>
-          <p class="hint">Tap the heart on any title to favorite it.</p>
-        }
-        @case ('ratings') {
-          <p>You haven't rated anything yet.</p>
-          <p class="hint">Open a title and give it a score out of five stars.</p>
-        }
-        @case ('reviews') {
-          <p>No reviews yet.</p>
-          <p class="hint">Write your first review on a movie or TV show.</p>
-        }
-      }
-    </div>
-  } @else {
-    @switch (tab) {
-      @case ('watchlist') {
-        <div class="grid">
-          @for (row of rows(); track row.id) {
-            <app-watchlist-card [entry]="$any(row)" />
-          }
+      <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
+        <div class="avatar flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-violet-300/30 bg-gradient-to-br from-violet-500 to-violet-800 text-3xl font-bold text-white shadow-lg shadow-violet-950/40 ring-4 ring-violet-400/10 sm:h-24 sm:w-24 sm:text-4xl" aria-hidden="true">
+          {{ user.displayName.charAt(0).toUpperCase() }}
         </div>
-      }
-
-      @case ('favorites') {
-        <div class="grid">
-          @for (row of rows(); track row.id) {
-            <app-watchlist-card [entry]="$any(row)" />
-          }
+        <div class="identity min-w-0">
+          <p class="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-violet-300/80">Your cinematic journey</p>
+          <h1 class="break-words text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{{ user.displayName }}</h1>
+          <p class="email mt-2 break-words text-sm text-gray-400 sm:text-base">{{ user.email }}</p>
         </div>
-      }
+      </div>
+    </header>
 
-      @case ('ratings') {
-        <ul class="rows">
-          @for (row of rows(); track row.id) {
-            <li class="row">
-              <a class="row-title" [routerLink]="linkOf(row)">{{ titleOf(row) }}</a>
-              <span class="row-stars" [attr.aria-label]="starsLabel(scoreOf(row))">
-                @for (star of stars; track star) {
-                  <span class="star" [style.--fill.%]="starFill(scoreOf(row), star)" aria-hidden="true">★</span>
-                }
-                <span class="score">{{ starsLabel(scoreOf(row)) }}</span>
-              </span>
-              <span class="row-meta">{{ yearOf(row) }}</span>
-            </li>
-          }
-        </ul>
-      }
+    <section class="stats mt-5 grid grid-cols-2 gap-3 md:grid-cols-5" aria-label="Your activity" aria-live="polite">
+      <div class="stat rounded-xl border border-white/8 bg-[#141923] px-4 py-5 text-center shadow-lg shadow-black/10">
+        <span class="stat-value block text-2xl font-bold tracking-tight text-gray-100 sm:text-3xl">{{ summary()?.watchlistCount ?? '—' }}</span>
+        <span class="stat-label mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-gray-400">In watchlist</span>
+      </div>
+      <div class="stat rounded-xl border border-white/8 bg-[#141923] px-4 py-5 text-center shadow-lg shadow-black/10">
+        <span class="stat-value block text-2xl font-bold tracking-tight text-gray-100 sm:text-3xl">{{ summary()?.favoriteCount ?? '—' }}</span>
+        <span class="stat-label mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-gray-400">Favorites</span>
+      </div>
+      <div class="stat rounded-xl border border-white/8 bg-[#141923] px-4 py-5 text-center shadow-lg shadow-black/10">
+        <span class="stat-value block text-2xl font-bold tracking-tight text-gray-100 sm:text-3xl">{{ summary()?.ratingCount ?? '—' }}</span>
+        <span class="stat-label mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-gray-400">Ratings</span>
+      </div>
+      <div class="stat rounded-xl border border-white/8 bg-[#141923] px-4 py-5 text-center shadow-lg shadow-black/10">
+        <span class="stat-value block text-2xl font-bold tracking-tight text-gray-100 sm:text-3xl">{{ summary()?.reviewCount ?? '—' }}</span>
+        <span class="stat-label mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-gray-400">Reviews</span>
+      </div>
+      <div class="stat col-span-2 rounded-xl border border-white/8 bg-[#141923] px-4 py-5 text-center shadow-lg shadow-black/10 md:col-span-1">
+        <span class="stat-value block text-2xl font-bold tracking-tight text-amber-400 sm:text-3xl">{{ summary()?.averageScore != null ? (summary()!.averageScore!.toFixed(1)) : '—' }}</span>
+        <span class="stat-label mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-amber-400">Avg Score</span>
+      </div>
+    </section>
 
-      @case ('reviews') {
-        <ul class="rows reviews">
-          @for (row of rows(); track row.id) {
-            <li class="row review">
-              <div class="review-head">
-                <a class="row-title" [routerLink]="linkOf(row)">{{ titleOf(row) }}</a>
-                @if (isRewatch(row)) {
-                  <span class="badge">Rewatch</span>
-                }
-                <span class="row-meta">{{ watchedOnOf(row) }}</span>
-                @if (scoreOf(row) != null) {
-                  <span class="score">{{ starsLabel(scoreOf(row)) }}</span>
-                }
-              </div>
-              <p class="review-body">{{ bodyOf(row) }}</p>
-            </li>
-          }
-        </ul>
-      }
+    @if (summaryError()) {
+      <p class="error mt-4 rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-center text-sm text-rose-300" role="alert">{{ summaryError() }}</p>
     }
 
-    <div class="pager">
-      <button (click)="prev()" [disabled]="page === 1 || loading()">Prev</button>
-      <span>Page {{ page }} / {{ totalPages }}</span>
-      <button (click)="next()" [disabled]="page === totalPages || loading()">Next</button>
+    <nav class="tabs scrollbar-none mt-6 flex max-w-full gap-2 overflow-x-auto pb-1" aria-label="Profile sections">
+      @for (tab of tabs; track tab.value) {
+        <button
+          type="button"
+          class="tab inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+          [class.active]="isActive(tab.value)"
+          [ngClass]="isActive(tab.value) ? 'border-violet-500 bg-violet-600 text-white shadow-lg shadow-violet-950/30' : 'border-white/8 bg-[#141923] text-gray-300 hover:border-white/15 hover:bg-[#1D2432] hover:text-white'"
+          [attr.aria-pressed]="isActive(tab.value)"
+          (click)="setTab(tab.value)"
+        >
+          {{ tab.label }}
+          <span
+            class="tab-count min-w-6 rounded-full px-2 py-0.5 text-center text-[11px] font-semibold leading-4"
+            [ngClass]="isActive(tab.value) ? 'bg-white/15 text-white' : 'bg-violet-500/15 text-violet-300'"
+          >{{ tabCount(tab.value) ?? '—' }}</span>
+        </button>
+      }
+    </nav>
+
+    <div class="mt-6">
+      @if (loading()) {
+        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5" role="status" aria-live="polite">
+          <span class="sr-only">Loading…</span>
+          <app-skeleton-loader variant="card" [count]="10" />
+        </div>
+      } @else if (error()) {
+        <div class="state error mx-auto max-w-2xl rounded-2xl border border-rose-500/20 bg-rose-500/5 px-6 py-12 text-center shadow-xl shadow-black/10" role="alert">
+          <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-rose-400/20 bg-rose-500/10 text-rose-300" aria-hidden="true">
+            <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v6m0 4h.01" stroke-linecap="round" />
+            </svg>
+          </div>
+          <h2 class="mt-5 text-lg font-semibold tracking-tight text-gray-100">We couldn't load this collection</h2>
+          <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-rose-200">{{ error() }}</p>
+          <button type="button" class="retry-btn btn-primary mt-6" (click)="retry()">Retry</button>
+        </div>
+      } @else if (rows().length === 0) {
+        <div class="state empty mx-auto max-w-2xl rounded-2xl border border-dashed border-white/10 bg-[#141923] px-6 py-12 text-center shadow-xl shadow-black/10">
+          <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/8 bg-[#1D2432] text-gray-400" aria-hidden="true">
+            <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+              <rect x="3" y="4" width="18" height="16" rx="3" />
+              <path d="m3 15 5-5 4 4 3-3 6 6M8 4v16M16 4v16" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          @switch (tab) {
+            @case ('watchlist') {
+              <h2 class="mt-5 text-lg font-semibold tracking-tight text-gray-100">Your watchlist is empty.</h2>
+              <p class="hint mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-400">Browse <a class="text-violet-300 underline decoration-violet-500/40 underline-offset-4 hover:text-violet-200" routerLink="/movies/popular">movies</a> or <a class="text-violet-300 underline decoration-violet-500/40 underline-offset-4 hover:text-violet-200" routerLink="/tv/popular">TV shows</a> and save something.</p>
+            }
+            @case ('favorites') {
+              <h2 class="mt-5 text-lg font-semibold tracking-tight text-gray-100">No favorites yet.</h2>
+              <p class="hint mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-400">Tap the heart on any title to favorite it.</p>
+            }
+            @case ('ratings') {
+              <h2 class="mt-5 text-lg font-semibold tracking-tight text-gray-100">You haven't rated anything yet.</h2>
+              <p class="hint mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-400">Open a title and give it a score out of five stars.</p>
+            }
+            @case ('reviews') {
+              <h2 class="mt-5 text-lg font-semibold tracking-tight text-gray-100">No reviews yet.</h2>
+              <p class="hint mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-400">Write your first review on a movie or TV show.</p>
+            }
+          }
+        </div>
+      } @else {
+        @switch (tab) {
+          @case ('watchlist') {
+            <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5">
+              @for (row of rows(); track row.id) {
+                <app-watchlist-card
+                  class="block h-full"
+                  [entry]="$any(row)"
+                  [removable]="true"
+                  [removing]="isRemoving('watchlist', row.id)"
+                  [removeLabel]="'Remove ' + titleOf(row) + ' from watchlist'"
+                  [error]="rowError('watchlist', row.id)"
+                  (removed)="removeWatchlist($event)"
+                />
+              }
+            </div>
+          }
+
+          @case ('favorites') {
+            <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5">
+              @for (row of rows(); track row.id) {
+                <app-watchlist-card
+                  class="block h-full"
+                  [entry]="$any(row)"
+                  [removable]="true"
+                  [removing]="isRemoving('favorites', row.id)"
+                  [removeLabel]="'Remove ' + titleOf(row) + ' from favorites'"
+                  [error]="rowError('favorites', row.id)"
+                  (removed)="removeFavorite($event)"
+                />
+              }
+            </div>
+          }
+
+          @case ('ratings') {
+            <ul class="rows m-0 list-none overflow-hidden rounded-2xl border border-white/8 bg-[#141923] p-0 shadow-xl shadow-black/10">
+              @for (row of rows(); track row.id) {
+                <li class="row flex flex-col gap-4 border-b border-white/8 p-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+                  <div class="min-w-0 flex-1">
+                    <a class="row-title inline-block max-w-full truncate align-middle text-sm font-semibold text-gray-100 transition-colors hover:text-violet-300 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" [routerLink]="linkOf(row)">{{ titleOf(row) }}</a>
+                    <span class="row-meta mt-1 block text-xs text-gray-400">{{ yearOf(row) }}</span>
+                  </div>
+                  <span class="row-stars flex shrink-0 items-center gap-1" role="img" [attr.aria-label]="starsLabel(scoreOf(row))">
+                    @for (star of stars; track star) {
+                      <span class="star text-xl leading-none" [style.--fill]="starFill(scoreOf(row), star)" aria-hidden="true">★</span>
+                    }
+                    <span class="score ml-2 text-xs font-semibold text-amber-400">{{ starsLabel(scoreOf(row)) }}</span>
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+
+          @case ('reviews') {
+            <ul class="rows m-0 list-none space-y-4 p-0">
+              @for (row of rows(); track row.id) {
+                <li class="row review overflow-hidden rounded-2xl border border-white/8 bg-[#141923] shadow-xl shadow-black/10">
+                  <div class="review-head flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/8 px-5 py-4">
+                    <a class="row-title min-w-0 break-words text-sm font-semibold text-gray-100 transition-colors hover:text-violet-300 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" [routerLink]="linkOf(row)">{{ titleOf(row) }}</a>
+                    @if (isRewatch(row)) {
+                      <span class="badge rounded-full border border-violet-400/20 bg-violet-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-violet-300">Rewatch</span>
+                    }
+                    <time class="row-meta text-xs text-gray-400 sm:ml-auto" [attr.datetime]="watchedOnOf(row)">{{ watchedOnOf(row) }}</time>
+                    @if (scoreOf(row) != null) {
+                      <span class="score rounded-full bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-400">{{ starsLabel(scoreOf(row)) }}</span>
+                    }
+                  </div>
+                  <p class="review-body m-0 whitespace-pre-wrap break-words px-5 py-4 text-sm leading-7 text-gray-300">{{ bodyOf(row) }}</p>
+                </li>
+              }
+            </ul>
+          }
+        }
+
+        <div class="pager mt-6 flex flex-wrap items-center justify-center gap-3 sm:justify-end">
+          <button type="button" class="btn-secondary" (click)="prev()" [disabled]="page === 1 || loading()">
+            <span aria-hidden="true">←</span> Prev
+          </button>
+          <span class="min-w-28 text-center text-sm font-medium text-gray-400">Page {{ page }} / {{ totalPages }}</span>
+          <button type="button" class="btn-secondary" (click)="next()" [disabled]="page === totalPages || loading()">
+            Next <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      }
     </div>
-  }
+  </div>
 }

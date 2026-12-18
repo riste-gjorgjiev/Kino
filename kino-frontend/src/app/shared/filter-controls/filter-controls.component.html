@@ -1,46 +1,53 @@
-<div class="filter-controls">
-  <div class="filter-group">
-    <label>Year From</label>
-    <input
-      type="number"
-      min="1900"
-      max="2099"
-      placeholder="e.g. 2000"
-      [ngModel]="filter.yearFrom"
-      (ngModelChange)="onYearFromChange($event)"
-    />
-  </div>
+<div class="filter-controls rounded-xl border border-white/8 bg-[#141923] p-4">
+  <div class="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)_auto_auto] lg:items-end">
+    <div class="filter-group">
+      <label class="form-label" for="filter-year-from">Year From</label>
+      <input
+        id="filter-year-from"
+        class="form-control"
+        type="number"
+        min="1900"
+        max="2099"
+        placeholder="e.g. 2000"
+        [ngModel]="filter.yearFrom"
+        (ngModelChange)="onYearFromChange($event)"
+      />
+    </div>
 
-  <div class="filter-group">
-    <label>Year To</label>
-    <input
-      type="number"
-      min="1900"
-      max="2099"
-      placeholder="e.g. 2024"
-      [ngModel]="filter.yearTo"
-      (ngModelChange)="onYearToChange($event)"
-    />
-  </div>
+    <div class="filter-group">
+      <label class="form-label" for="filter-year-to">Year To</label>
+      <input
+        id="filter-year-to"
+        class="form-control"
+        type="number"
+        min="1900"
+        max="2099"
+        placeholder="e.g. 2024"
+        [ngModel]="filter.yearTo"
+        (ngModelChange)="onYearToChange($event)"
+      />
+    </div>
 
-  <div class="filter-group">
-    <label>Sort By</label>
-    <select [ngModel]="filter.sortBy ?? ''" (ngModelChange)="onSortByChange($event)">
-      <option value="">Default</option>
-      <option value="rating">Rating</option>
-      <option value="date">Date</option>
-      <option value="title">Title</option>
-    </select>
-  </div>
+    <div class="filter-group">
+      <label class="form-label" for="filter-sort-by">Sort By</label>
+      <select id="filter-sort-by" class="form-control" [ngModel]="filter.sortBy ?? ''" (ngModelChange)="onSortByChange($event)">
+        <option value="">Default</option>
+        <option value="rating">Rating</option>
+        <option value="date">Date</option>
+        <option value="title">Title</option>
+      </select>
+    </div>
 
-  <div class="filter-group">
-    <label>Order</label>
-    <select [ngModel]="filter.sortOrder" (ngModelChange)="onSortOrderChange($event)">
-      <option value="asc">Ascending</option>
-      <option value="desc">Descending</option>
-    </select>
-  </div>
+    <div class="filter-group">
+      <label class="form-label" for="filter-order">Order</label>
+      <select id="filter-order" class="form-control" [ngModel]="filter.sortOrder" (ngModelChange)="onSortOrderChange($event)">
+        <option value="asc">Ascending</option>
+        <option value="desc">Descending</option>
+      </select>
+    </div>
 
-  <button class="clear-btn" (click)="clear()">Clear</button>
+    <button type="button" class="apply-btn btn-primary col-span-2 md:col-span-1" (click)="apply.emit()">Apply Filters</button>
+    <button type="button" class="clear-btn btn-ghost col-span-2 text-rose-300 hover:bg-rose-500/10 hover:text-rose-200 md:col-span-1" (click)="clear()">Clear</button>
+  </div>
 </div>
-<p class="filter-note">Filters and sorting apply to the current page of results.</p>
+<p class="filter-note mt-2 text-xs leading-relaxed text-gray-400">Filters and sorting apply to the current page of results.</p>

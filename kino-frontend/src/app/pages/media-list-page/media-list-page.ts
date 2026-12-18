@@ -6,6 +6,8 @@ import {combineLatest} from 'rxjs';
 import {DEFAULT_FILTER, FilterState} from '../../core/models/filter-state.model';
 import {FilterControlsComponent} from '../../shared/filter-controls/filter-controls.component';
 import {MediaCardComponent} from '../../shared/media-card/media-card.component';
+import {SkeletonLoaderComponent} from '../../shared/components/skeleton-loader/skeleton-loader.component';
+import {EmptyStateComponent} from '../../shared/components/empty-state/empty-state.component';
 
 type MoviesCategory = 'popular' | 'upcoming' | 'top-rated';
 type TvCategory = 'popular' | 'on-the-air' | 'top-rated';
@@ -29,7 +31,7 @@ const TV_CATEGORIES: CategoryLink[] = [
 
 @Component({
   selector: 'app-media-list-page',
-  imports: [FilterControlsComponent, MediaCardComponent, RouterLink, RouterLinkActive],
+  imports: [FilterControlsComponent, MediaCardComponent, RouterLink, RouterLinkActive, SkeletonLoaderComponent, EmptyStateComponent],
   templateUrl: './media-list-page.html',
   styleUrl: './media-list-page.css',
 })
@@ -44,6 +46,7 @@ export class MediaListPage {
   filter: FilterState = { ...DEFAULT_FILTER }
 
   media: 'movies' | 'tv' = 'movies';
+  category = 'popular';
   categories: CategoryLink[] = MOVIE_CATEGORIES;
 
   constructor(
@@ -100,6 +103,7 @@ export class MediaListPage {
     const category = this.route.snapshot.paramMap.get('category') || '';
 
     this.media = media === 'tv' ? 'tv' : 'movies';
+    this.category = category;
     this.categories = this.media === 'movies' ? MOVIE_CATEGORIES : TV_CATEGORIES;
 
     this.title = this.makeTitle(media, category);

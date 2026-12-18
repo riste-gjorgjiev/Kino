@@ -74,6 +74,7 @@ describe('WatchlistCardComponent', () => {
     expect(text()).toContain('Movie');
     expect(text()).toContain('⭐ 8.4');
     expect(text()).toContain('1999');
+    expect(text()).not.toContain('Released');
   });
 
   it('links a movie to its details page', () => {
@@ -112,10 +113,12 @@ describe('WatchlistCardComponent', () => {
     expect(text()).toContain('Could not remove this title.');
   });
 
-  it('falls back to when it was added when there is no release date', () => {
+  it('keeps a single empty date line when there is no release date', () => {
     render({ ...movie, releaseDate: null, rating: null });
 
-    expect(text()).toContain('Added');
+    expect(text()).toContain('—');
+    expect(text()).not.toContain('Added');
+    expect(text()).not.toContain('Released');
     expect(text()).not.toContain('⭐');
   });
 });
