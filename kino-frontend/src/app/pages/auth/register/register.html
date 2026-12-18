@@ -81,6 +81,7 @@
       Already have an account?
       <a
         routerLink="/login"
+        [queryParams]="{ returnUrl: returnUrl() }"
         class="rounded font-medium text-violet-300 transition-colors hover:text-violet-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
         >Sign in</a
       >

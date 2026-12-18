@@ -139,6 +139,21 @@ class ReviewControllerTest {
     }
 
     @Test
+    void list_asGuest_passesNullViewerId() throws Exception {
+        when(reviewService.listForTitle(null, MediaItemType.MOVIE, 550L, null, null, 1))
+                .thenReturn(new ReviewPageDto(1, 0, 0, List.of(), new ReviewSummaryDto(0, null)));
+
+        mockMvc.perform(get("/api/reviews")
+                        .param("mediaType", "MOVIE")
+                        .param("tmdbId", "550"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalResults").value(0));
+
+        org.mockito.Mockito.verify(reviewService)
+                .listForTitle(null, MediaItemType.MOVIE, 550L, null, null, 1);
+    }
+
+    @Test
     void listWithoutTarget_returns400() throws Exception {
         mockMvc.perform(get("/api/reviews").with(authentication(principal())))
                 .andExpect(status().isBadRequest());

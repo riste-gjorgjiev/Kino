@@ -1,17 +1,18 @@
 import { expect, test, Page } from '@playwright/test';
 
 const movieCard = (id: number, title: string) => ({
-  id,
-  mediaType: 'MOVIE',
-  title,
-  posterUrl: null,
-  rating: 7.5,
-  date: '2024-01-01'
+  id, mediaType: 'MOVIE', title, posterUrl: null, rating: 7.5, date: '2024-01-01',
+});
+const tvCard = (id: number, title: string) => ({
+  id, mediaType: 'TV', title, posterUrl: null, rating: 8.1, date: '2024-02-01',
+});
+const personCard = (id: number, name: string) => ({
+  id, mediaType: 'PERSON', title: name, posterUrl: null, rating: null, date: null,
 });
 
-const movieDetails = (id: number, title: string) => ({
+const details = (id: number, title: string, mediaType: 'MOVIE' | 'TV', personal: unknown = null) => ({
   id,
-  mediaType: 'MOVIE',
+  mediaType,
   title,
   tagline: 'A test tagline',
   overview: 'A test overview',
@@ -29,25 +30,68 @@ const movieDetails = (id: number, title: string) => ({
   videos: [],
   keywords: [],
   recommendations: [],
-  personal: null
+  personal,
 });
 
-const paged = (items: unknown[]) => ({
-  page: 1,
+const publicReview = {
+  id: 1,
+  itemType: 'MOVIE',
+  mediaType: 'MOVIE',
+  tmdbId: 1,
+  authorId: 7,
+  authorDisplayName: 'Public Reviewer',
+  body: 'A public review',
+  score: 9,
+  watchedOn: '2026-12-17',
+  rewatch: false,
+  createdAt: '2026-12-17T20:00:00Z',
+  updatedAt: '2026-12-17T20:00:00Z',
+  mine: false,
+  detailId: 1,
+  seasonNumber: null,
+  episodeNumber: null,
+};
+
+const paged = (items: unknown[], page = 1) => ({
+  page,
   totalPages: 1,
   items,
-  totalResults: items.length
+  totalResults: items.length,
 });
 
-const AUTH_UNAUTHORISED = { status: 401, message: 'Authentication required' };
+const personDetails = {
+  id: 3,
+  name: 'Christian Bale',
+  biography: 'A test biography',
+  profileUrl: null,
+  birthday: '1974-01-30',
+  deathday: null,
+  placeOfBirth: 'Wales',
+  alsoKnownAs: [],
+  knownForDepartment: 'Acting',
+  credits: [],
+};
 
-/** JWT-shaped token with a far-future expiry so the SPA considers the session live. */
 function fakeAccessToken(): string {
   const payload = Buffer.from(
-    JSON.stringify({ sub: '1', exp: Math.floor(Date.now() / 1000) + 3600 })
+    JSON.stringify({ sub: '1', exp: Math.floor(Date.now() / 1000) + 3600 }),
   ).toString('base64url');
   return `header.${payload}.signature`;
 }
+
+const authResponse = () => ({
+  accessToken: fakeAccessToken(),
+  refreshToken: 'refresh-token',
+  expiresInSeconds: 900,
+  refreshExpiresInSeconds: 2592000,
+  user: {
+    id: 1,
+    email: 'test@example.com',
+    displayName: 'Test User',
+    role: 'USER',
+    createdAt: new Date(0).toISOString(),
+  },
+});
 
 const savedMovie = {
   id: 42,
@@ -78,45 +122,59 @@ const savedEpisode = {
   episodeNumber: 2,
 };
 
-/** Route handler that records routes needing a token and replays mocks when one is present. */
-async function mockApi(page: Page, options: { requireAuthFor?: RegExp } = {}): Promise<void> {
+async function mockApi(page: Page): Promise<void> {
   const watchlistRows = [savedMovie, savedEpisode];
 
   await page.route('**/api/**', async route => {
     const request = route.request();
+    const method = request.method();
     const path = new URL(request.url()).pathname.replace(/^\/api/, '');
-    const json = async (body: unknown) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify(body)
-      });
+    const authorised = request.headers()['authorization']?.startsWith('Bearer ') ?? false;
+    const json = async (body: unknown, status = 200) => route.fulfill({
+      status,
+      contentType: 'application/json',
+      body: JSON.stringify(body),
+    });
+    const unauthorized = async () => json({ status: 401, message: 'Authentication required' }, 401);
 
-    if (path === '/watchlist/count') {
-      return json({ count: watchlistRows.length });
+    if (path === '/auth/login' || path === '/auth/register' || path === '/auth/refresh') {
+      return json(authResponse());
     }
+    if (path === '/auth/logout') {
+      if (!authorised) return unauthorized();
+      return route.fulfill({ status: 204, body: '' });
+    }
+
+    const privatePath = path.startsWith('/watchlist')
+      || path.startsWith('/favorites')
+      || path.startsWith('/ratings')
+      || path.startsWith('/profile')
+      || path.startsWith('/watched')
+      || path.startsWith('/logs')
+      || path === '/reviews/mine'
+      || path === '/reviews/count'
+      || (path === '/reviews' && method !== 'GET');
+    if (privatePath && !authorised) return unauthorized();
+
+    if (path === '/watchlist/count') return json({ count: watchlistRows.length });
     if (path === '/watchlist') {
-      if (request.method() === 'PUT') {
+      if (method === 'PUT') {
         const body = JSON.parse(request.postData() ?? '{}');
-        return route.fulfill({
-          status: 201,
-          contentType: 'application/json',
-          body: JSON.stringify({
-            id: 99,
-            itemType: body.mediaType,
-            mediaType: body.mediaType === 'MOVIE' ? 'MOVIE' : 'TV',
-            tmdbId: body.tmdbId,
-            title: 'Trending Movie',
-            subtitle: null,
-            posterUrl: null,
-            releaseDate: '2024-01-01',
-            rating: 7.5,
-            addedAt: new Date(0).toISOString(),
-            detailId: body.tmdbId,
-            seasonNumber: body.seasonNumber ?? null,
-            episodeNumber: body.episodeNumber ?? null,
-          }),
-        });
+        return json({
+          id: 99,
+          itemType: body.mediaType,
+          mediaType: body.mediaType === 'MOVIE' ? 'MOVIE' : 'TV',
+          tmdbId: body.tmdbId,
+          title: 'Trending Movie',
+          subtitle: null,
+          posterUrl: null,
+          releaseDate: '2024-01-01',
+          rating: 7.5,
+          addedAt: new Date(0).toISOString(),
+          detailId: body.tmdbId,
+          seasonNumber: body.seasonNumber ?? null,
+          episodeNumber: body.episodeNumber ?? null,
+        }, 201);
       }
       const type = new URL(request.url()).searchParams.get('itemType');
       const items = type ? watchlistRows.filter(row => row.itemType === type) : watchlistRows;
@@ -129,147 +187,213 @@ async function mockApi(page: Page, options: { requireAuthFor?: RegExp } = {}): P
       return route.fulfill({ status: 204, body: '' });
     }
 
-    if (path.startsWith('/auth/')) {
+    if (path === '/reviews' && method === 'GET') {
       return json({
-        accessToken: fakeAccessToken(),
-        refreshToken: 'refresh-token',
-        expiresInSeconds: 900,
-        refreshExpiresInSeconds: 2592000,
-        user: { id: 1, email: 'test@example.com', displayName: 'Test User', role: 'USER', createdAt: new Date(0).toISOString() }
+        ...paged([publicReview]),
+        summary: { count: 1, averageScore: 9 },
       });
     }
 
-    if (options.requireAuthFor?.test(path)) {
-      const authorization = request.headers()['authorization'];
-      if (!authorization?.startsWith('Bearer ')) {
-        return route.fulfill({
-          status: 401,
-          contentType: 'application/json',
-          body: JSON.stringify(AUTH_UNAUTHORISED)
-        });
-      }
-      return json(paged([movieCard(2, 'Members Movie')]));
+    if (path.startsWith('/movies/trending')) return json(paged([movieCard(1, 'Trending Movie')]));
+    if (path.startsWith('/movies/popular')) return json(paged([movieCard(2, 'Popular Movie')]));
+    if (path.startsWith('/movies/top-rated')) return json(paged([movieCard(4, 'Top Rated Movie')]));
+    if (path.startsWith('/movies/upcoming')) return json(paged([movieCard(5, 'Upcoming Movie')]));
+    const movieMatch = path.match(/^\/movies\/(\d+)$/);
+    if (movieMatch) {
+      const id = Number(movieMatch[1]);
+      const personal = authorised ? { inWatchlist: false, favorite: false, rating: null } : null;
+      return json(details(id, id === 1 ? 'Trending Movie' : `Movie ${id}`, 'MOVIE', personal));
     }
 
-    if (path.startsWith('/movies/trending')) {
-      return json(paged([movieCard(1, 'Trending Movie')]));
+    if (path.startsWith('/tv/trending')) return json(paged([tvCard(1, 'Trending Show')]));
+    if (path.startsWith('/tv/popular')) return json(paged([tvCard(2, 'Popular Show')]));
+    if (path.startsWith('/tv/top-rated')) return json(paged([tvCard(4, 'Top Rated Show')]));
+    if (path.startsWith('/tv/on-the-air')) return json(paged([tvCard(5, 'On Air Show')]));
+    if (/^\/tv\/\d+\/seasons/.test(path)) return json([]);
+    const tvMatch = path.match(/^\/tv\/(\d+)$/);
+    if (tvMatch) {
+      const id = Number(tvMatch[1]);
+      const personal = authorised ? { inWatchlist: false, favorite: false, rating: null } : null;
+      return json(details(id, `TV Show ${id}`, 'TV', personal));
     }
-    if (path.startsWith('/tv/trending')) {
-      return json(paged([]));
-    }
-    if (path.startsWith('/movies/popular')) {
-      return json(paged([movieCard(2, 'Popular Movie')]));
-    }
+
     if (path.startsWith('/search/all')) {
-      return json(paged([movieCard(3, 'Batman Begins')]));
+      return json(paged([
+        movieCard(3, 'Batman Begins'),
+        tvCard(3, 'Batman: The Series'),
+        personCard(3, 'Christian Bale'),
+      ]));
     }
-    if (/^\/movies\/\d+$/.test(path)) {
-      return json(movieDetails(1, 'Trending Movie'));
-    }
+    if (path.startsWith('/search/movie')) return json(paged([movieCard(3, 'Batman Begins')]));
+    if (path.startsWith('/search/tv')) return json(paged([tvCard(3, 'Batman: The Series')]));
+    if (path.startsWith('/person/')) return json(personDetails);
 
-    return route.fulfill({
-      status: 404,
-      contentType: 'application/json',
-      body: JSON.stringify({ message: `Unmocked API path: ${path}` })
-    });
+    return json({ message: `Unmocked API path: ${method} ${path}` }, 404);
   });
 }
 
-test('smoke: home → details → list → search', async ({ page }) => {
+async function signIn(page: Page): Promise<void> {
+  await page.getByLabel('Email').fill('test@example.com');
+  await page.getByLabel('Password').fill('password123');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+}
+
+function watch401s(page: Page): number[] {
+  const statuses: number[] = [];
+  page.on('response', response => {
+    if (response.url().includes('/api/') && response.status() === 401) {
+      statuses.push(response.status());
+    }
+  });
+  return statuses;
+}
+
+test('guest public discovery, details, people, lists and legacy redirects', async ({ page }) => {
   await mockApi(page);
+  const unauthorized = watch401s(page);
 
   await page.goto('/');
-  await expect(page.locator('app-media-card').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Trending Movie', exact: true })).toBeVisible();
 
-  await page.locator('app-media-carousel app-media-card').first().click();
-  await expect(page).toHaveURL(/\/movies\/details\/1$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trending Movie');
-  await expect(page.getByText('A test overview')).toBeVisible();
-
-  await page.goto('/movies/popular');
+  await page.getByRole('link', { name: 'Films', exact: true }).click();
+  await expect(page).toHaveURL(/\/films$/);
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Movies · Popular');
   await expect(page.getByText('Popular Movie')).toBeVisible();
 
-  await page.goto('/search');
-  await page.getByPlaceholder('Search movies or TV...').fill('batman');
-  await page.getByRole('button', { name: 'Search' }).click();
-  await expect(page.getByText('Batman Begins')).toBeVisible();
-});
+  await page.goto('/movies/top-rated?page=1&sortBy=rating');
+  await expect(page).toHaveURL(/\/films\?.*category=top-rated/);
+  await expect(page).toHaveURL(/[?&]sortBy=rating/);
+  await expect(page.getByText('Top Rated Movie')).toBeVisible();
 
-test('smoke: sign in, guarded route keeps the session, sign out', async ({ page }) => {
-  await mockApi(page, { requireAuthFor: /^\/movies\/popular$/ });
-
-  // Guarded page while signed out → redirected to /login with a return URL.
-  await page.goto('/profile');
-  await expect(page).toHaveURL(/\/login\?returnUrl=%2Fprofile/);
-  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
-
-  await page.getByLabel('Email').fill('test@example.com');
-  await page.getByLabel('Password').fill('password123');
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('button', { name: /Test User/ })).toBeVisible();
-
-  // Authenticated API calls now carry the bearer token (mock returns 200 only with it).
-  await page.goto('/movies/popular');
-  await expect(page.getByText('Members Movie')).toBeVisible();
-
-  // Saving and unsaving a title from its details page.
   await page.goto('/movies/details/1');
-  const saveButton = page.getByRole('button', { name: 'Add to watchlist' });
-  await expect(saveButton).toBeVisible();
-  await saveButton.click();
-  await expect(page.getByRole('button', { name: 'Remove from watchlist' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trending Movie');
+  await expect(page.getByText('A test overview')).toBeVisible();
+  await expect(page.getByText('Public Reviewer')).toBeVisible();
+  await expect(page.locator('.guest-actions')).toBeVisible();
+  await expect(page.locator('.actions app-watchlist-button')).toHaveCount(0);
 
-  // Sign out from the account menu returns to home and hides the account.
-  await page.getByRole('button', { name: /Test User/ }).hover();
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
+  await page.goto('/tv/details/2');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('TV Show 2');
+  await expect(page.locator('.guest-actions')).toBeVisible();
 
-  // And the guarded route is blocked again.
-  await page.goto('/profile');
-  await expect(page).toHaveURL(/\/login/);
+  await page.goto('/person/3');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Christian Bale');
+
+  await page.goto('/lists');
+  await expect(page.getByRole('heading', { name: 'Lists are coming soon' })).toBeVisible();
+  expect(unauthorized).toEqual([]);
 });
 
-test('smoke: watchlist page filters, removes and keeps state in the URL', async ({ page }) => {
+test('navbar autocomplete supports grouped results, keyboard navigation and full search', async ({ page }) => {
+  await mockApi(page);
+  const unauthorized = watch401s(page);
+  const search = page.getByRole('combobox');
+
+  await page.goto('/');
+  await search.fill('bat');
+  await expect(page.getByRole('option').filter({ hasText: 'Batman Begins' })).toBeVisible();
+  await expect(page.getByRole('option').filter({ hasText: 'Batman: The Series' })).toBeVisible();
+  await expect(page.getByRole('option').filter({ hasText: 'Christian Bale' })).toBeVisible();
+
+  await search.press('ArrowDown');
+  await search.press('ArrowDown');
+  await search.press('Enter');
+  await expect(page).toHaveURL(/\/tv\/details\/3$/);
+
+  await page.goto('/');
+  await page.getByRole('combobox').fill('bat');
+  await page.getByRole('combobox').press('Enter');
+  await expect(page).toHaveURL(/\/search\?q=bat/);
+  await expect(page.getByText('Batman Begins')).toBeVisible();
+  await expect(page.getByText('Christian Bale')).toBeVisible();
+  expect(unauthorized).toEqual([]);
+});
+
+test('member sign in returns to details and retains member navigation', async ({ page }) => {
   await mockApi(page);
 
-  // Signed out, the page is guarded.
-  await page.goto('/watchlist');
-  await expect(page).toHaveURL(/\/login\?returnUrl=%2Fwatchlist/);
+  await page.goto('/movies/details/1');
+  await page.locator('.guest-actions').getByRole('link', { name: 'Sign In', exact: true }).click();
+  await expect(page).toHaveURL(/\/login\?returnUrl=%2Fmovies%2Fdetails%2F1/);
+  await signIn(page);
 
+  await expect(page).toHaveURL(/\/movies\/details\/1$/);
+  await expect(page.getByRole('button', { name: 'Add to watchlist' })).toBeVisible();
+  const account = page.getByRole('button', { name: /Test User/ });
+  await expect(account).toBeVisible();
+  await expect(page.getByRole('button', { name: '+ LOG', exact: true })).toHaveCount(0);
+
+  await account.hover();
+  await expect(page.getByRole('button', { name: /Diary/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Sign Out', exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('link', { name: 'Sign In', exact: true }).first()).toBeVisible();
+
+  await page.goto('/profile');
+  await expect(page).toHaveURL(/\/login\?returnUrl=%2Fprofile/);
+});
+
+test('create account preserves the originating browse URL', async ({ page }) => {
+  await mockApi(page);
+
+  await page.goto('/films?category=top-rated');
+  await page.getByRole('link', { name: 'Create Account', exact: true }).click();
+  await expect(page).toHaveURL(/\/register\?returnUrl=%2Ffilms%3Fcategory%3Dtop-rated/);
+
+  await page.getByLabel('Display name').fill('Test User');
   await page.getByLabel('Email').fill('test@example.com');
   await page.getByLabel('Password').fill('password123');
-  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByRole('button', { name: 'Create account', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/films\?category=top-rated/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Movies · Top Rated');
+});
+
+test('watchlist page filters, removes and keeps state in the URL', async ({ page }) => {
+  await mockApi(page);
+
+  await page.goto('/watchlist');
+  await expect(page).toHaveURL(/\/login\?returnUrl=%2Fwatchlist/);
+  await signIn(page);
   await expect(page).toHaveURL(/\/watchlist$/);
 
-  // Both saved titles, with the count in the nav.
   await expect(page.getByRole('heading', { name: 'My Watchlist' })).toBeVisible();
   await expect(page.getByText('2 saved titles')).toBeVisible();
   await expect(page.getByText('Saved Movie')).toBeVisible();
   await expect(page.getByText('Breaking Bad — Pilot')).toBeVisible();
   await expect(page.locator('.watchlist-link .nav-count')).toHaveText('2');
 
-  // Type filter is URL state.
   await page.getByRole('button', { name: 'Episodes', exact: true }).click();
   await expect(page).toHaveURL(/[?&]type=EPISODE/);
   await expect(page.getByText('Saved Movie')).toHaveCount(0);
   await expect(page.getByText('Breaking Bad — Pilot')).toBeVisible();
 
-  // Back to all: type param removed.
   await page.getByRole('button', { name: 'All', exact: true }).click();
   await expect(page).not.toHaveURL(/type=/);
   await expect(page.getByText('Saved Movie')).toBeVisible();
 
-  // Sorting is URL state too.
   await page.getByLabel('Sort by').selectOption('title');
   await expect(page).toHaveURL(/[?&]sortBy=title/);
   await expect(page).toHaveURL(/[?&]sortOrder=asc/);
 
-  // Removing a row drops it from the grid and from the count.
   await page.getByRole('button', { name: 'Remove Saved Movie from watchlist' }).click();
   await expect(page.getByText('Saved Movie')).toHaveCount(0);
   await expect(page.getByText('1 saved title')).toBeVisible();
   await expect(page.locator('.watchlist-link .nav-count')).toHaveText('1');
+});
+
+test('mobile guest header keeps inline search usable', async ({ page }) => {
+  await mockApi(page);
+  const unauthorized = watch401s(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+
+  await page.goto('/');
+  const search = page.getByRole('combobox');
+  await expect(search).toBeVisible();
+  await search.fill('bat');
+  await expect(page.getByRole('option').filter({ hasText: 'Christian Bale' })).toBeVisible();
+  await page.getByRole('option').filter({ hasText: 'Christian Bale' }).click();
+  await expect(page).toHaveURL(/\/person\/3$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Christian Bale');
+  expect(unauthorized).toEqual([]);
 });

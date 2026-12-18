@@ -49,7 +49,7 @@ public class ReviewController {
         reviewService.delete(principal.getId(), id);
     }
 
-    /** Reviews for one title: any signed-in user may read them. */
+    /** Reviews for one title: guests and signed-in users may read them. */
     @GetMapping
     public ReviewPageDto listForTitle(@AuthenticationPrincipal KinoUserPrincipal principal,
                                       @RequestParam MediaItemType mediaType,
@@ -57,7 +57,8 @@ public class ReviewController {
                                       @RequestParam(required = false) @Min(value = 0, message = "must be at least 0") Integer seasonNumber,
                                       @RequestParam(required = false) @Min(value = 1, message = "must be at least 1") Integer episodeNumber,
                                       @RequestParam(defaultValue = "1") @Min(value = 1, message = "must be at least 1") int page) {
-        return reviewService.listForTitle(principal.getId(), mediaType, tmdbId, seasonNumber, episodeNumber, page);
+        Long viewerId = principal == null ? null : principal.getId();
+        return reviewService.listForTitle(viewerId, mediaType, tmdbId, seasonNumber, episodeNumber, page);
     }
 
     /** The caller's whole log, newest first. */

@@ -2,12 +2,12 @@
   <header class="space-y-3">
     <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-400">Discover something great</p>
     <h1 class="text-2xl font-bold tracking-tight text-gray-100 md:text-3xl">Search</h1>
-    <p class="max-w-2xl text-sm leading-relaxed text-gray-400 md:text-base">Search across movies and TV shows, then filter the results to find exactly what you want to watch.</p>
+    <p class="max-w-2xl text-sm leading-relaxed text-gray-400 md:text-base">Search across movies, TV shows and people, then filter the results to find exactly what you want to watch.</p>
   </header>
 
   <form class="searchbar surface-card flex flex-col gap-3 p-3 sm:flex-row" (ngSubmit)="submit()" role="search">
     <div class="relative flex-1">
-      <label class="sr-only" for="search-query">Search movies or TV</label>
+      <label class="sr-only" for="search-query">Search movies, TV and people</label>
       <svg class="pointer-events-none absolute left-3 top-3.5 h-5 w-5 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
         <circle cx="11" cy="11" r="7" />
         <path d="m20 20-4-4" stroke-linecap="round" />
@@ -18,7 +18,7 @@
         type="text"
         name="q"
         [(ngModel)]="q"
-        placeholder="Search movies or TV..."
+        placeholder="Search movies, TV and people..."
         autocomplete="off"
       />
     </div>
@@ -63,7 +63,7 @@
     </div>
   } @else {
     <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5">
-      @for (item of currentItems; track item.id) {
+      @for (item of currentItems; track item.mediaType + '-' + item.id) {
         <app-media-card [item]="item" [showType]="true" />
       }
     </div>

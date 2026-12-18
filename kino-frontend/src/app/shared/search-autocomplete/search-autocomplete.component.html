@@ -1,0 +1,85 @@
+<div class="search-autocomplete relative w-full" role="search">
+  <label class="sr-only" [for]="inputId">{{ placeholder }}</label>
+  <svg class="pointer-events-none absolute left-3 top-3 h-5 w-5 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-4-4" stroke-linecap="round" />
+  </svg>
+  <input
+    class="form-control search-input pl-10 pr-4"
+    type="search"
+    role="combobox"
+    aria-autocomplete="list"
+    aria-haspopup="listbox"
+    [id]="inputId"
+    [placeholder]="placeholder"
+    [formControl]="query"
+    [attr.aria-expanded]="open()"
+    [attr.aria-controls]="inputId + '-results'"
+    [attr.aria-activedescendant]="activeDescendant()"
+    autocomplete="off"
+    autocapitalize="off"
+    spellcheck="false"
+    (keydown)="onKeydown($event)"
+    (focus)="openResults()"
+  />
+
+  @if (open()) {
+    <div
+      class="results-panel absolute left-0 right-0 top-[calc(100%+0.5rem)] z-[70] overflow-hidden rounded-xl border border-white/10 bg-[#141923] shadow-2xl shadow-black/50"
+      [id]="inputId + '-results'"
+    >
+      @if (loading()) {
+        <p class="px-4 py-5 text-sm text-gray-400" role="status">Searching…</p>
+      } @else if (error()) {
+        <p class="px-4 py-5 text-sm text-rose-300" role="alert">{{ error() }}</p>
+      } @else {
+        @if (results().length === 0) {
+          <p class="px-4 py-4 text-sm text-gray-400">No quick matches found.</p>
+        }
+
+        <div class="max-h-96 overflow-y-auto py-2" role="listbox" [attr.aria-label]="placeholder">
+          @for (group of groups(); track group.type) {
+            <div role="group" [attr.aria-label]="group.label" class="mb-1 last:mb-0">
+              <p class="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-500">{{ group.label }}</p>
+              @for (item of group.items; track item.id) {
+                <button
+                  type="button"
+                  role="option"
+                  class="result-option flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-white/5 focus-visible:bg-white/5 focus-visible:outline-none"
+                  [class.bg-white/5]="activeIndex() === entryIndex(item)"
+                  [id]="optionId(entryIndex(item))"
+                  [attr.aria-selected]="activeIndex() === entryIndex(item)"
+                  (mouseenter)="activeIndex.set(entryIndex(item))"
+                  (click)="select(item)"
+                >
+                  <img
+                    class="h-11 w-9 shrink-0 rounded border border-white/10 bg-[#1D2432] object-cover"
+                    [src]="item.posterUrl || 'assets/no-poster.png'"
+                    [alt]="''"
+                    aria-hidden="true"
+                  />
+                  <span class="min-w-0 flex-1">
+                    <span class="block truncate text-sm font-medium text-gray-100">{{ item.title }}</span>
+                    <span class="mt-0.5 block text-xs text-gray-500">
+                      {{ typeLabel(item.mediaType) }}@if (year(item)) {<span> · {{ year(item) }}</span>}
+                    </span>
+                  </span>
+                  <span class="rounded-full border border-white/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-400">{{ typeLabel(item.mediaType) }}</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        <button
+          type="button"
+          class="see-all flex min-h-11 w-full items-center justify-between border-t border-white/8 px-4 py-2 text-left text-sm font-medium text-violet-300 transition-colors hover:bg-white/5 hover:text-violet-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500"
+          (click)="submitAll()"
+        >
+          <span class="truncate">See all results for “{{ queryText().trim() }}”</span>
+          <span aria-hidden="true">→</span>
+        </button>
+      }
+    </div>
+  }
+</div>

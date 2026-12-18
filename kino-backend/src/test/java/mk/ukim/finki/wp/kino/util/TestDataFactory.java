@@ -94,7 +94,7 @@ public final class TestDataFactory {
         dto.setId(3L);
         dto.setMediaType("person");
         dto.setName("Test Person");
-        dto.setPosterPath("/person.jpg");
+        dto.setProfilePath("/person.jpg");
         return dto;
     }
 

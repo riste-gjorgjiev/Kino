@@ -1,9 +1,14 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Register } from './register';
 import { environment } from '../../../../environments/environment';
+
+function token(): string {
+  const payload = btoa(JSON.stringify({ sub: '1', exp: Math.floor(Date.now() / 1000) + 3600 }));
+  return `h.${payload}.s`;
+}
 
 describe('Register page', () => {
   let http: HttpTestingController;
@@ -60,6 +65,24 @@ describe('Register page', () => {
     );
 
     expect(component.error()).toBe('email: must be a valid email');
+  });
+
+  it('returns to the original local URL after registering', () => {
+    const router = TestBed.inject(Router);
+    Object.defineProperty(router, 'url', { configurable: true, value: '/register?returnUrl=%2Fmovies%2Fdetails%2F1' });
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(Register);
+    const component = fixture.componentInstance;
+    component.form.setValue({ displayName: 'Riste', email: 'a@b.c', password: 'password123' });
+
+    component.submit();
+    http.expectOne(`${environment.apiUrl}/auth/register`).flush({
+      accessToken: token(), refreshToken: 'r', expiresInSeconds: 900,
+      refreshExpiresInSeconds: 1,
+      user: { id: 1, email: 'a@b.c', displayName: 'Riste', role: 'USER', createdAt: '2026-01-01T00:00:00Z' },
+    });
+
+    expect(navigate).toHaveBeenCalledWith('/movies/details/1');
   });
 
   it('registers and stores the session', () => {

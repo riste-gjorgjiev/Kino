@@ -1,4 +1,5 @@
-import {Component, OnDestroy, OnInit} from '@angular/core';
+import {Component, OnDestroy, OnInit, inject} from '@angular/core';
+import {AuthService} from '../../core/auth/auth.service';
 import {RouterLink} from '@angular/router';
 import {MediaDetailsDto} from '../../core/models/media-details-dto';
 import {ActivatedRoute, NavigationEnd, Router} from '@angular/router';
@@ -30,6 +31,8 @@ export class Details implements OnInit, OnDestroy{
   loading = true;
   error = '';
   selectedVideoKey: string | null = null;
+  private readonly auth = inject(AuthService);
+  protected readonly isAuthenticated = this.auth.isAuthenticated;
 
   private sub = new Subscription();
 
@@ -45,6 +48,10 @@ export class Details implements OnInit, OnDestroy{
 
   ngOnDestroy() {
     this.sub.unsubscribe();
+  }
+
+  get returnUrl(): string {
+    return this.router.url;
   }
 
   onPlayVideo(key: string) {
@@ -96,6 +103,11 @@ export class Details implements OnInit, OnDestroy{
     this.sub.add(
       req.subscribe({
         next: res => {
+          // A non-null personal object is returned for every valid viewer. If the
+          // API says anonymous while local storage claims a session, the token is stale.
+          if (this.isAuthenticated() && res.personal == null) {
+            this.auth.clearSession();
+          }
           this.data = res;
           this.loading = false;
         },

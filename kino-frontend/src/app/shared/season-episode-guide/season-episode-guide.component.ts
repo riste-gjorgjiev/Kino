@@ -10,6 +10,7 @@ import { FavoriteButtonComponent } from '../favorite-button/favorite-button.comp
 import { StarRatingComponent } from '../star-rating/star-rating.component';
 import { FavoriteService } from '../../core/favorites/favorite.service';
 import { RatingService } from '../../core/ratings/rating.service';
+import { AuthService } from '../../core/auth/auth.service';
 
 @Component({
   selector: 'app-season-episode-guide',
@@ -30,6 +31,8 @@ export class SeasonEpisodeGuideComponent implements OnInit {
   error = '';
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
+  protected readonly isAuthenticated = this.auth.isAuthenticated;
   private readonly watchlist = inject(WatchlistService);
   private readonly favorites = inject(FavoriteService);
   private readonly ratings = inject(RatingService);

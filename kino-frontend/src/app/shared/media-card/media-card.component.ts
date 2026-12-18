@@ -26,10 +26,14 @@ export class MediaCardComponent {
 
   getDetailLink(): any[] {
     if (this.detailLink) return this.detailLink;
-    if (this.item.mediaType === 'MOVIE') {
-      return ['/movies/details', this.item.id];
+    switch (this.item.mediaType) {
+      case 'MOVIE':
+        return ['/movies/details', this.item.id];
+      case 'TV':
+        return ['/tv/details', this.item.id];
+      case 'PERSON':
+        return ['/person', this.item.id];
     }
-    return ['/tv/details', this.item.id];
   }
 
   getDisplayTitle(): string {
@@ -57,6 +61,14 @@ export class MediaCardComponent {
   }
 
   getTypeLabel(): string {
-    return this.typeLabel || (this.item.mediaType === 'MOVIE' ? 'Movie' : 'TV');
+    if (this.typeLabel) return this.typeLabel;
+    switch (this.item.mediaType) {
+      case 'MOVIE':
+        return 'Movie';
+      case 'TV':
+        return 'TV';
+      case 'PERSON':
+        return 'Person';
+    }
   }
 }

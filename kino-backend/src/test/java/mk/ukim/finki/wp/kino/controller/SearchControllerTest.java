@@ -120,7 +120,8 @@ class SearchControllerTest {
     void searchAll_withQuery_callsService() throws Exception {
         MediaCardDto movie = new MediaCardDto(1L, MediaType.MOVIE, "Star Wars", "/sw.jpg", 8.5, "1977-05-25");
         MediaCardDto tv = new MediaCardDto(2L, MediaType.TV, "The Mandalorian", "/mando.jpg", 8.7, "2019-11-12");
-        PagedResponseDto<MediaCardDto> response = new PagedResponseDto<>(1, 5, List.of(movie, tv), 200);
+        MediaCardDto person = new MediaCardDto(3L, MediaType.PERSON, "Pedro Pascal", "/pedro.jpg", null, null);
+        PagedResponseDto<MediaCardDto> response = new PagedResponseDto<>(1, 5, List.of(movie, tv, person), 200);
 
         when(searchService.searchMulti(eq("star wars"), eq(1), any(MediaFilterDto.class))).thenReturn(response);
 
@@ -130,7 +131,12 @@ class SearchControllerTest {
             .andExpect(jsonPath("$.items[0].title").value("Star Wars"))
             .andExpect(jsonPath("$.items[0].mediaType").value("MOVIE"))
             .andExpect(jsonPath("$.items[1].title").value("The Mandalorian"))
-            .andExpect(jsonPath("$.items[1].mediaType").value("TV"));
+            .andExpect(jsonPath("$.items[1].mediaType").value("TV"))
+            .andExpect(jsonPath("$.items[2].title").value("Pedro Pascal"))
+            .andExpect(jsonPath("$.items[2].mediaType").value("PERSON"))
+            .andExpect(jsonPath("$.items[2].posterUrl").value("/pedro.jpg"))
+            .andExpect(jsonPath("$.items[2].rating").doesNotExist())
+            .andExpect(jsonPath("$.items[2].date").doesNotExist());
 
         verify(searchService).searchMulti(eq("star wars"), eq(1), any(MediaFilterDto.class));
     }

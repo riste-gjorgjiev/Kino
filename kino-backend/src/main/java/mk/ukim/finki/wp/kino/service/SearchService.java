@@ -57,7 +57,9 @@ public class SearchService {
         List<MediaCardDto> items = tmdb.getResults() == null
                 ? List.of()
                 : tmdb.getResults().stream()
-                        .filter(r -> "movie".equals(r.getMediaType()) || "tv".equals(r.getMediaType()))
+                        .filter(r -> r != null && ("movie".equals(r.getMediaType())
+                                || "tv".equals(r.getMediaType())
+                                || "person".equals(r.getMediaType())))
                         .map(mediaCardMapper::toCard)
                         .toList();
         return toPage(items, tmdb, filter);

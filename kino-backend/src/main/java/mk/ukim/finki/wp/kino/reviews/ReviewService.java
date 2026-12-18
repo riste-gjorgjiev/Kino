@@ -25,8 +25,8 @@ import java.time.LocalDate;
 import java.util.Objects;
 
 /**
- * A public review log (visible to any signed-in user): many dated entries per title,
- * each owned by its author. Anyone may read; only the author may edit or delete.
+ * A public review log: many dated entries per title, each owned by its author.
+ * Guests and signed-in users may read; only the author may edit or delete.
  */
 @Service
 public class ReviewService {

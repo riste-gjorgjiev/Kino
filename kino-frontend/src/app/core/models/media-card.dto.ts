@@ -1,4 +1,4 @@
-export type MediaType = 'MOVIE' | 'TV';
+export type MediaType = 'MOVIE' | 'TV' | 'PERSON';
 
 export interface MediaCardDto {
   id: number;

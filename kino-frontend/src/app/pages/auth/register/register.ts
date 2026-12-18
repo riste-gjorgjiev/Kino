@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { describeError } from '../../../core/forms/describe-error';
 import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-logo.component';
+import { sanitizeReturnUrl } from '../../../core/auth/return-url';
 
 @Component({
   selector: 'app-register',
@@ -34,12 +35,17 @@ export class Register {
     this.auth.register(this.form.getRawValue()).subscribe({
       next: () => {
         this.submitting.set(false);
-        void this.router.navigate(['/']);
+        void this.router.navigateByUrl(this.returnUrl());
       },
       error: (error: unknown) => {
         this.submitting.set(false);
         this.error.set(describeError(error, 'Registration failed. Please try again.'));
       },
     });
+  }
+
+  returnUrl(): string {
+    const requested = this.router.parseUrl(this.router.url).queryParamMap.get('returnUrl');
+    return sanitizeReturnUrl(requested);
   }
 }

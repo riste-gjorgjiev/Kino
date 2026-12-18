@@ -67,13 +67,24 @@ describe('ReviewSectionComponent', () => {
     const text = el(fixture).textContent ?? '';
 
     expect(text).toContain('2 entries');
-    expect(text).toContain('avg 9.0/10');
+    expect(text).toContain('avg 4.5 / 5');
     expect(text).toContain('Riste');
     expect(text).toContain('Ana');
     expect(text).toContain('Great film');
     expect(text).toContain('Rewatch');
     expect(text).toContain('2026-12-17');
     expect(el(fixture).querySelectorAll('.review').length).toBe(2);
+  });
+
+  it('keeps reviews public but hides every write control from guests', () => {
+    const fixture = create([review()]);
+    const element = el(fixture);
+
+    expect(element.querySelector('.write-btn')).toBeNull();
+    expect(element.querySelector('.review-actions')).toBeNull();
+    expect(element.querySelector('.guest-review-cta')?.textContent).toContain('Sign in to write a review.');
+    expect(element.querySelector('.guest-review-cta a[href^="/login"]')).not.toBeNull();
+    expect(element.textContent).toContain('Great film');
   });
 
   it('binds full and half star fills as valid CSS percentages', () => {
@@ -94,6 +105,7 @@ describe('ReviewSectionComponent', () => {
   });
 
   it('shows edit and delete only on my own entries', () => {
+    signIn();
     const fixture = create();
     const mine = [...el(fixture).querySelectorAll('.review')].find(r => r.classList.contains('mine'))!;
     const theirs = [...el(fixture).querySelectorAll('.review')].find(r => !r.classList.contains('mine'))!;
@@ -188,6 +200,7 @@ describe('ReviewSectionComponent', () => {
   });
 
   it('deletes my entry after confirmation', () => {
+    signIn();
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     const fixture = create([review()]);
 
@@ -203,6 +216,7 @@ describe('ReviewSectionComponent', () => {
   });
 
   it('does not delete when the confirmation is dismissed', () => {
+    signIn();
     vi.spyOn(window, 'confirm').mockReturnValue(false);
     const fixture = create([review()]);
 

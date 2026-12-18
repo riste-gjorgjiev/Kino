@@ -61,18 +61,20 @@
         }
 
         <div class="actions mt-7 flex flex-wrap items-start gap-3">
-          <app-watchlist-button
-            [target]="media.mediaType === 'MOVIE'
-              ? { mediaType: 'MOVIE', tmdbId: media.id }
-              : { mediaType: 'TV', tmdbId: media.id }"
-            [initialSaved]="media.personal?.inWatchlist ?? false"
-          />
-          <app-favorite-button
-            [target]="media.mediaType === 'MOVIE'
-              ? { mediaType: 'MOVIE', tmdbId: media.id }
-              : { mediaType: 'TV', tmdbId: media.id }"
-            [initialFavorite]="media.personal?.favorite ?? false"
-          />
+          @if (isAuthenticated()) {
+            <app-watchlist-button
+              [target]="media.mediaType === 'MOVIE'
+                ? { mediaType: 'MOVIE', tmdbId: media.id }
+                : { mediaType: 'TV', tmdbId: media.id }"
+              [initialSaved]="media.personal?.inWatchlist ?? false"
+            />
+            <app-favorite-button
+              [target]="media.mediaType === 'MOVIE'
+                ? { mediaType: 'MOVIE', tmdbId: media.id }
+                : { mediaType: 'TV', tmdbId: media.id }"
+              [initialFavorite]="media.personal?.favorite ?? false"
+            />
+          }
           @if (trailerKey) {
             <button type="button" class="btn-secondary" (click)="watchTrailer()">
               <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.5 4.75c0-.9.98-1.45 1.75-1L15.5 8.9a1.15 1.15 0 0 1 0 2l-7.25 5.15c-.77.45-1.75-.1-1.75-1V4.75Z" /></svg>
@@ -81,15 +83,25 @@
           }
         </div>
 
-        <div class="rate-row mt-6 flex w-fit max-w-full flex-col items-start gap-2 rounded-xl border border-white/8 bg-[#141923]/80 p-4 backdrop-blur-md sm:flex-row sm:items-center sm:gap-4">
-          <span class="rate-label text-sm font-semibold text-gray-300">Your rating</span>
-          <app-star-rating
-            [target]="media.mediaType === 'MOVIE'
-              ? { mediaType: 'MOVIE', tmdbId: media.id }
-              : { mediaType: 'TV', tmdbId: media.id }"
-            [initialScore]="media.personal?.rating ?? null"
-          />
-        </div>
+        @if (isAuthenticated()) {
+          <div class="rate-row mt-6 flex w-fit max-w-full flex-col items-start gap-2 rounded-xl border border-white/8 bg-[#141923]/80 p-4 backdrop-blur-md sm:flex-row sm:items-center sm:gap-4">
+            <span class="rate-label text-sm font-semibold text-gray-300">Your rating</span>
+            <app-star-rating
+              [target]="media.mediaType === 'MOVIE'
+                ? { mediaType: 'MOVIE', tmdbId: media.id }
+                : { mediaType: 'TV', tmdbId: media.id }"
+              [initialScore]="media.personal?.rating ?? null"
+            />
+          </div>
+        } @else {
+          <div class="guest-actions mt-6 max-w-xl rounded-xl border border-white/10 bg-[#141923]/80 p-4 backdrop-blur-md">
+            <p class="text-sm text-gray-300">Sign in to save, rate and review this title.</p>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <a routerLink="/login" [queryParams]="{ returnUrl: returnUrl }" class="btn-primary">Sign In</a>
+              <a routerLink="/register" [queryParams]="{ returnUrl: returnUrl }" class="btn-secondary">Create Account</a>
+            </div>
+          </div>
+        }
 
         <div class="mt-5 space-y-1.5 text-sm text-gray-400">
           @if (media.creator) {
@@ -136,13 +148,13 @@
 
     @if (media.keywords.length) {
       <app-keyword-section [keywords]="media.keywords" />
-
-      <app-review-section
-        [target]="media.mediaType === 'MOVIE'
-          ? { mediaType: 'MOVIE', tmdbId: media.id }
-          : { mediaType: 'TV', tmdbId: media.id }"
-      />
     }
+
+    <app-review-section
+      [target]="media.mediaType === 'MOVIE'
+        ? { mediaType: 'MOVIE', tmdbId: media.id }
+        : { mediaType: 'TV', tmdbId: media.id }"
+    />
 
     @if (media.recommendations.length) {
       <section class="recommendations">

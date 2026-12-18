@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { describeError } from '../../../core/forms/describe-error';
 import { BrandLogoComponent } from '../../../shared/components/brand-logo/brand-logo.component';
+import { sanitizeReturnUrl } from '../../../core/auth/return-url';
 
 @Component({
   selector: 'app-login',
@@ -42,8 +43,8 @@ export class Login {
     });
   }
 
-  private returnUrl(): string {
+  returnUrl(): string {
     const requested = this.router.parseUrl(this.router.url).queryParamMap.get('returnUrl');
-    return requested && requested.startsWith('/') ? requested : '/';
+    return sanitizeReturnUrl(requested);
   }
 }

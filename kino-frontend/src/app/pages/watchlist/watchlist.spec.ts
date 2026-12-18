@@ -274,7 +274,7 @@ describe('Watchlist page', () => {
     fixture.detectChanges();
 
     expect(text()).toContain('Your watchlist is empty.');
-    expect(element.querySelector('a[href="/movies/popular"]')).not.toBeNull();
+    expect(element.querySelector('a[href="/films"]')).not.toBeNull();
     expect(element.querySelector('app-watchlist-card')).toBeNull();
   });
 

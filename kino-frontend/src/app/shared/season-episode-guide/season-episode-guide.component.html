@@ -74,7 +74,7 @@
                   <p class="episode-overview mt-3 line-clamp-3 text-sm leading-relaxed text-gray-400">{{ episode.overview }}</p>
                 }
 
-                @if (episode.episodeNumber != null) {
+                @if (episode.episodeNumber != null && isAuthenticated()) {
                   <div class="episode-actions mt-4 flex flex-wrap items-center gap-3 border-t border-white/8 pt-4">
                     <app-watchlist-button
                       [compact]="true"

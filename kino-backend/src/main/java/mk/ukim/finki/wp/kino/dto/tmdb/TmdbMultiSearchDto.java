@@ -15,6 +15,8 @@ public class TmdbMultiSearchDto {
     private String firstAirDate;
     @JsonProperty("poster_path")
     private String posterPath;
+    @JsonProperty("profile_path")
+    private String profilePath;
     private Double popularity;
     @JsonProperty("release_date")
     private String releaseDate;

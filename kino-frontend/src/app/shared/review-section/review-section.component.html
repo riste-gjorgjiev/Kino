@@ -5,14 +5,22 @@
       <span class="reviews-count text-sm text-gray-400">
         {{ totalResults() }} {{ totalResults() === 1 ? 'entry' : 'entries' }}
         @if (averageScore() !== null) {
-          <span class="text-amber-400">· avg {{ averageScore()!.toFixed(1) }}/10</span>
+          <span class="text-amber-400">· avg {{ displayStars(averageScore()) }}</span>
         }
       </span>
     }
   </header>
 
   @if (!writing()) {
-    <button type="button" class="write-btn btn-primary" (click)="startNew()">+ Write a review</button>
+    @if (isAuthenticated()) {
+      <button type="button" class="write-btn btn-primary" (click)="startNew()">+ Write a review</button>
+    } @else {
+      <div class="guest-review-cta flex flex-wrap items-center gap-3 rounded-xl border border-white/8 bg-white/[0.03] p-4">
+        <p class="mr-auto text-sm text-gray-400">Sign in to write a review.</p>
+        <a routerLink="/login" [queryParams]="{ returnUrl: returnUrl }" class="btn-primary">Sign In</a>
+        <a routerLink="/register" [queryParams]="{ returnUrl: returnUrl }" class="btn-ghost">Create Account</a>
+      </div>
+    }
   }
 
   @if (writing()) {
@@ -80,15 +88,17 @@
       <button type="button" class="ghost btn-secondary" (click)="load()">Retry</button>
     </div>
   } @else if (items().length === 0) {
-    <p class="state surface-card border-dashed p-8 text-center text-sm text-gray-400">No reviews yet. Be the first to write one.</p>
+    <p class="state surface-card border-dashed p-8 text-center text-sm text-gray-400">
+      {{ isAuthenticated() ? 'No reviews yet. Be the first to write one.' : 'No reviews yet.' }}
+    </p>
   } @else {
     <ol class="review-list space-y-4">
       @for (review of items(); track review.id) {
-        <li class="review surface-card p-4 transition-colors md:p-5" [class.mine]="review.mine">
+        <li class="review surface-card p-4 transition-colors md:p-5" [class.mine]="isAuthenticated() && review.mine">
           <div class="review-head flex flex-wrap items-center gap-2">
             <span class="avatar flex h-9 w-9 items-center justify-center rounded-full border border-violet-400/20 bg-violet-500/15 text-sm font-bold text-violet-200" aria-hidden="true">{{ review.authorDisplayName.charAt(0).toUpperCase() }}</span>
             <span class="author text-sm font-semibold text-gray-100">{{ review.authorDisplayName }}</span>
-            @if (review.mine) {
+            @if (isAuthenticated() && review.mine) {
               <span class="badge rounded-full bg-violet-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-300">You</span>
             }
             @if (review.rewatch) {
@@ -109,7 +119,7 @@
 
           <p class="review-body mt-3 whitespace-pre-wrap text-sm leading-relaxed text-gray-300">{{ review.body }}</p>
 
-          @if (review.mine) {
+          @if (isAuthenticated() && review.mine) {
             <div class="review-actions mt-4 flex gap-2 border-t border-white/8 pt-3">
               <button type="button" class="ghost btn-ghost" (click)="startEdit(review)">Edit</button>
               <button type="button" class="ghost danger btn-ghost text-rose-300 hover:bg-rose-500/10 hover:text-rose-200" (click)="remove(review)">Delete</button>

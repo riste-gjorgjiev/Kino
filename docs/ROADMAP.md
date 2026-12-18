@@ -112,7 +112,11 @@ W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11
 
 **Deadline:** End of Week 20 (approximately **5 months** from start).
 
----
+
+### Phase 3.5 — UX & Public Discovery Overhaul (Steps 3.5.1–3.5.7) 🚧 In progress
+**Goal:** Reframe Kino into a Letterboxd-style public-first discovery and logging platform on `kino.riste-gjorgjiev.dev` before starting social features.
+**Detailed Execution Plan:** See [plans/phase-3.5-ux-overhaul.md](plans/phase-3.5-ux-overhaul.md).
+**Progress:** S1 (public access, auth boundaries and navbar) is complete; next is S2 (public landing page and logged-in home split).
 
 ### Phase 4 — Social & Discovery Intelligence (Weeks 21–30) ⬜ Not started
 **Goal:** Add social features and smarter recommendations.

@@ -154,11 +154,12 @@ class SearchServiceTest {
     // ===== Search Multi =====
 
     @Test
-    void searchMulti_withValidQuery_returnsMappedMoviesAndTv() {
+    void searchMulti_withValidQuery_returnsMappedMoviesTvAndPeople() {
         TmdbMultiSearchDto movie = TestDataFactory.createMultiSearchMovie();
         TmdbMultiSearchDto tv = TestDataFactory.createMultiSearchTv();
+        TmdbMultiSearchDto person = TestDataFactory.createMultiSearchPerson();
         TmdbPagedResponse<TmdbMultiSearchDto> tmdbResponse = TestDataFactory.createPagedResponse(
-            List.of(movie, tv)
+            List.of(movie, tv, person)
         );
 
         MediaFilterDto filter = new MediaFilterDto();
@@ -167,19 +168,23 @@ class SearchServiceTest {
         PagedResponseDto<MediaCardDto> result = searchService.searchMulti("star wars", 1, filter);
 
         assertNotNull(result);
-        assertEquals(2, result.getItems().size());
+        assertEquals(3, result.getItems().size());
         assertEquals(MediaType.MOVIE, result.getItems().get(0).getMediaType());
         assertEquals(MediaType.TV, result.getItems().get(1).getMediaType());
+        assertEquals(MediaType.PERSON, result.getItems().get(2).getMediaType());
         verify(tmdbClient).searchMulti("star wars", 1);
     }
 
     @Test
-    void searchMulti_filtersOutPersonResults() {
+    void searchMulti_filtersOutUnsupportedTypes() {
         TmdbMultiSearchDto movie = TestDataFactory.createMultiSearchMovie();
-        TmdbMultiSearchDto person = TestDataFactory.createMultiSearchPerson();
+        TmdbMultiSearchDto unsupported = new TmdbMultiSearchDto();
+        unsupported.setId(99L);
+        unsupported.setMediaType("collection");
+        unsupported.setName("Unsupported collection");
         TmdbMultiSearchDto tv = TestDataFactory.createMultiSearchTv();
         TmdbPagedResponse<TmdbMultiSearchDto> tmdbResponse = TestDataFactory.createPagedResponse(
-            List.of(movie, person, tv)
+            List.of(movie, unsupported, tv)
         );
 
         MediaFilterDto filter = new MediaFilterDto();
@@ -188,6 +193,9 @@ class SearchServiceTest {
         PagedResponseDto<MediaCardDto> result = searchService.searchMulti("test", 1, filter);
 
         assertNotNull(result);
+        assertEquals(2, result.getItems().size());
+        assertEquals(MediaType.MOVIE, result.getItems().get(0).getMediaType());
+        assertEquals(MediaType.TV, result.getItems().get(1).getMediaType());
         verify(tmdbClient).searchMulti("test", 1);
     }
 
@@ -223,9 +231,11 @@ class SearchServiceTest {
     }
 
     @Test
-    void searchMulti_withOnlyPersonResults_returnsEmptyList() {
+    void searchMulti_withOnlyPersonResults_returnsPeople() {
         TmdbMultiSearchDto person1 = TestDataFactory.createMultiSearchPerson();
         TmdbMultiSearchDto person2 = TestDataFactory.createMultiSearchPerson();
+        person2.setId(4L);
+        person2.setName("Another Person");
         TmdbPagedResponse<TmdbMultiSearchDto> tmdbResponse = TestDataFactory.createPagedResponse(
             List.of(person1, person2)
         );
@@ -235,7 +245,9 @@ class SearchServiceTest {
 
         PagedResponseDto<MediaCardDto> result = searchService.searchMulti("actor name", 1, filter);
 
-        assertTrue(result.getItems().isEmpty());
+        assertEquals(2, result.getItems().size());
+        assertEquals(MediaType.PERSON, result.getItems().get(0).getMediaType());
+        assertEquals(MediaType.PERSON, result.getItems().get(1).getMediaType());
     }
 
     @Test
@@ -274,5 +286,26 @@ class SearchServiceTest {
         assertEquals("https://image.tmdb.org/t/p/w500/tv-poster.jpg", card.getPosterUrl());
         assertEquals(8.2, card.getRating());
         assertEquals("2024-04-20", card.getDate());
+    }
+
+    @Test
+    void searchMulti_mapsPersonFieldsCorrectly() {
+        TmdbMultiSearchDto person = TestDataFactory.createMultiSearchPerson();
+        person.setPosterPath("/must-not-be-used.jpg");
+        person.setVoteAverage(10.0);
+        person.setFirstAirDate("2024-01-01");
+        TmdbPagedResponse<TmdbMultiSearchDto> tmdbResponse = TestDataFactory.createPagedResponse(List.of(person));
+
+        when(tmdbClient.searchMulti("test", 1)).thenReturn(tmdbResponse);
+
+        PagedResponseDto<MediaCardDto> result = searchService.searchMulti("test", 1, new MediaFilterDto());
+
+        MediaCardDto card = result.getItems().get(0);
+        assertEquals(3L, card.getId());
+        assertEquals(MediaType.PERSON, card.getMediaType());
+        assertEquals("Test Person", card.getTitle());
+        assertEquals("https://image.tmdb.org/t/p/w500/person.jpg", card.getPosterUrl());
+        assertNull(card.getRating());
+        assertNull(card.getDate());
     }
 }

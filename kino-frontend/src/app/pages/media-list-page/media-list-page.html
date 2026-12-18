@@ -2,17 +2,18 @@
   <header class="space-y-3">
     <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-400">Browse {{ media === 'movies' ? 'Movies' : 'TV Shows' }}</p>
     <h1 class="text-2xl font-bold tracking-tight text-gray-100 md:text-3xl">{{ title }}</h1>
-    <p class="max-w-2xl text-sm leading-relaxed text-gray-400 md:text-base">Explore handpicked {{ media === 'movies' ? 'movies' : 'series' }}, find your next favorite, and save it for later.</p>
+    <p class="max-w-2xl text-sm leading-relaxed text-gray-400 md:text-base">Explore {{ media === 'movies' ? 'movies' : 'series' }} and find your next favorite. Sign in to save and rate what you watch.</p>
   </header>
 
   <nav class="category-tabs scrollbar-none flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-white/8 bg-[#141923] p-1" [attr.aria-label]="(media === 'movies' ? 'Movie' : 'TV') + ' categories'">
-    @for (category of categories; track category.slug) {
+    @for (tab of categories; track tab.slug) {
       <a
         class="category-tab inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-transparent px-4 py-2 text-sm font-medium text-gray-300 transition-colors duration-150 hover:bg-[#1D2432] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-        [routerLink]="['/', media, category.slug]"
+        [routerLink]="['/', media === 'movies' ? 'films' : 'shows']"
+        [queryParams]="{ category: tab.slug }"
         routerLinkActive="active border-violet-500 bg-violet-600! text-white!"
         [routerLinkActiveOptions]="{ exact: true }"
-      >{{ category.label }}</a>
+      >{{ tab.label }}</a>
     }
   </nav>
 
@@ -38,7 +39,7 @@
     </div>
   } @else {
     <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5">
-      @for (item of items; track item.id) {
+      @for (item of items; track item.mediaType + '-' + item.id) {
         <app-media-card [item]="item" [dateFormat]="category === 'upcoming' ? 'monthYear' : 'year'" />
       }
     </div>

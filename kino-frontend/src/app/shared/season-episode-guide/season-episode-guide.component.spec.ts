@@ -4,6 +4,7 @@ import { SeasonEpisodeGuideComponent } from './season-episode-guide.component';
 import { KinoApiService } from '../../kino-api.service';
 import { SeasonDto } from '../../core/models/season-dto';
 import { SeasonDetailsDto } from '../../core/models/season-details-dto';
+import { TokenStorage } from '../../core/auth/token-storage';
 
 const seasons: SeasonDto[] = [
   { id: 10, seasonNumber: 0, name: 'Specials', overview: null, posterUrl: null, airDate: null, episodeCount: 1 },
@@ -68,6 +69,8 @@ describe('SeasonEpisodeGuideComponent', () => {
     fixture.detectChanges();
   }
 
+  afterEach(() => localStorage.clear());
+
   it('should load seasons and select the first non-special season', async () => {
     await setup();
 
@@ -89,6 +92,25 @@ describe('SeasonEpisodeGuideComponent', () => {
     expect(episodes[0].textContent).toContain('Season 1 Pilot');
     expect(episodes[0].textContent).toContain('45 min');
     expect(episodes[0].textContent).toContain('8.3');
+  });
+
+  it('should hide episode write controls from guests', async () => {
+    await setup();
+
+    expect(fixture.nativeElement.querySelector('.episode-actions')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.episode').textContent).toContain('Pilot overview');
+  });
+
+  it('should show episode write controls to members', async () => {
+    const payload = btoa(JSON.stringify({ sub: '7', exp: Math.floor(Date.now() / 1000) + 3600 }));
+    TokenStorage.save(`h.${payload}.s`, 'r', {
+      id: 7, email: 'a@b.c', displayName: 'Riste', role: 'USER', createdAt: '2026-01-01T00:00:00Z',
+    });
+    await setup();
+
+    expect(fixture.nativeElement.querySelector('.episode-actions app-watchlist-button')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.episode-actions app-favorite-button')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.episode-actions app-star-rating')).not.toBeNull();
   });
 
   it('should load another season when the selector changes', async () => {

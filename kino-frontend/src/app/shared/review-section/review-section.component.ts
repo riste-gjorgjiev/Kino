@@ -1,6 +1,6 @@
 import { Component, Input, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ReviewService } from '../../core/reviews/review.service';
 import { describeError } from '../../core/forms/describe-error';
@@ -17,7 +17,7 @@ const MAX_BODY = 5000;
 @Component({
   selector: 'app-review-section',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, RouterLink],
   templateUrl: './review-section.component.html',
   styleUrl: './review-section.component.css',
 })
@@ -25,6 +25,7 @@ export class ReviewSectionComponent implements OnInit {
   @Input({ required: true }) target!: PersonalTarget;
 
   private readonly auth = inject(AuthService);
+  protected readonly isAuthenticated = this.auth.isAuthenticated;
   private readonly reviews = inject(ReviewService);
   private readonly router = inject(Router);
 
@@ -48,6 +49,10 @@ export class ReviewSectionComponent implements OnInit {
   /** Watched dates cannot be in the future. */
   readonly todayMax = today();
   rewatch = false;
+
+  get returnUrl(): string {
+    return this.router.url;
+  }
 
   ngOnInit(): void {
     this.load();
@@ -105,6 +110,7 @@ export class ReviewSectionComponent implements OnInit {
   }
 
   startEdit(review: ReviewDto): void {
+    if (!this.requireAuth()) return;
     this.editingId.set(review.id);
     this.body = review.body;
     this.score = review.score;
@@ -162,6 +168,7 @@ export class ReviewSectionComponent implements OnInit {
   }
 
   remove(review: ReviewDto): void {
+    if (!this.requireAuth()) return;
     if (!window.confirm('Delete this review entry?')) return;
     this.removeError.set('');
     this.reviews.delete(review.id).subscribe({

@@ -22,9 +22,10 @@ import org.springframework.web.cors.CorsConfigurationSource;
  * <ul>
  *   <li>{@code /api/auth/register}, {@code /api/auth/login}, {@code /api/auth/refresh} and the
  *       actuator health endpoints are public;</li>
- *   <li>every other {@code /api/**} endpoint requires a valid access token. The read-only
- *       media endpoints currently require nothing beyond having a principal, which is what a
- *       future watchlist/rating endpoint will also need — write rules arrive with those features;</li>
+ *   <li>anonymous GET requests may read movies, TV (including seasons and episodes), search,
+ *       people, and the exact title-review collection {@code /api/reviews};</li>
+ *   <li>every other {@code /api/**} endpoint requires a valid access token, including private
+ *       review routes and all writes;</li>
  *   <li>anything else is denied.</li>
  * </ul>
  *
@@ -41,6 +42,9 @@ public class SecurityConfig {
     };
     private static final String[] PUBLIC_OTHER_ENDPOINTS = {
             "/actuator/health", "/actuator/health/**"
+    };
+    private static final String[] PUBLIC_GET_ENDPOINTS = {
+            "/api/movies/**", "/api/tv/**", "/api/search/**", "/api/person/**"
     };
 
     @Bean
@@ -71,6 +75,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(PUBLIC_AUTH_ENDPOINTS).permitAll()
                         .requestMatchers(PUBLIC_OTHER_ENDPOINTS).permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/reviews").permitAll()
+                        .requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS).permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

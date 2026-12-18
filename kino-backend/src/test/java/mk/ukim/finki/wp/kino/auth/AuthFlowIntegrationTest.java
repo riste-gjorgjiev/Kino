@@ -2,6 +2,7 @@ package mk.ukim.finki.wp.kino.auth;
 
 import mk.ukim.finki.wp.kino.user.repository.RefreshTokenRepository;
 import mk.ukim.finki.wp.kino.user.repository.UserRepository;
+import mk.ukim.finki.wp.kino.util.TestDataFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,8 +23,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -143,12 +147,21 @@ class AuthFlowIntegrationTest {
     }
 
     @Test
-    void control_apiWithoutToken_returns401Json() throws Exception {
-        mockMvc.perform(get("/api/movies/popular"))
+    void privateApiWithoutToken_returns401Json() throws Exception {
+        mockMvc.perform(get("/api/reviews/mine"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.message").value("Authentication required"))
-                .andExpect(jsonPath("$.path").value("/api/movies/popular"));
+                .andExpect(jsonPath("$.path").value("/api/reviews/mine"));
+    }
+
+    @Test
+    void publicMediaApiWithoutToken_isAllowed() throws Exception {
+        when(tmdbClient.getPopularMovies(anyInt())).thenReturn(new TmdbPagedResponse<>(1, List.of(), 1, 0));
+
+        mockMvc.perform(get("/api/movies/popular"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(1));
     }
 
     @Test
@@ -164,8 +177,114 @@ class AuthFlowIntegrationTest {
 
     @Test
     void mediaApiWithGarbageToken_treatedAsAnonymous() throws Exception {
+        when(tmdbClient.getPopularMovies(anyInt())).thenReturn(new TmdbPagedResponse<>(1, List.of(), 1, 0));
+
         mockMvc.perform(get("/api/movies/popular").header("Authorization", "Bearer garbage"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.page").value(1));
+    }
+
+    @Test
+    void publicTvSearchAndPersonGets_withoutToken_areAllowed() throws Exception {
+        long seasonsTvId = 9301L;
+        when(tmdbClient.getTvDetails(seasonsTvId)).thenReturn(TestDataFactory.createTvDetails());
+        mockMvc.perform(get("/api/tv/{id}/seasons", seasonsTvId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].seasonNumber").value(0));
+
+        long episodesTvId = 9302L;
+        when(tmdbClient.getTvSeasonDetails(episodesTvId, 1)).thenReturn(
+                TestDataFactory.createSeasonDetails(1, List.of(
+                        TestDataFactory.createEpisode(1, 1, "Pilot", "/pilot.jpg"))));
+        mockMvc.perform(get("/api/tv/{id}/seasons/1/episodes", episodesTvId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].name").value("Pilot"));
+
+        when(tmdbClient.searchMulti("person", 1)).thenReturn(new TmdbPagedResponse<>(1,
+                List.of(TestDataFactory.createMultiSearchPerson()), 1, 1));
+        mockMvc.perform(get("/api/search/all").param("query", "person"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].mediaType").value("PERSON"))
+                .andExpect(jsonPath("$.items[0].posterUrl")
+                        .value("https://image.tmdb.org/t/p/w500/person.jpg"));
+
+        long personId = 9303L;
+        when(tmdbClient.getPersonDetails(personId)).thenReturn(TestDataFactory.createPersonDetails());
+        mockMvc.perform(get("/api/person/{id}", personId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Test Actor"));
+    }
+
+    @Test
+    void publicTitleReviews_areAnonymousButMineAndCountArePrivate() throws Exception {
+        mockMvc.perform(get("/api/reviews")
+                        .param("mediaType", "MOVIE")
+                        .param("tmdbId", "550"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items").isArray());
+
+        mockMvc.perform(get("/api/reviews/mine"))
                 .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/reviews/count"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/reviews/count").header("Authorization", "Bearer garbage"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void privateGetsAndAllAnonymousWrites_return401() throws Exception {
+        mockMvc.perform(get("/api/watchlist")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/favorites")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/ratings")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/profile/summary")).andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/reviews")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"mediaType\":\"MOVIE\",\"tmdbId\":550,\"body\":\"Great\",\"rewatch\":false}"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(put("/api/watchlist")).andExpect(status().isUnauthorized());
+        mockMvc.perform(patch("/api/movies/550")).andExpect(status().isUnauthorized());
+        mockMvc.perform(delete("/api/favorites/1")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/watched")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/logs")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void movieDetails_optionalAuthControlsPersonalState() throws Exception {
+        long movieId = 9401L;
+        when(tmdbClient.getMovieDetails(movieId)).thenReturn(TestDataFactory.createMovieDetails());
+
+        mockMvc.perform(get("/api/movies/{id}", movieId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.personal").doesNotExist());
+        mockMvc.perform(get("/api/movies/{id}", movieId).header("Authorization", "Bearer garbage"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.personal").doesNotExist());
+
+        String accessToken = accessTokenFor(registered("movie-details@example.com"));
+        mockMvc.perform(get("/api/movies/{id}", movieId).header("Authorization", "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.personal.inWatchlist").value(false))
+                .andExpect(jsonPath("$.personal.favorite").value(false));
+    }
+
+    @Test
+    void tvDetails_optionalAuthControlsPersonalState() throws Exception {
+        long tvId = 9402L;
+        when(tmdbClient.getTvDetails(tvId)).thenReturn(TestDataFactory.createTvDetails());
+
+        mockMvc.perform(get("/api/tv/{id}", tvId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.personal").doesNotExist());
+        mockMvc.perform(get("/api/tv/{id}", tvId).header("Authorization", "Bearer garbage"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.personal").doesNotExist());
+
+        String accessToken = accessTokenFor(registered("tv-details@example.com"));
+        mockMvc.perform(get("/api/tv/{id}", tvId).header("Authorization", "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.personal.inWatchlist").value(false))
+                .andExpect(jsonPath("$.personal.favorite").value(false));
     }
 
     @Test

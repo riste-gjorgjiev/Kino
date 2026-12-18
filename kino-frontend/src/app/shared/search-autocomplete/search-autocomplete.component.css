@@ -1,0 +1,22 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.search-input::-webkit-search-cancel-button {
+  cursor: pointer;
+}
+
+.results-panel {
+  min-width: min(24rem, calc(100vw - 2rem));
+}
+
+.result-option[aria-selected='true'] {
+  background: rgb(255 255 255 / 0.05);
+}
+
+@media (max-width: 640px) {
+  .results-panel {
+    min-width: 0;
+  }
+}

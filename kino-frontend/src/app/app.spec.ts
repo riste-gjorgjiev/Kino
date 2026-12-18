@@ -58,9 +58,22 @@ describe('App navigation auth state', () => {
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Sign in');
+    expect(text).toContain('Sign In');
     expect(fixture.nativeElement.querySelector('.account a[href="/login"]')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.account-dropdown')).toBeNull();
+  });
+
+  it('shows the new public browse links and inline search to guests', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('a[href="/films"]')).not.toBeNull();
+    expect(element.querySelector('a[href="/shows"]')).not.toBeNull();
+    expect(element.querySelector('a[href="/lists"]')).not.toBeNull();
+    expect(element.querySelector('a[href="/register"]')).not.toBeNull();
+    expect(element.querySelector('app-search-autocomplete input[role="combobox"]')).not.toBeNull();
+    expect(element.querySelector('.dropdown.group.relative:not(.account-dropdown)')).toBeNull();
   });
 
   it('shows the account menu when signed in', () => {
@@ -73,6 +86,28 @@ describe('App navigation auth state', () => {
     expect(element.querySelector('.account-dropdown')).not.toBeNull();
     expect(element.querySelector('.account-btn')?.textContent).toContain('Riste');
     expect(element.querySelector('a[href="/profile"]')).not.toBeNull();
+  });
+
+  it('marks Diary as coming soon and omits + LOG from member navigation', () => {
+    TokenStorage.save(validToken(), 'r', user);
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const buttons = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')];
+
+    const diary = buttons.find(button => button.textContent?.includes('Diary'));
+    const log = buttons.find(button => button.textContent?.includes('+ LOG'));
+    expect(diary?.disabled).toBe(true);
+    expect(log).toBeUndefined();
+  });
+
+  it('treats an expired stored session as signed out', () => {
+    const payload = btoa(JSON.stringify({ sub: '1', exp: Math.floor(Date.now() / 1000) - 60 }));
+    TokenStorage.save(`h.${payload}.s`, '', user);
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('.account-dropdown')).toBeNull();
+    expect((fixture.nativeElement.textContent as string)).toContain('Sign In');
   });
 
   it('hides the Watchlist link when signed out', () => {
@@ -114,6 +149,6 @@ describe('App navigation auth state', () => {
     http.expectOne('http://localhost:8080/api/auth/logout').flush(null);
     expect(TokenStorage.accessToken).toBeNull();
     fixture.detectChanges();
-    expect((fixture.nativeElement.textContent as string)).toContain('Sign in');
+    expect((fixture.nativeElement.textContent as string)).toContain('Sign In');
   });
 });

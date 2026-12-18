@@ -53,13 +53,26 @@ public class MediaCardMapper {
                     multi.getReleaseDate()
             );
         }
-        return new MediaCardDto(
-                multi.getId(),
-                MediaType.TV,
-                multi.getName(),
-                imageUrlBuilder.build(multi.getPosterPath()),
-                multi.getVoteAverage(),
-                multi.getFirstAirDate()
-        );
+        if ("tv".equals(multi.getMediaType())) {
+            return new MediaCardDto(
+                    multi.getId(),
+                    MediaType.TV,
+                    multi.getName(),
+                    imageUrlBuilder.build(multi.getPosterPath()),
+                    multi.getVoteAverage(),
+                    multi.getFirstAirDate()
+            );
+        }
+        if ("person".equals(multi.getMediaType())) {
+            return new MediaCardDto(
+                    multi.getId(),
+                    MediaType.PERSON,
+                    multi.getName(),
+                    imageUrlBuilder.build(multi.getProfilePath()),
+                    null,
+                    null
+            );
+        }
+        throw new IllegalArgumentException("Unsupported TMDB media type: " + multi.getMediaType());
     }
 }

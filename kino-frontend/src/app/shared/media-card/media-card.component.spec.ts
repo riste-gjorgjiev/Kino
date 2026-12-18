@@ -54,6 +54,13 @@ describe('MediaCardComponent', () => {
     expect(component.getDetailLink()).toEqual(['/tv/details', 42]);
   });
 
+  it('should link people to their person page and label them correctly', () => {
+    fixture.componentRef.setInput('item', { ...movie, mediaType: 'PERSON', rating: null, date: null });
+
+    expect(component.getDetailLink()).toEqual(['/person', 42]);
+    expect(component.getTypeLabel()).toBe('Person');
+  });
+
   it('should fall back when optional fields are missing', () => {
     fixture.componentRef.setInput('item', {
       ...movie,

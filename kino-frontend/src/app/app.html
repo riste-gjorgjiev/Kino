@@ -1,175 +1,95 @@
-<nav class="nav sticky top-0 z-50 h-16 border-b border-white/10 bg-[#0B0E14]/80 backdrop-blur-md" aria-label="Primary navigation">
-  <div class="container-page flex h-full items-center gap-3">
-    <app-brand-logo />
+<nav class="nav sticky top-0 z-50 border-b border-white/10 bg-[#0B0E14]/90 backdrop-blur-md" aria-label="Primary navigation">
+  <div class="container-page flex min-h-16 flex-wrap items-center gap-x-2 gap-y-2 py-2 lg:h-16 lg:flex-nowrap lg:py-0">
+    <app-brand-logo class="order-1 shrink-0" />
 
-    <div class="ml-4 hidden items-center gap-1 md:flex">
-      <a
-        routerLink="/"
-        routerLinkActive="active bg-violet-500/15 text-violet-300!"
-        [routerLinkActiveOptions]="{ exact: true }"
-        class="rounded-lg px-3 py-2 text-sm font-medium text-gray-300 transition-colors duration-150 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-      >
-        Home
-      </a>
-
-      <div class="dropdown group relative">
-        <button
-          type="button"
-          class="dropbtn inline-flex min-h-11 items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-gray-300 transition-colors duration-150 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-          aria-haspopup="true"
-        >
-          Movies
-          <svg class="h-3.5 w-3.5 opacity-70" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
-          </svg>
-        </button>
-
-        <div class="menu invisible absolute left-0 top-full z-50 w-52 translate-y-1 pt-2 opacity-0 transition-all duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
-          <div class="overflow-hidden rounded-xl border border-white/10 bg-[#141923] p-1.5 shadow-2xl shadow-black/40">
-            <a routerLink="/movies/popular" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Popular</a>
-            <a routerLink="/movies/upcoming" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Upcoming</a>
-            <a routerLink="/movies/top-rated" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Top Rated</a>
-          </div>
-        </div>
-      </div>
-
-      <div class="dropdown group relative">
-        <button
-          type="button"
-          class="dropbtn inline-flex min-h-11 items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-gray-300 transition-colors duration-150 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-          aria-haspopup="true"
-        >
-          TV Shows
-          <svg class="h-3.5 w-3.5 opacity-70" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-            <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
-          </svg>
-        </button>
-
-        <div class="menu invisible absolute left-0 top-full z-50 w-52 translate-y-1 pt-2 opacity-0 transition-all duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
-          <div class="overflow-hidden rounded-xl border border-white/10 bg-[#141923] p-1.5 shadow-2xl shadow-black/40">
-            <a routerLink="/tv/popular" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Popular</a>
-            <a routerLink="/tv/on-the-air" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">On TV</a>
-            <a routerLink="/tv/top-rated" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Top Rated</a>
-          </div>
-        </div>
-      </div>
-
-      <a routerLink="/search" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-300 transition-colors duration-150 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">
-        Search
-      </a>
-
-      @if (isAuthenticated()) {
-        <a routerLink="/watchlist" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="watchlist-link inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-gray-300 transition-colors duration-150 hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">
-          Watchlist
-          @if (watchlistCount() > 0) {
-            <span class="nav-count min-w-5 rounded-full bg-violet-500/15 px-1.5 py-0.5 text-center text-[11px] font-semibold leading-4 text-violet-300" [attr.aria-label]="watchlistCount() + ' saved titles'">{{ watchlistCount() }}</span>
-          }
-        </a>
-      }
-    </div>
-
-    <div class="account ml-auto flex items-center gap-2">
-      @if (user(); as user) {
+    <div class="account order-2 ml-auto flex items-center gap-1 lg:order-2 lg:ml-2">
+      @if (activeUser(); as user) {
         <div class="dropdown account-dropdown group relative">
-          <button type="button" class="dropbtn account-btn inline-flex min-h-11 max-w-52 items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-gray-200 transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" aria-haspopup="true">
+          <button
+            type="button"
+            class="dropbtn account-btn inline-flex min-h-11 max-w-40 items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-gray-200 transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+            aria-haspopup="true"
+            [attr.aria-label]="'Open user menu for ' + user.displayName"
+          >
             <span class="avatar flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-violet-400/30 bg-violet-500/20 text-sm font-bold text-violet-200" aria-hidden="true">{{ user.displayName.charAt(0).toUpperCase() }}</span>
             <span class="hidden truncate sm:inline">{{ user.displayName }}</span>
-            <svg class="hidden h-3.5 w-3.5 opacity-70 sm:block" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5a.75.75 0 0 1-1.08 0l-4.25-4.5a.75.75 0 0 1 .02-1.06Z" clip-rule="evenodd" />
+            <svg class="h-3.5 w-3.5 opacity-70" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5-4.25-4.5a.75.75 0 0 1-.04-1.06Z" clip-rule="evenodd" />
             </svg>
           </button>
-          <div class="menu invisible absolute right-0 top-full z-50 w-56 translate-y-1 pt-2 opacity-0 transition-all duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
+          <div class="menu invisible absolute right-0 top-full z-[70] w-56 translate-y-1 pt-2 opacity-0 transition-all duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
             <div class="overflow-hidden rounded-xl border border-white/10 bg-[#141923] p-1.5 shadow-2xl shadow-black/40">
-              <div class="border-b border-white/8 px-3 py-2.5">
-                <p class="truncate text-sm font-semibold text-gray-100">{{ user.displayName }}</p>
-                <p class="truncate text-xs text-gray-400">{{ user.email }}</p>
-              </div>
-              <a routerLink="/watchlist" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="mt-1 flex min-h-11 items-center justify-between rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">
+              <p class="truncate border-b border-white/8 px-3 py-2.5 text-sm font-semibold text-gray-100">{{ user.displayName }}</p>
+              <a routerLink="/profile" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="mt-1 flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Profile</a>
+              <a routerLink="/watchlist" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="watchlist-link flex min-h-11 items-center justify-between rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">
                 Watchlist
                 @if (watchlistCount() > 0) {
-                  <span class="nav-count rounded-full bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-300">{{ watchlistCount() }}</span>
+                  <span class="nav-count rounded-full bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-300" [attr.aria-label]="watchlistCount() + ' saved titles'">{{ watchlistCount() }}</span>
                 }
               </a>
-              <a routerLink="/profile" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Profile</a>
-              <button type="button" class="menu-action block min-h-11 w-full rounded-lg px-3 py-2.5 text-left text-sm text-rose-300 transition-colors hover:bg-rose-500/10 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" (click)="signOut()">Sign out</button>
+              <button type="button" class="flex min-h-11 w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm text-gray-500" disabled title="Coming soon">
+                Diary <span class="text-[10px] font-semibold uppercase tracking-wide">Soon</span>
+              </button>
+              <button type="button" class="menu-action block min-h-11 w-full rounded-lg px-3 py-2.5 text-left text-sm text-rose-300 transition-colors hover:bg-rose-500/10 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" (click)="signOut()">Sign Out</button>
             </div>
           </div>
         </div>
       } @else {
-        <a routerLink="/login" routerLinkActive="active text-violet-300!" class="btn-ghost px-3">Sign in</a>
-        <a routerLink="/register" class="signup btn-primary px-3">Sign up</a>
+        <a routerLink="/login" [queryParams]="authQueryParams()" routerLinkActive="active text-violet-300!" class="btn-ghost px-3">Sign In</a>
+        <a routerLink="/register" [queryParams]="authQueryParams()" class="signup btn-primary px-3">Create Account</a>
       }
     </div>
+
+    <div class="order-3 flex w-full items-center justify-center gap-1 lg:order-3 lg:w-auto lg:justify-start">
+      <a routerLink="/films" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Films</a>
+      <a routerLink="/shows" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Shows</a>
+      <a routerLink="/lists" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Lists</a>
+    </div>
+
+    <div class="order-4 w-full lg:order-4 lg:ml-auto lg:w-56 xl:w-72">
+      <app-search-autocomplete inputId="site-search" />
+    </div>
+
   </div>
 </nav>
 
-<main class="main-content min-h-[calc(100vh-4rem)] pb-20 md:pb-12">
+<main class="main-content min-h-[60vh] pb-20 md:pb-12">
   <router-outlet />
 </main>
 
 <nav class="bottom-nav fixed inset-x-0 bottom-0 z-50 flex border-t border-white/10 bg-[#141923]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden" aria-label="Mobile navigation">
-  <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="bottom-nav-item relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#9CA3AF] transition-colors duration-150 hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500">
-    <svg class="nav-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-      <polyline points="9 22 9 12 15 12 15 22" />
-    </svg>
+  <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="bottom-nav-item relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#9CA3AF] transition-colors hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500">
+    <svg class="nav-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>
     <span>Home</span>
   </a>
-
-  <a routerLink="/movies/popular" [class.active]="inMovies()" class="bottom-nav-item relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#9CA3AF] transition-colors duration-150 hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500">
-    <svg class="nav-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-      <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18" />
-      <line x1="7" y1="2" x2="7" y2="22" />
-      <line x1="17" y1="2" x2="17" y2="22" />
-      <line x1="2" y1="12" x2="22" y2="12" />
-      <line x1="2" y1="7" x2="7" y2="7" />
-      <line x1="2" y1="17" x2="7" y2="17" />
-      <line x1="17" y1="17" x2="22" y2="17" />
-      <line x1="17" y1="7" x2="22" y2="7" />
-    </svg>
-    <span>Movies</span>
+  <a routerLink="/films" [class.active]="inMovies()" class="bottom-nav-item relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#9CA3AF] transition-colors hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500">
+    <svg class="nav-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="2.18" /><line x1="7" y1="2" x2="7" y2="22" /><line x1="17" y1="2" x2="17" y2="22" /><line x1="2" y1="12" x2="22" y2="12" /><line x1="2" y1="7" x2="7" y2="7" /><line x1="2" y1="17" x2="7" y2="17" /><line x1="17" y1="17" x2="22" y2="17" /><line x1="17" y1="7" x2="22" y2="7" /></svg>
+    <span>Films</span>
   </a>
-
-  <a routerLink="/tv/popular" [class.active]="inTv()" class="bottom-nav-item relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#9CA3AF] transition-colors duration-150 hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500">
-    <svg class="nav-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-      <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />
-      <polyline points="17 2 12 7 7 2" />
-    </svg>
-    <span>TV</span>
+  <a routerLink="/shows" [class.active]="inTv()" class="bottom-nav-item relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#9CA3AF] transition-colors hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500">
+    <svg class="nav-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="7" width="20" height="15" rx="2" /><polyline points="17 2 12 7 7 2" /></svg>
+    <span>Shows</span>
   </a>
-
-  <a routerLink="/search" routerLinkActive="active" class="bottom-nav-item relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#9CA3AF] transition-colors duration-150 hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500">
-    <svg class="nav-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-      <circle cx="11" cy="11" r="8" />
-      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-    </svg>
+  <a routerLink="/search" routerLinkActive="active" class="bottom-nav-item relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#9CA3AF] transition-colors hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500">
+    <svg class="nav-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
     <span>Search</span>
   </a>
-
-  @if (isAuthenticated()) {
-    <a routerLink="/watchlist" routerLinkActive="active" class="bottom-nav-item relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#9CA3AF] transition-colors duration-150 hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500">
-      <svg class="nav-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
-      </svg>
+  @if (activeUser()) {
+    <a routerLink="/watchlist" routerLinkActive="active" class="bottom-nav-item relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#9CA3AF] transition-colors hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500">
+      <svg class="nav-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
       <span>Watchlist</span>
       @if (watchlistCount() > 0) {
         <span class="nav-badge absolute right-[calc(50%-22px)] top-1 min-w-4 rounded-full bg-[#8B5CF6] px-1 text-center text-[10px] font-semibold leading-4 text-white">{{ watchlistCount() }}</span>
       }
     </a>
-    <a routerLink="/profile" routerLinkActive="active" class="bottom-nav-item relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#9CA3AF] transition-colors duration-150 hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500">
-      <svg class="nav-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-        <circle cx="12" cy="7" r="4" />
-      </svg>
+    <a routerLink="/profile" routerLinkActive="active" class="bottom-nav-item relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#9CA3AF] transition-colors hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500">
+      <svg class="nav-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
       <span>Profile</span>
     </a>
   } @else {
-    <a routerLink="/login" routerLinkActive="active" class="bottom-nav-item relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#9CA3AF] transition-colors duration-150 hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500">
-      <svg class="nav-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-        <circle cx="12" cy="7" r="4" />
-      </svg>
-      <span>Sign in</span>
+    <a routerLink="/login" [queryParams]="authQueryParams()" routerLinkActive="active" class="bottom-nav-item relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#9CA3AF] transition-colors hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500">
+      <svg class="nav-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
+      <span>Sign In</span>
     </a>
   }
 </nav>

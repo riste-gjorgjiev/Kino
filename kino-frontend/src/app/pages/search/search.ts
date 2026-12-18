@@ -1,4 +1,5 @@
-import { Component } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {NgClass} from '@angular/common';
 import {FormsModule} from '@angular/forms';
 import {MediaCardDto} from '../../core/models/media-card.dto';
@@ -40,6 +41,8 @@ export class Search {
 
   filter: FilterState = { ...DEFAULT_FILTER }
 
+  private readonly destroyRef = inject(DestroyRef);
+
   constructor(
     private api: KinoApiService,
     private route: ActivatedRoute,
@@ -47,7 +50,23 @@ export class Search {
   ) {}
 
   ngOnInit(): void {
-    this.readFiltersFromUrl();
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(params => {
+        this.q = params.get('q') ?? '';
+        this.readFiltersFromUrl();
+        this.resetPagination();
+        this.hasSearched = this.q.trim().length > 0;
+        if (this.hasSearched) {
+          this.fetch();
+        } else {
+          this.movieItems = [];
+          this.tvItems = [];
+          this.allItems = [];
+          this.loading = false;
+          this.error = '';
+        }
+      });
   }
 
   onFilterChanged(filter: FilterState): void {
@@ -57,9 +76,6 @@ export class Search {
   applyFilters(): void {
     this.resetPagination();
     this.syncFiltersToUrl();
-    if (this.hasSearched){
-      this.fetch();
-    }
   }
 
   get currentItems(): MediaCardDto[] {
@@ -132,9 +148,16 @@ export class Search {
     const query = this.q.trim();
     if (!query) return;
 
-    this.hasSearched = true;
     this.resetPagination();
-    this.fetch();
+    if (this.hasSearched && query === this.route.snapshot.queryParamMap.get('q')) {
+      this.fetch();
+      return;
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { q: query },
+      queryParamsHandling: 'merge',
+    });
   }
 
   setTab(t: SearchTab){

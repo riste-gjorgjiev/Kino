@@ -1,9 +1,14 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Login } from './login';
 import { environment } from '../../../../environments/environment';
+
+function token(): string {
+  const payload = btoa(JSON.stringify({ sub: '1', exp: Math.floor(Date.now() / 1000) + 3600 }));
+  return `h.${payload}.s`;
+}
 
 describe('Login page', () => {
   let http: HttpTestingController;
@@ -52,6 +57,24 @@ describe('Login page', () => {
     expect(component.error()).toBe('Invalid email or password');
     const alert = fixture.nativeElement.querySelector('.auth-error');
     expect(alert.textContent).toContain('Invalid email or password');
+  });
+
+  it('returns to the original local URL after signing in', () => {
+    const router = TestBed.inject(Router);
+    Object.defineProperty(router, 'url', { configurable: true, value: '/login?returnUrl=%2Ffilms%3Fcategory%3Dtop-rated' });
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(Login);
+    const component = fixture.componentInstance;
+    component.form.setValue({ email: 'a@b.c', password: 'password123' });
+
+    component.submit();
+    http.expectOne(`${environment.apiUrl}/auth/login`).flush({
+      accessToken: token(), refreshToken: 'r', expiresInSeconds: 900,
+      refreshExpiresInSeconds: 1,
+      user: { id: 1, email: 'a@b.c', displayName: 'A', role: 'USER', createdAt: '2026-01-01T00:00:00Z' },
+    });
+
+    expect(navigate).toHaveBeenCalledWith('/films?category=top-rated');
   });
 
   it('signs in successfully and clears the error state', () => {

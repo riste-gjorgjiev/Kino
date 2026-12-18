@@ -3,14 +3,16 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet, RouterLinkActive } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
+import { returnUrlQuery } from './core/auth/return-url';
 import { WatchlistService } from './core/watchlist/watchlist.service';
 import { FavoriteService } from './core/favorites/favorite.service';
 import { RatingService } from './core/ratings/rating.service';
 import { BrandLogoComponent } from './shared/components/brand-logo/brand-logo.component';
+import { SearchAutocompleteComponent } from './shared/search-autocomplete/search-autocomplete.component';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterOutlet, RouterLinkActive, BrandLogoComponent],
+  imports: [RouterLink, RouterOutlet, RouterLinkActive, BrandLogoComponent, SearchAutocompleteComponent],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
@@ -24,9 +26,21 @@ export class App {
   private readonly ratings = inject(RatingService);
 
   protected readonly user = this.auth.user;
-
-  /** Badge on the Watchlist links; hidden while zero. */
+  protected readonly isAuthenticated = this.auth.isAuthenticated;
+  protected readonly activeUser = computed(() => this.isAuthenticated() ? this.user() : null);
   protected readonly watchlistCount = this.watchlist.count;
+
+  private readonly currentUrl = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  protected readonly authQueryParams = computed(() => returnUrlQuery(this.currentUrl()));
+  protected readonly inMovies = computed(() => /^\/(films|movies)(\/|$)/.test(this.currentUrl()));
+  protected readonly inTv = computed(() => /^\/(shows|tv)(\/|$)/.test(this.currentUrl()));
 
   constructor() {
     // Saved titles belong to a user: forget them when the session ends.
@@ -36,9 +50,7 @@ export class App {
       this.ratings.reset();
     });
 
-    // Seed the nav count for an existing session (including one restored on reload),
-    // and refresh it whenever a new session starts. A one-shot check rather than an
-    // effect: later refreshes (after saving or removing) must not be skipped.
+    // Seed the nav count for an existing session and refresh it at each new session.
     this.refreshCountIfSignedIn();
     this.auth.sessionStarted.subscribe(() => this.watchlist.loadCount());
   }
@@ -48,17 +60,6 @@ export class App {
       this.watchlist.loadCount();
     }
   }
-  protected readonly isAuthenticated = this.auth.isAuthenticated;
-  private readonly currentUrl = toSignal(
-    this.router.events.pipe(
-      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-      map(() => this.router.url),
-    ),
-    { initialValue: this.router.url },
-  );
-
-  protected readonly inMovies = computed(() => /^\/movies(\/|$)/.test(this.currentUrl()));
-  protected readonly inTv = computed(() => /^\/tv(\/|$)/.test(this.currentUrl()));
 
   protected signOut(): void {
     this.auth.logout();

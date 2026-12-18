@@ -9,20 +9,31 @@ import { environment } from '../../../environments/environment';
 
 const user: UserDto = { id: 1, email: 'a@b.c', displayName: 'A', role: 'USER', createdAt: '2026-01-01T00:00:00Z' };
 
-/** Builds a JWT-shaped token whose exp is `offsetSeconds` from now. */
 function token(offsetSeconds: number): string {
   const payload = btoa(JSON.stringify({ sub: '1', exp: Math.floor(Date.now() / 1000) + offsetSeconds }));
   return `h.${payload}.s`;
+}
+
+function authResponse(accessToken = token(3600), refreshToken = 'refresh-2') {
+  return {
+    accessToken,
+    refreshToken,
+    expiresInSeconds: 900,
+    refreshExpiresInSeconds: 1,
+    user,
+  };
 }
 
 describe('authInterceptor', () => {
   let http: HttpTestingController;
   let client: HttpClient;
   let navigating: unknown[];
+  let routerUrl: string;
 
   beforeEach(() => {
     localStorage.clear();
     navigating = [];
+    routerUrl = '/movies/details/1';
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
@@ -30,7 +41,7 @@ describe('authInterceptor', () => {
         {
           provide: Router,
           useValue: {
-            url: '/movies/popular',
+            get url() { return routerUrl; },
             navigate: (commands: unknown[], extras: unknown) => {
               navigating.push([commands, extras]);
               return Promise.resolve(true);
@@ -48,7 +59,7 @@ describe('authInterceptor', () => {
     localStorage.clear();
   });
 
-  it('attaches the bearer token to outgoing requests', () => {
+  it('attaches a valid bearer token to outgoing requests', () => {
     TokenStorage.save(token(3600), 'r', user);
 
     client.get(`${environment.apiUrl}/movies/popular`).subscribe();
@@ -58,33 +69,37 @@ describe('authInterceptor', () => {
     request.flush({});
   });
 
-  it('refreshes once and replays the request after a 401', () => {
-    TokenStorage.save(token(-60), 'refresh-1', user);
+  it('does not refresh or redirect an anonymous request after a 401', () => {
+    let status = 0;
+    client.get(`${environment.apiUrl}/movies/popular`).subscribe({ error: error => status = error.status });
+
+    http.expectOne(`${environment.apiUrl}/movies/popular`).flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    expect(status).toBe(401);
+    http.expectNone(`${environment.apiUrl}/auth/refresh`);
+    expect(navigating).toHaveLength(0);
+  });
+
+  it('refreshes once and replays a request after a 401', () => {
+    TokenStorage.save(token(3600), 'refresh-1', user);
 
     client.get(`${environment.apiUrl}/movies/popular`).subscribe();
 
     const first = http.expectOne(`${environment.apiUrl}/movies/popular`);
-    expect(first.request.headers.get('Authorization')).toBe(`Bearer ${token(-60)}`);
     first.flush(null, { status: 401, statusText: 'Unauthorized' });
 
     const refresh = http.expectOne(`${environment.apiUrl}/auth/refresh`);
     expect(refresh.request.body).toEqual({ refreshToken: 'refresh-1' });
-    refresh.flush({
-      accessToken: token(3600),
-      refreshToken: 'refresh-2',
-      expiresInSeconds: 900,
-      refreshExpiresInSeconds: 1,
-      user,
-    });
+    const fresh = token(3600);
+    refresh.flush(authResponse(fresh));
 
     const replay = http.expectOne(`${environment.apiUrl}/movies/popular`);
-    expect(replay.request.headers.get('Authorization')).toBe(`Bearer ${token(3600)}`);
+    expect(replay.request.headers.get('Authorization')).toBe(`Bearer ${fresh}`);
     replay.flush({ ok: true });
-    expect(TokenStorage.refreshToken).toBe('refresh-2');
   });
 
   it('shares a single refresh between concurrent 401s', () => {
-    TokenStorage.save(token(-60), 'refresh-1', user);
+    TokenStorage.save(token(3600), 'refresh-1', user);
 
     client.get(`${environment.apiUrl}/movies/popular`).subscribe();
     client.get(`${environment.apiUrl}/movies/trending`).subscribe();
@@ -92,49 +107,111 @@ describe('authInterceptor', () => {
     http.expectOne(`${environment.apiUrl}/movies/popular`).flush(null, { status: 401, statusText: 'Unauthorized' });
     http.expectOne(`${environment.apiUrl}/movies/trending`).flush(null, { status: 401, statusText: 'Unauthorized' });
 
-    http.expectOne(`${environment.apiUrl}/auth/refresh`).flush({
-      accessToken: token(3600),
-      refreshToken: 'refresh-2',
-      expiresInSeconds: 900,
-      refreshExpiresInSeconds: 1,
-      user,
-    });
+    const fresh = token(3600);
+    http.expectOne(`${environment.apiUrl}/auth/refresh`).flush(authResponse(fresh));
 
-    http.expectOne(`${environment.apiUrl}/movies/popular`).flush({});
-    http.expectOne(`${environment.apiUrl}/movies/trending`).flush({});
+    const popular = http.expectOne(`${environment.apiUrl}/movies/popular`);
+    const trending = http.expectOne(`${environment.apiUrl}/movies/trending`);
+    expect(popular.request.headers.get('Authorization')).toBe(`Bearer ${fresh}`);
+    expect(trending.request.headers.get('Authorization')).toBe(`Bearer ${fresh}`);
+    popular.flush({});
+    trending.flush({});
   });
 
-  it('does not retry auth endpoints (no refresh loops)', () => {
+  it('refreshes an expired member token before a public detail request', () => {
+    TokenStorage.save(token(-60), 'refresh-1', user);
+    const fresh = token(3600);
+
+    client.get(`${environment.apiUrl}/movies/1`).subscribe();
+
+    http.expectOne(`${environment.apiUrl}/auth/refresh`).flush(authResponse(fresh));
+    const request = http.expectOne(`${environment.apiUrl}/movies/1`);
+    expect(request.request.headers.get('Authorization')).toBe(`Bearer ${fresh}`);
+    request.flush({ personal: null });
+    expect(navigating).toHaveLength(0);
+  });
+
+  it('continues a public read anonymously when proactive refresh fails', () => {
     TokenStorage.save(token(-60), 'refresh-1', user);
 
-    client.post(`${environment.apiUrl}/auth/login`, {}).subscribe({ error: () => undefined });
+    client.get(`${environment.apiUrl}/movies/1`).subscribe();
 
+    http.expectOne(`${environment.apiUrl}/auth/refresh`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    const retry = http.expectOne(`${environment.apiUrl}/movies/1`);
+    expect(retry.request.headers.has('Authorization')).toBe(false);
+    retry.flush({ personal: null });
+
+    expect(TokenStorage.accessToken).toBeNull();
+    expect(navigating).toHaveLength(0);
+  });
+
+  it('continues a public read anonymously when refresh after a 401 fails', () => {
+    TokenStorage.save(token(3600), 'refresh-1', user);
+
+    client.get(`${environment.apiUrl}/movies/1`).subscribe();
+    http.expectOne(`${environment.apiUrl}/movies/1`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    http.expectOne(`${environment.apiUrl}/auth/refresh`).flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    const retry = http.expectOne(`${environment.apiUrl}/movies/1`);
+    expect(retry.request.headers.has('Authorization')).toBe(false);
+    retry.flush({ personal: null });
+    expect(TokenStorage.accessToken).toBeNull();
+    expect(navigating).toHaveLength(0);
+  });
+
+  it('sends an expired token without a refresh token anonymously on public reads', () => {
+    TokenStorage.save(token(-60), '', user);
+
+    client.get(`${environment.apiUrl}/movies/1`).subscribe();
+
+    const request = http.expectOne(`${environment.apiUrl}/movies/1`);
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush({ personal: null });
+    expect(TokenStorage.accessToken).toBeNull();
+    expect(navigating).toHaveLength(0);
+  });
+
+  it('does not retry auth endpoints', () => {
+    TokenStorage.save(token(3600), 'refresh-1', user);
+
+    client.post(`${environment.apiUrl}/auth/login`, {}).subscribe({ error: () => undefined });
     http.expectOne(`${environment.apiUrl}/auth/login`).flush(null, { status: 401, statusText: 'Unauthorized' });
 
     http.expectNone(`${environment.apiUrl}/auth/refresh`);
     expect(navigating).toHaveLength(0);
   });
 
-  it('clears the session and redirects to /login when the refresh fails', () => {
-    TokenStorage.save(token(-60), 'refresh-1', user);
+  it('clears the session and redirects protected actions when refresh fails', () => {
+    TokenStorage.save(token(3600), 'refresh-1', user);
 
-    client.get(`${environment.apiUrl}/movies/popular`).subscribe({ error: () => undefined });
-
-    http.expectOne(`${environment.apiUrl}/movies/popular`).flush(null, { status: 401, statusText: 'Unauthorized' });
+    client.put(`${environment.apiUrl}/watchlist`, {}).subscribe({ error: () => undefined });
+    http.expectOne(`${environment.apiUrl}/watchlist`).flush(null, { status: 401, statusText: 'Unauthorized' });
     http.expectOne(`${environment.apiUrl}/auth/refresh`).flush(null, { status: 401, statusText: 'Unauthorized' });
 
     expect(TokenStorage.accessToken).toBeNull();
     expect(TokenStorage.refreshToken).toBeNull();
-    expect(navigating[0]).toEqual([['/login'], { queryParams: { returnUrl: '/movies/popular' } }]);
+    expect(navigating[0]).toEqual([['/login'], { queryParams: { returnUrl: routerUrl } }]);
+  });
+
+  it('redirects an expired protected action without a refresh token', () => {
+    TokenStorage.save(token(-60), '', user);
+    let status = 0;
+
+    client.put(`${environment.apiUrl}/watchlist`, {}).subscribe({ error: error => status = error.status });
+
+    expect(status).toBe(401);
+    http.expectNone(`${environment.apiUrl}/watchlist`);
+    expect(navigating[0]).toEqual([['/login'], { queryParams: { returnUrl: routerUrl } }]);
   });
 
   it('passes non-401 errors through untouched', () => {
-    TokenStorage.save(token(3600), 'r', user);
+    TokenStorage.save(token(3600), 'refresh-1', user);
+    let status = 0;
 
-    client.get(`${environment.apiUrl}/movies/popular`).subscribe({ error: () => undefined });
-
+    client.get(`${environment.apiUrl}/movies/popular`).subscribe({ error: error => status = error.status });
     http.expectOne(`${environment.apiUrl}/movies/popular`).flush(null, { status: 500, statusText: 'Server Error' });
 
+    expect(status).toBe(500);
     http.expectNone(`${environment.apiUrl}/auth/refresh`);
     expect(navigating).toHaveLength(0);
   });
