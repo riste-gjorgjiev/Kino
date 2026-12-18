@@ -35,7 +35,7 @@ This plan outlines a pragmatic, incremental roadmap to evolve Kino from a functi
 - **No rate limiting** or quota protection for TMDB calls. ⬜ (Phase 5)
 - **No API documentation** (Swagger/OpenAPI). ⬜
 - ~~**No database** — all data is transient and fetched from TMDB.~~ ✅ Resolved — PostgreSQL + Flyway + Spring Data JPA (W11–W12).
-- ~~**No personal lists.**~~ ✅ Watchlist, favorites, ratings and reviews shipped (W13–W18); the profile page remains (W19–W20).
+- ~~**No personal lists.**~~ ✅ Watchlist, favorites, ratings, reviews and the profile page all shipped (W13–W20).
 - ~~**No authentication/authorization** infrastructure.~~ ✅ Resolved — JWT auth (register/login/refresh/logout/me) with rotating refresh tokens (W11–W12). Email verification, password reset and login rate limiting remain open.
 
 ### 2.3 External Dependencies
@@ -94,7 +94,7 @@ W5–W10 are complete — see [weekly/week5-trailers.md](weekly/week5-trailers.m
 
 ---
 
-### Phase 3 — User Accounts & Personalization (Weeks 11–20) 🚧 In progress
+### Phase 3 — User Accounts & Personalization (Weeks 11–20) ✅ Done
 **Goal:** Introduce persistence, authentication, and user-owned data.
 
 | Week | Focus | Deliverables |
@@ -104,11 +104,11 @@ W5–W10 are complete — see [weekly/week5-trailers.md](weekly/week5-trailers.m
 | **W14** ✅ | Watchlist page | `/watchlist` view with type filter, sorting and removal; nav entry with saved count (`GET /api/watchlist/count`). |
 | **W15–W16** ✅ | Favorites & Ratings | `favorite_items` and `ratings` tables; idempotent favorite and 1–10 rating endpoints; `personal` now includes favorite and rating; heart toggle and five half-star control on details and episode rows. |
 | **W17–W18** ✅ | Reviews | `reviews` log table (many dated entries per title, optional 1–10 score, rewatch flag); create/edit/delete with author-only 403; review list + average on detail pages. |
-| **W19–W20** | User Profile & Activity | Profile page showing watchlist, favorites, ratings, and recent reviews. |
+| **W19–W20** ✅ | User Profile & Activity | Private `/profile` with counts (`GET /api/profile/summary`) and four tabs (watchlist, favorites, ratings, reviews) paged from the existing endpoints. |
 
-W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11-12-database-auth.md). W13 (watchlist backend + save UI) is complete — see [weekly/week13-watchlist.md](weekly/week13-watchlist.md). W14 (watchlist page) is complete — see [weekly/week14-watchlist-page.md](weekly/week14-watchlist-page.md). W15–W16 (favorites & ratings) are complete — see [weekly/week15-16-favorites-ratings.md](weekly/week15-16-favorites-ratings.md). W17–W18 (reviews) are complete — see [weekly/week17-18-reviews.md](weekly/week17-18-reviews.md). Next up: **W19–W20 User Profile & Activity**.
+W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11-12-database-auth.md). W13 (watchlist backend + save UI) is complete — see [weekly/week13-watchlist.md](weekly/week13-watchlist.md). W14 (watchlist page) is complete — see [weekly/week14-watchlist-page.md](weekly/week14-watchlist-page.md). W15–W16 (favorites & ratings) are complete — see [weekly/week15-16-favorites-ratings.md](weekly/week15-16-favorites-ratings.md). W17–W18 (reviews) are complete — see [weekly/week17-18-reviews.md](weekly/week17-18-reviews.md). W19–W20 (profile & activity) complete the phase — see [weekly/week19-20-profile.md](weekly/week19-20-profile.md). **Phase 3 is done**; next is Phase 4 — Social & Discovery Intelligence.
 
-**Milestone:** Kino transitions from a discovery app to a personal tracking app.
+**Milestone:** Kino transitions from a discovery app to a personal tracking app. **Reached.**
 
 **Deadline:** End of Week 20 (approximately **5 months** from start).
 
@@ -190,7 +190,7 @@ W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11
 |-------|-------------|
 | Phase 1 | Backend test coverage ≥60%; zero hardcoded dev URLs; all endpoints validated. |
 | Phase 2 | Trailer/season features shipped; Lighthouse score ≥80 on mobile. |
-| Phase 3 | User registration/login working; watchlist/favorite/rating features complete. |
+| Phase 3 | ✅ Accounts, watchlist, favorites, ratings, reviews and a private profile; all restore after sign-out. |
 | Phase 4 | Social graph functional; recommendation endpoint returning results. |
 | Phase 5 | CI/CD green; <200ms p95 API latency; 99% uptime target. |
 
@@ -198,9 +198,9 @@ W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11
 
 ## 8. Immediate Next Steps
 
-1. **Start W19–W20 (profile & activity):** a profile page showing watchlist, favorites, ratings and the review log (`GET /api/reviews/mine` already exists), plus counts. Decide first whether the profile is private or shows summaries publicly.
-2. Re-apply the deferred DevOps branch (Dockerfile hardening, CI/CD, Kubernetes) and standardise the namespace — see [backlog](plans/backlog.md). CI on `main` should also run `./mvnw test`, `npm test` and the Flyway-against-Postgres check.
-3. Add API documentation (OpenAPI/Swagger), including the auth endpoints.
+1. **Review Phase 3 before starting Phase 4.** Run a fresh `docker compose down -v && docker compose up -d --build` to confirm Flyway applies V1–V5 from scratch on an empty database, then exercise sign-up → save → favorite → rate → review → profile.
+2. **Phase 4 kickoff decision:** the follow system needs public profiles, so decide whether Phase 4 starts with visibility (public profiles + follow) or with lists/collections, which are private and need no new privacy model.
+3. Add API documentation (OpenAPI/Swagger), including the auth, watchlist, favorites, ratings and reviews endpoints.
 4. Run a manual Lighthouse audit to confirm the Phase 2 mobile score target (≥80).
 
 ---

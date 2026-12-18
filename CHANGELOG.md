@@ -6,6 +6,7 @@ Notable changes to Kino. Format loosely follows [Keep a Changelog](https://keepa
 
 ### Added
 
+- Profile page: private `/profile` with a stats strip (watchlist, favorites, ratings, reviews, average score) and four URL-linked tabs paged from the existing endpoints; `GET /api/profile/summary` supplies the counts.
 - Reviews: `reviews` log table (Flyway `V5`) allowing many dated entries per title, each with text, an optional 1–10 score, a changeable watched date and a rewatch flag; `POST`/`PUT`/`DELETE /api/reviews`, plus `GET /api/reviews` (page + average) and `GET /api/reviews/mine`.
 - Review log section on details pages: write/edit form (date, rewatch, half-star score, counter) and the entry list with author-only edit/delete.
 - Malformed or incomplete JSON request bodies now return **400** instead of 500.

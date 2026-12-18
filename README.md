@@ -53,6 +53,7 @@ It uses **Spring Boot (Java)** for the backend and **Angular** for the frontend,
 - Watchlist page (`/watchlist`) with type filter, sorting, pagination and removal; nav entry with saved count
 - Favorites (heart toggle) and 1–10 ratings shown as five half-stars, on details pages and episode rows
 - Review log on details pages: many dated entries per title with optional score and rewatch flag
+- Private profile page with activity counts and watchlist / favorites / ratings / reviews tabs
 - Loading / empty / error states on every page
 - Responsive layout
 

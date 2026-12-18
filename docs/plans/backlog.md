@@ -7,9 +7,8 @@ Known issues, deferred work and follow-ups. Not a commitment — just so nothing
 - ⏸️ **DevOps / KIII deployment.** Dockerfile hardening, GitHub Actions CI/CD and the Kubernetes manifests currently live on a separate branch (`feature/kiii-deployment`) that is **not** merged into `main`. The plan is to clean it up and re-apply it deliberately later. Until then, [devops/kiii-guide.md](../devops/kiii-guide.md) and [devops/kiii-report.md](../devops/kiii-report.md) describe a target state that is not yet in the repository. Do not submit the report as-is without first landing the branch.
   - When re-applying, standardise on a single Kubernetes namespace (`kino-kiii`).
   - Verify the frontend build arg for the API URL before merging (the branch changed `environment.prod.ts` to `/api`; `main` now also does).
-- ⏸️ **CI on `main`.** The GitHub Actions workflow exists only on the deferred branch. Add a build/test workflow to `main` when the DevOps branch is re-applied.
-
-- ⏸️ **Flyway verification in CI.** `./mvnw test` runs on H2 (no Flyway), and the migrations are verified against a real PostgreSQL manually. Add a `-Pit` Testcontainers profile (Postgres image, `@Tag("integration")`) once CI on `main` exists.
+- ✅ **CI on `main`.** `.github/workflows/ci.yml` runs the backend tests, a Flyway check against PostgreSQL 18, the frontend tests and both builds, and the mocked-API Playwright suite on every push and PR.
+- ✅ **Flyway verification in CI.** CI boots the app against a real `postgres:18-alpine` twice and inspects `flyway_schema_history`. A `-Pit` Testcontainers profile is still not needed.
 - ⏸️ **Auth hardening (Phase 5 / W19–W20).** Email verification, password reset, login rate limiting/account lockout, refresh-token cleanup job (`RefreshTokenService.deleteExpired` already exists, no scheduler yet), admin role, profile editing. Refresh tokens live in `localStorage`; httpOnly-cookie storage is a Phase 5 security-hardening candidate.
 - ⚠️ **Media API is authenticated.** W11–W12 protect every `/api/**` endpoint (only `/api/auth/register|login|refresh` and health are public). If anonymous browsing is wanted again, relax `SecurityConfig` to `permitAll` for the GET media endpoints; the frontend already tolerates it.
 

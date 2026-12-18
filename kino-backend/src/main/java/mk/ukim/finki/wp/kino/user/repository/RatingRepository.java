@@ -5,6 +5,8 @@ import mk.ukim.finki.wp.kino.user.entity.Rating;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.Optional;
 
@@ -21,4 +23,7 @@ public interface RatingRepository extends JpaRepository<Rating, Long> {
             Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber, Integer episodeNumber);
 
     long countByUserId(Long userId);
+
+    @Query("select avg(r.score) from Rating r where r.user.id = :userId")
+    Double averageScoreForUser(@Param("userId") Long userId);
 }

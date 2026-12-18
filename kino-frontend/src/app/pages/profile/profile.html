@@ -1,12 +1,144 @@
-<section class="profile-page">
-  @if (user(); as user) {
-    <div class="profile-card">
-      <div class="avatar" aria-hidden="true">{{ user.displayName.charAt(0).toUpperCase() }}</div>
+@if (user(); as user) {
+  <header class="profile-head">
+    <div class="avatar" aria-hidden="true">{{ user.displayName.charAt(0).toUpperCase() }}</div>
+    <div class="identity">
       <h1>{{ user.displayName }}</h1>
       <p class="email">{{ user.email }}</p>
-      <p class="muted">
-        <a routerLink="/watchlist">My watchlist</a>. Favorites and ratings arrive soon.
-      </p>
+    </div>
+  </header>
+
+  <section class="stats" aria-label="Your activity">
+    <div class="stat">
+      <span class="stat-value">{{ summary()?.watchlistCount ?? '—' }}</span>
+      <span class="stat-label">In watchlist</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">{{ summary()?.favoriteCount ?? '—' }}</span>
+      <span class="stat-label">Favorites</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">{{ summary()?.ratingCount ?? '—' }}</span>
+      <span class="stat-label">Ratings</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">{{ summary()?.reviewCount ?? '—' }}</span>
+      <span class="stat-label">Reviews</span>
+    </div>
+    <div class="stat">
+      <span class="stat-value">{{ summary()?.averageScore != null ? (summary()!.averageScore!.toFixed(1)) : '—' }}</span>
+      <span class="stat-label">Avg score</span>
+    </div>
+  </section>
+
+  @if (summaryError()) {
+    <p class="error" role="alert">{{ summaryError() }}</p>
+  }
+
+  <nav class="tabs" aria-label="Profile sections">
+    @for (tab of tabs; track tab.value) {
+      <button
+        type="button"
+        class="tab"
+        [class.active]="isActive(tab.value)"
+        [attr.aria-pressed]="isActive(tab.value)"
+        (click)="setTab(tab.value)"
+      >
+        {{ tab.label }}
+        @if (tabCount(tab.value) !== null) {
+          <span class="tab-count">{{ tabCount(tab.value) }}</span>
+        }
+      </button>
+    }
+  </nav>
+
+  @if (loading()) {
+    <p class="state">Loading…</p>
+  } @else if (error()) {
+    <div class="state error">
+      <p>{{ error() }}</p>
+      <button type="button" class="retry-btn" (click)="retry()">Retry</button>
+    </div>
+  } @else if (rows().length === 0) {
+    <div class="state empty">
+      @switch (tab) {
+        @case ('watchlist') {
+          <p>Your watchlist is empty.</p>
+          <p class="hint">Browse <a routerLink="/movies/popular">movies</a> or <a routerLink="/tv/popular">TV shows</a> and save something.</p>
+        }
+        @case ('favorites') {
+          <p>No favorites yet.</p>
+          <p class="hint">Tap the heart on any title to favorite it.</p>
+        }
+        @case ('ratings') {
+          <p>You haven't rated anything yet.</p>
+          <p class="hint">Open a title and give it a score out of five stars.</p>
+        }
+        @case ('reviews') {
+          <p>No reviews yet.</p>
+          <p class="hint">Write your first review on a movie or TV show.</p>
+        }
+      }
+    </div>
+  } @else {
+    @switch (tab) {
+      @case ('watchlist') {
+        <div class="grid">
+          @for (row of rows(); track row.id) {
+            <app-watchlist-card [entry]="$any(row)" />
+          }
+        </div>
+      }
+
+      @case ('favorites') {
+        <div class="grid">
+          @for (row of rows(); track row.id) {
+            <app-watchlist-card [entry]="$any(row)" />
+          }
+        </div>
+      }
+
+      @case ('ratings') {
+        <ul class="rows">
+          @for (row of rows(); track row.id) {
+            <li class="row">
+              <a class="row-title" [routerLink]="linkOf(row)">{{ titleOf(row) }}</a>
+              <span class="row-stars" [attr.aria-label]="starsLabel(scoreOf(row))">
+                @for (star of stars; track star) {
+                  <span class="star" [style.--fill.%]="starFill(scoreOf(row), star)" aria-hidden="true">★</span>
+                }
+                <span class="score">{{ starsLabel(scoreOf(row)) }}</span>
+              </span>
+              <span class="row-meta">{{ yearOf(row) }}</span>
+            </li>
+          }
+        </ul>
+      }
+
+      @case ('reviews') {
+        <ul class="rows reviews">
+          @for (row of rows(); track row.id) {
+            <li class="row review">
+              <div class="review-head">
+                <a class="row-title" [routerLink]="linkOf(row)">{{ titleOf(row) }}</a>
+                @if (isRewatch(row)) {
+                  <span class="badge">Rewatch</span>
+                }
+                <span class="row-meta">{{ watchedOnOf(row) }}</span>
+                @if (scoreOf(row) != null) {
+                  <span class="score">{{ starsLabel(scoreOf(row)) }}</span>
+                }
+              </div>
+              <p class="review-body">{{ bodyOf(row) }}</p>
+            </li>
+          }
+        </ul>
+      }
+    }
+
+    <div class="pager">
+      <button (click)="prev()" [disabled]="page === 1 || loading()">Prev</button>
+      <span>Page {{ page }} / {{ totalPages }}</span>
+      <button (click)="next()" [disabled]="page === totalPages || loading()">Next</button>
     </div>
   }
-</section>
+}
