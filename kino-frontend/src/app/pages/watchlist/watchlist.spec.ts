@@ -217,10 +217,9 @@ describe('Watchlist page', () => {
     expect(navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: {} }));
   });
 
-  it('removes a listed row by id, refreshes the count and asks for the page again', () => {
+  it('removes a listed row by id, refreshes the count and refetches the page', () => {
     listRequest({}).flush({ page: 1, totalPages: 1, items: [movie, episode], totalResults: 2 });
     fixture.detectChanges();
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
     element.querySelector<HTMLButtonElement>('.remove-btn')!.click();
 
@@ -229,8 +228,13 @@ describe('Watchlist page', () => {
     request.flush(null);
 
     http.expectOne(`${LIST_URL}/count`).flush({ count: 1 });
-    // Removal keeps the URL state, so the page re-requests it to refill the grid.
-    expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({ replaceUrl: true }));
+
+    // Reloading is what actually drops the row: a same-URL navigate would be a router no-op.
+    listRequest({}).flush({ page: 1, totalPages: 1, items: [episode], totalResults: 1 });
+    fixture.detectChanges();
+
+    expect(element.querySelectorAll('app-watchlist-card').length).toBe(1);
+    expect(element.textContent).not.toContain('Fight Club');
   });
 
   it('keeps the row and shows its error when removal fails', () => {
