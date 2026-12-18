@@ -35,7 +35,8 @@ It uses **Spring Boot (Java)** for the backend and **Angular** for the frontend,
 - TMDB API client abstraction (`TmdbClient`)
 - Unified API DTOs — no TMDB leakage to the frontend
 - Movie & TV endpoints: trending, popular, top-rated, upcoming (movies), on-the-air (TV)
-- Search: movies, TV, and multi (all)
+- Home endpoints: cached public landing content and private, deduplicated rating/review activity
+- Search: movies, TV, people, and multi (all)
 - Media details: overview, genres, runtime/status, directors (movies), creators (TV), cast, trailers/videos, keywords, and merged recommendations + similar titles
 - TV seasons: season list, season details and episode list endpoints
 - Filtering by year range and sorting by rating/date/title, with pagination
@@ -44,7 +45,7 @@ It uses **Spring Boot (Java)** for the backend and **Angular** for the frontend,
 - Environment-based configuration (`.env`, `application.properties`)
 
 **Frontend**
-- Home page with trending movies & TV carousels
+- Split home: cinematic guest landing with popular titles and CTAs; member home with weekly trends and unique recent activity
 - Media list pages (Movies / TV): popular, top-rated, upcoming, on-the-air
 - Filter & sort controls with URL synchronisation
 - Search page with All / Movies / TV tabs and per-tab pagination

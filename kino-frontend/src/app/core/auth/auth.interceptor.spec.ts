@@ -204,6 +204,28 @@ describe('authInterceptor', () => {
     expect(navigating[0]).toEqual([['/login'], { queryParams: { returnUrl: routerUrl } }]);
   });
 
+  it('keeps the public landing readable when a stale session cannot be restored', () => {
+    TokenStorage.save(token(-60), '', user);
+
+    client.get(`${environment.apiUrl}/home/landing`).subscribe();
+
+    const request = http.expectOne(`${environment.apiUrl}/home/landing`);
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush({ hero: null, popular: [] });
+    expect(navigating).toHaveLength(0);
+  });
+
+  it('keeps home activity private when a stale session cannot be restored', () => {
+    TokenStorage.save(token(-60), '', user);
+    let status = 0;
+
+    client.get(`${environment.apiUrl}/home/activity`).subscribe({ error: error => status = error.status });
+
+    expect(status).toBe(401);
+    http.expectNone(`${environment.apiUrl}/home/activity`);
+    expect(navigating[0]).toEqual([['/login'], { queryParams: { returnUrl: routerUrl } }]);
+  });
+
   it('passes non-401 errors through untouched', () => {
     TokenStorage.save(token(3600), 'refresh-1', user);
     let status = 0;

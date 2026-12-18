@@ -61,6 +61,7 @@ describe('App navigation auth state', () => {
     expect(text).toContain('Sign In');
     expect(fixture.nativeElement.querySelector('.account a[href="/login"]')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.account-dropdown')).toBeNull();
+    expect(fixture.nativeElement.querySelector('nav.nav-overlay')).not.toBeNull();
   });
 
   it('shows the new public browse links and inline search to guests', () => {
@@ -86,6 +87,7 @@ describe('App navigation auth state', () => {
     expect(element.querySelector('.account-dropdown')).not.toBeNull();
     expect(element.querySelector('.account-btn')?.textContent).toContain('Riste');
     expect(element.querySelector('a[href="/profile"]')).not.toBeNull();
+    expect(element.querySelector('nav.nav-overlay')).toBeNull();
   });
 
   it('marks Diary as coming soon and omits + LOG from member navigation', () => {

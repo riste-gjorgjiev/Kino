@@ -18,6 +18,10 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     Page<Review> findByUserId(Long userId, Pageable pageable);
 
+    /** Latest scored entry for one target, scoped to its author (home activity). */
+    Optional<Review> findFirstByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumberAndScoreIsNotNullOrderByCreatedAtDescIdDesc(
+            Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber, Integer episodeNumber);
+
     /** One entry, scoped to its author (edit/delete). */
     Optional<Review> findByIdAndUserId(Long id, Long userId);
 

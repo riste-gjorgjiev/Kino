@@ -45,6 +45,13 @@ describe('MediaCardComponent', () => {
     expect(sub.textContent).not.toContain('2024-05-01');
   });
 
+  it('can hide external ratings on curated home posters', () => {
+    fixture.componentRef.setInput('showRating', false);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.rating-pill')).toBeNull();
+  });
+
   it('should link movies to the movie details route', () => {
     expect(component.getDetailLink()).toEqual(['/movies/details', 42]);
   });

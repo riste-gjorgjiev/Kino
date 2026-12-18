@@ -17,7 +17,7 @@ public class CacheConfig {
                 "trendingTv", "popularTv", "topRatedTv", "airingTvShows",
                 "searchMovies", "searchTv",
                 "tvSeasons", "tvSeasonDetails", "tvSeasonEpisodes",
-                "mediaSnapshots"
+                "mediaSnapshots", "homeLanding"
         );
 
         caffeineCacheManager.setCaffeine(

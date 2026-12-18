@@ -72,6 +72,59 @@ const personDetails = {
   credits: [],
 };
 
+const homeLanding = {
+  hero: {
+    id: 1,
+    mediaType: 'MOVIE',
+    title: 'Trending Movie',
+    releaseYear: 2024,
+    backdropUrl: 'https://image.tmdb.org/t/p/w500/backdrop.jpg',
+    tagline: 'A test tagline',
+    directors: ['Test Director'],
+  },
+  popular: [
+    movieCard(1, 'Popular Movie 1'),
+    tvCard(2, 'Popular Show 1'),
+    movieCard(3, 'Popular Movie 2'),
+    tvCard(4, 'Popular Show 2'),
+    movieCard(5, 'Popular Movie 3'),
+    tvCard(6, 'Popular Show 3'),
+  ],
+};
+
+const homeActivity = [
+  {
+    itemType: 'MOVIE',
+    mediaType: 'MOVIE',
+    tmdbId: 1,
+    detailId: 1,
+    title: 'Rated Movie',
+    subtitle: null,
+    posterUrl: null,
+    releaseDate: '2024-01-01',
+    activityType: 'RATING',
+    activityAt: '2026-12-18T10:00:00Z',
+    score: 9,
+    seasonNumber: null,
+    episodeNumber: null,
+  },
+  {
+    itemType: 'TV',
+    mediaType: 'TV',
+    tmdbId: 2,
+    detailId: 2,
+    title: 'Reviewed Show',
+    subtitle: null,
+    posterUrl: null,
+    releaseDate: '2025-01-01',
+    activityType: 'REVIEW',
+    activityAt: '2026-12-17T10:00:00Z',
+    score: null,
+    seasonNumber: null,
+    episodeNumber: null,
+  },
+];
+
 function fakeAccessToken(): string {
   const payload = Buffer.from(
     JSON.stringify({ sub: '1', exp: Math.floor(Date.now() / 1000) + 3600 }),
@@ -122,7 +175,7 @@ const savedEpisode = {
   episodeNumber: 2,
 };
 
-async function mockApi(page: Page): Promise<void> {
+async function mockApi(page: Page, options: { activity?: unknown[] } = {}): Promise<void> {
   const watchlistRows = [savedMovie, savedEpisode];
 
   await page.route('**/api/**', async route => {
@@ -151,10 +204,16 @@ async function mockApi(page: Page): Promise<void> {
       || path.startsWith('/profile')
       || path.startsWith('/watched')
       || path.startsWith('/logs')
+      || path === '/home/activity'
       || path === '/reviews/mine'
       || path === '/reviews/count'
       || (path === '/reviews' && method !== 'GET');
     if (privatePath && !authorised) return unauthorized();
+
+    if (path === '/home/landing' && method === 'GET') return json(homeLanding);
+    if (path === '/home/activity' && method === 'GET') {
+      return json(options.activity ?? homeActivity);
+    }
 
     if (path === '/watchlist/count') return json({ count: watchlistRows.length });
     if (path === '/watchlist') {
@@ -253,7 +312,14 @@ test('guest public discovery, details, people, lists and legacy redirects', asyn
   const unauthorized = watch401s(page);
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Trending Movie', exact: true })).toBeVisible();
+  await expect(page.locator('nav').first()).toHaveCSS('position', 'absolute');
+  await expect(page.getByRole('heading', { name: "Track films & shows you've watched." })).toBeVisible();
+  await expect(page.locator('.hero-credit')).toContainText('Featured: Trending Movie (2024)');
+  await expect(page.locator('.hero-credit')).toContainText('Directed by Test Director');
+  await expect(page.locator('app-guest-landing app-media-card')).toHaveCount(6);
+  await expect(page.locator('.feature-card')).toHaveCount(6);
+  await expect(page.locator('app-guest-landing .rating-pill')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Get Started — Create Account/ })).toBeVisible();
 
   await page.getByRole('link', { name: 'Films', exact: true }).click();
   await expect(page).toHaveURL(/\/films$/);
@@ -333,6 +399,43 @@ test('member sign in returns to details and retains member navigation', async ({
   await expect(page).toHaveURL(/\/login\?returnUrl=%2Fprofile/);
 });
 
+test('member home shows trending and recent activity without the marketing grid', async ({ page }) => {
+  await mockApi(page);
+
+  await page.goto('/login');
+  await signIn(page);
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator('nav').first()).toHaveCSS('position', 'sticky');
+  await expect(page.getByRole('heading', { name: 'Welcome back, Test User.' })).toBeVisible();
+  await expect(page.locator('app-member-home')).toBeVisible();
+  await expect(page.locator('app-guest-landing')).toHaveCount(0);
+  await expect(page.locator('.feature-card')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Popular Films This Week' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Popular Shows This Week' })).toBeVisible();
+  await expect(page.locator('.activity-card')).toHaveCount(2);
+  await expect(page.locator('.activity-card').first()).toContainText('Rated Movie');
+  await expect(page.locator('.activity-card').first()).toContainText('4.5 ★');
+  await expect(page.locator('[data-phase4-hook]')).toHaveCount(2);
+
+  const account = page.getByRole('button', { name: /Test User/ });
+  await account.hover();
+  await page.getByRole('button', { name: 'Sign Out', exact: true }).click();
+  await expect(page.getByRole('heading', { name: "Track films & shows you've watched." })).toBeVisible();
+});
+
+test('member home shows a browse prompt when activity is empty', async ({ page }) => {
+  await mockApi(page, { activity: [] });
+
+  await page.goto('/login');
+  await signIn(page);
+
+  await expect(page.getByText('Rate or review a title and it will appear here.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Browse Films', exact: true })).toBeVisible();
+  await expect(page.locator('.activity-card')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Popular Films This Week' })).toBeVisible();
+});
+
 test('create account preserves the originating browse URL', async ({ page }) => {
   await mockApi(page);
 
@@ -388,6 +491,8 @@ test('mobile guest header keeps inline search usable', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
 
   await page.goto('/');
+  await expect(page.getByRole('heading', { name: "Track films & shows you've watched." })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Get Started — Create Account/ })).toBeVisible();
   const search = page.getByRole('combobox');
   await expect(search).toBeVisible();
   await search.fill('bat');

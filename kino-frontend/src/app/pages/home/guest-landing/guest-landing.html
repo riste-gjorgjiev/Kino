@@ -1,0 +1,94 @@
+@if (loading) {
+  <app-skeleton-loader variant="hero" />
+  <div class="container-page grid grid-cols-2 gap-4 py-8 sm:grid-cols-3 lg:grid-cols-6">
+    <app-skeleton-loader variant="card" [count]="6" />
+  </div>
+} @else if (error) {
+  <div class="container-page pb-16 pt-56 md:pt-40">
+    <app-empty-state
+      title="We couldn't load Kino"
+      [message]="error"
+      actionLabel="Retry"
+      icon="error"
+      (action)="load()"
+    />
+  </div>
+} @else if (landing; as data) {
+  <div class="guest-landing">
+    <section class="guest-hero relative isolate overflow-hidden bg-[#11151f]" aria-labelledby="guest-heading">
+      @if (heroBackdropUrl; as backdropUrl) {
+        <img
+          class="absolute inset-0 -z-20 h-full w-full object-cover object-center"
+          [src]="backdropUrl"
+          alt=""
+          aria-hidden="true"
+          loading="eager"
+          fetchpriority="high"
+        />
+      }
+      <div class="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(11,14,20,0.82)_0%,rgba(11,14,20,0.42)_50%,rgba(11,14,20,0.82)_100%)]" aria-hidden="true"></div>
+      <div class="absolute inset-0 -z-10 bg-[linear-gradient(0deg,#0B0E14_0%,rgba(11,14,20,0.86)_20%,rgba(11,14,20,0.2)_68%,rgba(11,14,20,0.48)_100%)]" aria-hidden="true"></div>
+
+      <div class="container-page relative z-10 flex min-h-[42rem] items-center justify-center pb-40 pt-56 text-center md:min-h-[46rem] md:pb-48 md:pt-40 lg:min-h-screen">
+        <div class="max-w-3xl">
+          <p class="mb-5 text-xs font-semibold uppercase tracking-[0.24em] text-violet-300">Your personal cinema journal</p>
+          <h1 id="guest-heading" class="text-4xl font-extrabold leading-tight tracking-tight text-white md:text-6xl">
+            Track films &amp; shows you've watched.
+          </h1>
+          <p class="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-gray-300 md:text-lg">
+            Save those you want to see. Rate and journal your journey.
+          </p>
+          @if (data.hero?.tagline; as tagline) {
+            <p class="mx-auto mt-4 max-w-xl text-sm text-gray-400 italic">“{{ tagline }}”</p>
+          }
+          <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <a routerLink="/register" class="btn-primary px-6">Get Started — Create Account</a>
+            <a routerLink="/login" class="btn-secondary px-6">Sign In</a>
+          </div>
+        </div>
+      </div>
+
+      @if (data.hero; as hero) {
+        <a [routerLink]="heroLink" class="hero-credit absolute bottom-32 right-4 z-20 max-w-[16rem] text-right text-xs text-gray-300 transition-colors hover:text-white md:right-8 md:max-w-sm md:text-sm">
+          <span class="block font-medium">Featured: {{ hero.title }}@if (hero.releaseYear) { ({{ hero.releaseYear }})}</span>
+          @if (directorCredit) {
+            <span class="mt-1 block text-gray-400">Directed by {{ directorCredit }}</span>
+          }
+        </a>
+      }
+    </section>
+
+    <section class="container-page relative z-20 -mt-20" aria-labelledby="popular-heading">
+      <div class="mb-5 flex items-end justify-between gap-4">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-400">Discover something great</p>
+          <h2 id="popular-heading" class="mt-1 text-2xl font-bold tracking-tight text-white">Popular Right Now</h2>
+        </div>
+        <a routerLink="/films" class="hidden text-sm font-medium text-violet-300 hover:text-violet-200 sm:inline">Browse all films →</a>
+      </div>
+      <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        @for (item of data.popular; track item.mediaType + '-' + item.id) {
+          <app-media-card [item]="item" [showType]="true" [showRating]="false" />
+        } @empty {
+          <p class="col-span-full rounded-xl border border-dashed border-white/10 p-8 text-center text-sm text-gray-400">No popular titles are available right now.</p>
+        }
+      </div>
+    </section>
+
+    <section class="container-page py-16 md:py-24" aria-labelledby="features-heading">
+      <div class="mx-auto max-w-2xl text-center">
+        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">Less scrolling, more cinema</p>
+        <h2 id="features-heading" class="mt-2 text-3xl font-bold tracking-tight text-white">Kino Lets You…</h2>
+      </div>
+      <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        @for (feature of features; track feature.title) {
+          <article class="feature-card surface-card p-6 hover:border-violet-400/30 hover:bg-[#181e2a]">
+            <span class="flex h-11 w-11 items-center justify-center rounded-xl border border-violet-400/20 bg-violet-500/10 text-xl text-violet-300" aria-hidden="true">{{ feature.icon }}</span>
+            <h3 class="mt-5 text-lg font-semibold text-gray-100">{{ feature.title }}</h3>
+            <p class="mt-2 text-sm leading-6 text-gray-400">{{ feature.description }}</p>
+          </article>
+        }
+      </div>
+    </section>
+  </div>
+}

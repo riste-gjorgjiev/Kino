@@ -10,6 +10,7 @@ import {EpisodeDto} from './core/models/episode-dto';
 import {PersonDetailsDto} from './core/models/person-details-dto';
 import {FilterState} from './core/models/filter-state.model';
 import { environment } from '../environments/environment';
+import { HomeActivityDto, HomeLandingDto } from './core/models/home.models';
 
 export type WindowParam = 'day' | 'week';
 
@@ -116,5 +117,13 @@ export class KinoApiService {
     let params = new HttpParams().set('query', query).set('page', String(page));
     params = this.addFilterParams(params, filter);
     return this.http.get<PagedResponseDto<MediaCardDto>>(`${this.baseUrl}/search/all`, { params });
+  }
+
+  homeLanding() {
+    return this.http.get<HomeLandingDto>(`${this.baseUrl}/home/landing`);
+  }
+
+  homeActivity() {
+    return this.http.get<HomeActivityDto[]>(`${this.baseUrl}/home/activity`);
   }
 }

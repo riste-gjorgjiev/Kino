@@ -14,6 +14,7 @@ export class MediaCardComponent {
   /** Overrides the generated route for adapters such as saved episodes. */
   @Input() detailLink: any[] | null = null;
   @Input() showType = false;
+  @Input() showRating = true;
   @Input() typeLabel = '';
   @Input() episodeCode = '';
   @Input() subtitle = '';

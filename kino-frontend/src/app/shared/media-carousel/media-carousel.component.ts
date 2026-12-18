@@ -13,6 +13,7 @@ import { CarouselScrollbarComponent } from '../carousel-scrollbar/carousel-scrol
 export class MediaCarouselComponent {
   @Input({ required: true }) title!: string;
   @Input({ required: true }) items: MediaCardDto[] = [];
+  @Input() showRating = true;
   @ViewChild('carouselContainer') carouselContainer!: ElementRef<HTMLDivElement>;
 
   private touchStartX = 0;

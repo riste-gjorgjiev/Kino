@@ -39,6 +39,7 @@ export class App {
   );
 
   protected readonly authQueryParams = computed(() => returnUrlQuery(this.currentUrl()));
+  protected readonly overlayNav = computed(() => this.currentUrl() === '/' && !this.activeUser());
   protected readonly inMovies = computed(() => /^\/(films|movies)(\/|$)/.test(this.currentUrl()));
   protected readonly inTv = computed(() => /^\/(shows|tv)(\/|$)/.test(this.currentUrl()));
 

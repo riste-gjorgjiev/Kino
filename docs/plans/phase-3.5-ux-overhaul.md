@@ -25,7 +25,7 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
 | Step | Focus | Primary Deliverables | Status |
 |------|-------|----------------------|--------|
 | **S1** | Public Access, Auth Boundaries & Navbar Overhaul | Public read routes/endpoints, dual-state Letterboxd navbar (guest vs logged-in), inline autocomplete search bar, `/lists` placeholder, CORS config for `kino.riste-gjorgjiev.dev` | ✅ |
-| **S2** | Public Landing Page & Logged-In Home Split | Cinematic landing page at `/` for guests (live popular backdrop, CTA, 5–6 popular titles, feature showcase); streamlined logged-in Home with Phase 4 social slots marked | ⬜ |
+| **S2** | Public Landing Page & Logged-In Home Split | Cinematic landing page at `/` for guests (live popular backdrop, CTA, 5–6 popular titles, feature showcase); streamlined logged-in Home with Phase 4 social slots marked | ✅ |
 | **S3** | Server-Side Browse Hub (`/films` & `/shows`) | TMDB `/discover` & `/trending` backend integration; single-page Letterboxd Browse hub with Year/Decade, Rating, Popular (week/month/all-time), Genre filters + inline search bar; ditch navbar dropdowns | ⬜ |
 | **S4** | Watched Primitive & Unified `+ LOG` Modal | `V6` Flyway migration (`watched_items`), auto-watched/watchlist-removal rules, global `+ LOG` modal (search title, watched date, rewatch flag, half-star rating, like, review) | ⬜ |
 | **S5** | Letterboxd-Style Detail Pages & Ratings Histogram | Full-bleed backdrop, 3-column layout, compact right-hand Action Panel (guest CTA vs member controls), tabbed `Cast | Crew | Details | Genres`, community ratings histogram, poster hover quick-actions | ⬜ |
@@ -74,7 +74,7 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
 
 ---
 
-### Step 2 — Public Landing Page (`kino.riste-gjorgjiev.dev`) & Logged-In Home Split ⬜
+### Step 2 — Public Landing Page (`kino.riste-gjorgjiev.dev`) & Logged-In Home Split ✅
 
 **Goal:** Give logged-out visitors an unmistakable Letterboxd-style landing experience at `/` while giving signed-in members a clean personalized home view.
 
@@ -83,6 +83,7 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
   1. Featured hero title (top trending movie with high-res `backdrop_path`, title, release year, TMDB ID, media type, tagline/director credit).
   2. 6 currently popular movies/shows (`poster_path`, title, year, mediaType, id).
 - Ensure Caffeine cache serves this anonymously in `<50ms` after warm-up.
+- **Member activity:** Expose authenticated, uncached `GET /api/home/activity`, merging existing ratings (`updatedAt`) and reviews (`createdAt`) into the latest six **unique** media targets. The latest action wins per target and the latest non-null score is retained. Resolve metadata only for the final six, reusing rating snapshots or the cached `MediaSnapshotService`; no watched/log schema or S6 review changes are needed.
 
 #### Frontend — Logged-Out Landing Page (`/`)
 - **Full-Bleed Backdrop Hero:**
@@ -105,12 +106,14 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
 #### Frontend — Logged-In Home (`/`)
 - Compact welcome header (`Welcome back, <username>. Here's what's trending...`).
 - **Popular Films This Week** row (6 posters) and **Popular Shows This Week** row (6 posters).
-- **Your Recent Activity** row (latest 6 logged/rated titles from the user's own history; hidden if empty with a prompt to browse `/films`).
+- **Your Recent Activity** row (latest 6 unique logged/rated titles from the user's own ratings and reviews, with the most recent action per target; hidden if empty with a prompt to browse `/films`).
 - `⏸️ Phase 4 Hook`: Reserve structural slot above Popular rows for `New from Friends` and `Popular with Friends` (W21–W25).
 
 #### Acceptance Criteria
-- [ ] Visiting `/` logged out shows the popular backdrop hero, Sign In / Create Account CTAs, 6 clickable popular posters, and the feature grid.
-- [ ] Visiting `/` logged in transitions to the member Home without the marketing feature grid.
+- [x] Visiting `/` logged out shows the popular backdrop hero, Sign In / Create Account CTAs, 6 clickable popular posters, and the feature grid.
+- [x] Visiting `/` logged in transitions to the member Home without the marketing feature grid.
+
+**S2 verification (2026-12-18):** 326 backend tests, 220 frontend unit tests, 8 Playwright flows and the Angular production build all pass. Coverage includes public/private security, cache hits, chronological rating/review merging, unique-target deduplication, latest non-null scores, metadata limited to final targets, guest/member transitions, empty activity and independent error states, navbar overlay behavior and mobile layouts. Warm cached landing measured **1.539 ms median / 1.692 ms average** locally with mocked TMDB. No Flyway migration was required for S2.
 
 ---
 

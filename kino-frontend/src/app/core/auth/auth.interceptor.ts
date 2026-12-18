@@ -117,6 +117,7 @@ function isPublicRead(request: HttpRequest<unknown>): boolean {
   if (request.method !== 'GET') return false;
   const pathname = new URL(request.url, 'http://kino.local').pathname;
   return pathname === '/api/reviews'
+    || pathname === '/api/home/landing'
     || /^\/api\/(movies|tv|search|person)(\/|$)/.test(pathname);
 }
 

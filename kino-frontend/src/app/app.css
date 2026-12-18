@@ -1,5 +1,12 @@
 /* App shell layout and colors are expressed with Tailwind utilities. */
 
+nav.nav-overlay {
+  position: absolute;
+  border-bottom-color: transparent;
+  background: linear-gradient(to bottom, rgb(11 14 20 / 0.92), rgb(11 14 20 / 0));
+  backdrop-filter: none;
+}
+
 .bottom-nav-item.active {
   color: #8b5cf6;
 }

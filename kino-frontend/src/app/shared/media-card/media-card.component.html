@@ -27,7 +27,7 @@
         </span>
       }
 
-      @if (item.rating != null) {
+      @if (showRating && item.rating != null) {
         <span
           class="rating-pill pointer-events-none absolute right-2 z-10 rounded-full bg-black/70 px-2 py-0.5 text-xs font-semibold text-amber-400 backdrop-blur-sm"
           [style.top.rem]="removable ? 3.5 : 0.5"

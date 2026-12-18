@@ -62,6 +62,8 @@ controller  →  service  →  tmdb/TmdbClient  →  TMDB REST API
 
 | Method | Path | Notes |
 |--------|------|-------|
+| GET | `/api/home/landing` | Public, cached hero and six popular cards |
+| GET | `/api/home/activity` | Bearer. Latest six unique rating/review targets; never cached |
 | GET | `/api/movies/{id}` | Movie details (genres, cast, directors, videos, keywords, recommendations) |
 | GET | `/api/movies/trending` | `window=day\|week` |
 | GET | `/api/movies/popular` | |
@@ -77,7 +79,7 @@ controller  →  service  →  tmdb/TmdbClient  →  TMDB REST API
 | GET | `/api/tv/on-the-air` | |
 | GET | `/api/search/movie` | `query` |
 | GET | `/api/search/tv` | `query` |
-| GET | `/api/search/all` | `query`, multi-search (people filtered out) |
+| GET | `/api/search/all` | `query`, multi-search (movies, TV and people) |
 | GET | `/api/person/{id}` | Person details (bio, filmography) |
 | POST | `/api/auth/register` | Public. `{email, password, displayName}` → 201 `AuthResponse`; duplicate → 409 |
 | POST | `/api/auth/login` | Public. `{email, password}` → 200 `AuthResponse`; bad credentials → 401 |
@@ -96,13 +98,15 @@ Actuator: `GET /actuator/health`, `GET /actuator/mappings`.
 
 - Stateless: `Authorization: Bearer <access token>` (HS256 JWT, 15-minute lifetime, claims
   `sub`=user id, `email`, `role`).
-- Access rules: `/api/auth/register|login|refresh`, `OPTIONS /**` and `/actuator/health/**` are
-  public; **every other `/api/**` endpoint requires a valid access token**; anything else is denied.
+- Access rules: `/api/auth/register|login|refresh`, `OPTIONS /**`, `/actuator/health/**`, and
+  anonymous `GET` media/search/person routes, `/api/home/landing` and the exact title-review
+  collection `/api/reviews` are public. **Every other `/api/**` endpoint requires a valid access
+  token**, including `/api/home/activity`, private review routes and all writes; anything else is denied.
 - Refresh tokens are 256-bit random values, stored only as SHA-256 hashes, grouped into a family per
   login. Rotation revokes the previous token; presenting a revoked token revokes the whole family.
 - 401/403 are rendered as `ApiErrorDto` JSON by `JsonSecurityErrorHandler`.
 - Every account is `USER`; registration cannot choose a role.
-- Details responses carry `personal: {inWatchlist}` for signed-in callers and `null` for anonymous ones; the viewer id always comes from the JWT, never from a request parameter.
+- Details responses carry the viewer's `personal` state for signed-in callers and `null` for anonymous ones; the viewer id always comes from the JWT, never from a request parameter.
 
 ## Frontend structure
 
@@ -113,7 +117,7 @@ src/app/
 ├── core/auth/            # AuthService (signals), authInterceptor, authGuard/guestGuard, TokenStorage
 ├── core/watchlist/       # WatchlistService: saved-key signals + list/add/remove
 ├── core/forms/           # describeError (ApiErrorDto → user message)
-├── pages/                # routed pages: home, media-list-page, search, details, person,
+├── pages/                # routed pages: home (guest/member split), media-list-page, search, details, person,
 │                         # auth/login, auth/register, profile (guarded placeholder)
 ├── shared/               # reusable components: media-card, media-carousel,
 │                         # filter-controls, video-*, keyword-section,
@@ -142,14 +146,14 @@ src/app/
 
 ## Caching
 
-- Caffeine cache names: list endpoints (`trendingMovies`, `popularMovies`, …), search, and TV seasons (`tvSeasons`, `tvSeasonDetails`, `tvSeasonEpisodes`).
+- Caffeine cache names: list endpoints (`trendingMovies`, `popularMovies`, …), search, TV seasons (`tvSeasons`, `tvSeasonDetails`, `tvSeasonEpisodes`), media snapshots, and the public `homeLanding` response. User-specific `/api/home/activity` is never cached.
 - Entries expire 10 minutes after write; cache statistics are recorded.
 
 ## Testing
 
 - **Backend:** JUnit 5 + Mockito. Service tests are plain unit tests; controller tests use `@WebMvcTest`; `TmdbClient` is tested against `MockRestServiceServer`. Tests are hermetic — they use `src/test/resources/application.properties` (H2 in PostgreSQL mode, `ddl-auto=create-drop`, Flyway off) and never need a real `.env` or database.
   - Boot 4's `@WebMvcTest` slice loads Spring Security auto-configuration *and* user `@Configuration` classes, so slice tests import `TestSecurityConfig` and exclude `SecurityConfig`/`JwtAuthenticationFilter` to keep media endpoints open.
-  - `AuthFlowIntegrationTest` boots the full application (H2) and drives the real filter chain: register → login → refresh/replay → logout → `me`.
+  - `AuthFlowIntegrationTest` and `HomeFlowIntegrationTest` boot the full application (H2) and drive the real filter chain, including auth rotation, public/private home access, user-scoped activity and landing-cache behavior.
   - Flyway migrations are verified against real PostgreSQL (see `docs/RUNNING.md`); a Testcontainers profile is planned.
 - **Frontend:** Vitest. Component/page specs plus service tests.
 - **E2E:** Playwright tests (`kino-frontend/e2e/`) with mocked API routes, so they need neither a backend nor a TMDB key. They drive the real SPA through home → details → list → search, and through sign-in → guarded route → sign-out.
