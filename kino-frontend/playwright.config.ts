@@ -9,7 +9,7 @@ export default defineConfig({
   retries: process.env['CI'] ? 2 : 0,
   reporter: process.env['CI'] ? 'github' : 'list',
   use: {
-    baseURL: 'http://127.0.0.1:4200',
+    baseURL: process.env['E2E_BASE_URL'] ?? 'http://127.0.0.1:4200',
     trace: 'on-first-retry',
     launchOptions: executablePath ? { executablePath } : {}
   },
@@ -19,10 +19,14 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'] }
     }
   ],
-  webServer: {
-    command: 'npm start -- --host 127.0.0.1 --port 4200',
-    url: 'http://127.0.0.1:4200',
-    reuseExistingServer: !process.env['CI'],
-    timeout: 180_000
-  }
+  // E2E_BASE_URL lets a local run point at its own dev server (the app's Compose
+  // frontend may already own port 4200). CI leaves it unset.
+  webServer: process.env['E2E_BASE_URL']
+    ? undefined
+    : {
+        command: 'npm start -- --host 127.0.0.1 --port 4200',
+        url: 'http://127.0.0.1:4200',
+        reuseExistingServer: !process.env['CI'],
+        timeout: 180_000
+      }
 });

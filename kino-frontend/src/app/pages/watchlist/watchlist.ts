@@ -130,8 +130,9 @@ export class Watchlist implements OnInit, OnDestroy {
       next: () => {
         this.removingId = null;
         this.watchlist.loadCount();
-        // Rows shift after a removal: restart the current page so it refills.
-        this.navigate({ page: this.page });
+        // Rows shift after a removal: reload in place. Navigating to the same URL is a
+        // no-op in the router, so it would never refresh the grid.
+        this.load();
       },
       error: (error: unknown) => {
         this.removingId = null;
