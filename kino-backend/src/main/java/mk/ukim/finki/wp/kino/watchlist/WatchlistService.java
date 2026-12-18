@@ -4,8 +4,8 @@ import mk.ukim.finki.wp.kino.dto.api.MediaItemType;
 import mk.ukim.finki.wp.kino.dto.api.MediaSnapshotDto;
 import mk.ukim.finki.wp.kino.dto.api.MediaType;
 import mk.ukim.finki.wp.kino.dto.api.PagedResponseDto;
-import mk.ukim.finki.wp.kino.exception.ConflictException;
 import mk.ukim.finki.wp.kino.exception.NotFoundException;
+import mk.ukim.finki.wp.kino.media.MediaTarget;
 import mk.ukim.finki.wp.kino.user.entity.WatchlistItem;
 import mk.ukim.finki.wp.kino.user.repository.UserRepository;
 import mk.ukim.finki.wp.kino.user.repository.WatchlistItemRepository;
@@ -45,18 +45,11 @@ public class WatchlistService {
      */
     @Transactional
     public SaveResult add(Long userId, AddWatchlistItemRequest request) {
-        MediaItemType type = request.mediaType();
-        Integer season = type == MediaItemType.EPISODE ? require(request.seasonNumber(), "seasonNumber") : null;
-        Integer episode = type == MediaItemType.EPISODE ? require(request.episodeNumber(), "episodeNumber") : null;
-        if (type != MediaItemType.EPISODE && (request.seasonNumber() != null || request.episodeNumber() != null)) {
-            throw new ConflictException("seasonNumber and episodeNumber are only valid for EPISODE items");
-        }
-        if (type == MediaItemType.EPISODE && season < 0) {
-            throw new ConflictException("seasonNumber must be at least 0");
-        }
-        if (type == MediaItemType.EPISODE && episode < 1) {
-            throw new ConflictException("episodeNumber must be at least 1");
-        }
+        MediaTarget target = MediaTarget.of(request.mediaType(), request.tmdbId(),
+                request.seasonNumber(), request.episodeNumber());
+        MediaItemType type = target.type();
+        Integer season = target.seasonNumber();
+        Integer episode = target.episodeNumber();
 
         Long parentId = type == MediaItemType.EPISODE ? request.tmdbId() : null;
         var existing = itemRepository.findByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumber(
@@ -152,13 +145,6 @@ public class WatchlistService {
         };
         // Always tie-break on id so equal titles/dates keep a stable order.
         return Sort.by(new Sort.Order(direction, property), Sort.Order.desc("id"));
-    }
-
-    private static Integer require(Integer value, String name) {
-        if (value == null) {
-            throw new ConflictException(name + " is required for EPISODE items");
-        }
-        return value;
     }
 
     public record SaveResult(WatchlistItem item, boolean created) {

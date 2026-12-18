@@ -1,0 +1,120 @@
+<section class="reviews">
+  <header class="reviews-head">
+    <h2>Reviews</h2>
+    @if (totalResults() > 0) {
+      <span class="reviews-count">
+        {{ totalResults() }} {{ totalResults() === 1 ? 'entry' : 'entries' }}
+        @if (averageScore() !== null) {
+          · avg {{ averageScore()!.toFixed(1) }}/10
+        }
+      </span>
+    }
+  </header>
+
+  @if (!writing()) {
+    <button type="button" class="write-btn" (click)="startNew()">+ Write a review</button>
+  }
+
+  @if (writing()) {
+    <form class="review-form" (ngSubmit)="save()">
+      <label class="field">
+        <span>Watched on</span>
+        <input type="date" name="watchedOn" [(ngModel)]="watchedOn" [max]="todayMax" />
+      </label>
+
+      <label class="check">
+        <input type="checkbox" name="rewatch" [(ngModel)]="rewatch" />
+        I have watched this before (rewatch)
+      </label>
+
+      <div class="score-row">
+        <span class="score-label">Your score</span>
+        <div class="pick-stars" role="group" aria-label="Review score">
+          @for (star of stars; track star) {
+            <span class="pick-star" [style.--fill.%]="starFill(score, star)">
+              <span class="pick-glyph" aria-hidden="true">★</span>
+              @for (half of [star * 2 - 1, star * 2]; track half) {
+                <button
+                  type="button"
+                  class="pick-half {{ half % 2 === 0 ? 'right' : 'left' }}"
+                  [attr.aria-label]="(half / 2) + ' stars'"
+                  [attr.aria-pressed]="score === half"
+                  (click)="setFormScore(half)"
+                ></button>
+              }
+            </span>
+          }
+        </div>
+        <span class="score-value">{{ score == null ? 'No score' : displayStars(score) }}</span>
+      </div>
+
+      <textarea
+        name="body"
+        rows="5"
+        [placeholder]="'What did you think? (' + maxBody + ' characters max)'"
+        [(ngModel)]="body"
+      ></textarea>
+      <div class="form-foot">
+        <span class="counter" [class.over]="body.length > maxBody">{{ body.length }} / {{ maxBody }}</span>
+        <span class="form-title">{{ formTitle() }}</span>
+        <span class="spacer"></span>
+        <button type="button" class="ghost" (click)="cancel()" [disabled]="saving()">Cancel</button>
+        <button type="submit" class="primary" [disabled]="!canSave()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+      </div>
+      @if (formError()) {
+        <p class="error" role="alert">{{ formError() }}</p>
+      }
+    </form>
+  }
+
+  @if (loading()) {
+    <p class="state">Loading reviews…</p>
+  } @else if (error()) {
+    <div class="state error">
+      <p>{{ error() }}</p>
+      <button type="button" class="ghost" (click)="load()">Retry</button>
+    </div>
+  } @else if (items().length === 0) {
+    <p class="state">No reviews yet. Be the first to write one.</p>
+  } @else {
+    <ol class="review-list">
+      @for (review of items(); track review.id) {
+        <li class="review" [class.mine]="review.mine">
+          <div class="review-head">
+            <span class="avatar" aria-hidden="true">{{ review.authorDisplayName.charAt(0).toUpperCase() }}</span>
+            <span class="author">{{ review.authorDisplayName }}</span>
+            @if (review.mine) {
+              <span class="badge">You</span>
+            }
+            @if (review.rewatch) {
+              <span class="badge rewatch">Rewatch</span>
+            }
+            <span class="spacer"></span>
+            <span class="watched">{{ review.watchedOn }}</span>
+          </div>
+
+          @if (review.score !== null) {
+            <div class="review-stars" [attr.aria-label]="displayStars(review.score)">
+              @for (star of stars; track star) {
+                <span class="star" [style.--fill.%]="starFill(review.score, star)" aria-hidden="true">★</span>
+              }
+              <span class="score-value">{{ displayStars(review.score) }}</span>
+            </div>
+          }
+
+          <p class="review-body">{{ review.body }}</p>
+
+          @if (review.mine) {
+            <div class="review-actions">
+              <button type="button" class="ghost" (click)="startEdit(review)">Edit</button>
+              <button type="button" class="ghost danger" (click)="remove(review)">Delete</button>
+            </div>
+          }
+        </li>
+      }
+    </ol>
+    @if (removeError()) {
+      <p class="error" role="alert">{{ removeError() }}</p>
+    }
+  }
+</section>

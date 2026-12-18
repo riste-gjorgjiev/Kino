@@ -119,6 +119,12 @@
 
   @if (data.keywords.length) {
     <app-keyword-section [keywords]="data.keywords"></app-keyword-section>
+
+    <app-review-section
+      [target]="data.mediaType === 'MOVIE'
+        ? { mediaType: 'MOVIE', tmdbId: data.id }
+        : { mediaType: 'TV', tmdbId: data.id }"
+    ></app-review-section>
   }
 
   @if (data.recommendations.length) {

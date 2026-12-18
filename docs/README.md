@@ -38,6 +38,7 @@ Used throughout the docs:
 | 13 | [Watchlist](weekly/week13-watchlist.md) | (summary, decisions and verification in the same document) |
 | 14 | [Watchlist page](weekly/week14-watchlist-page.md) | (summary, decisions and verification in the same document) |
 | 15–16 | [Favorites & ratings](weekly/week15-16-favorites-ratings.md) | (summary, decisions and verification in the same document) |
+| 17–18 | [Reviews](weekly/week17-18-reviews.md) | (summary, decisions and verification in the same document) |
 
 > Note: `docs/` is tracked in git. It is **not** ignored, and the DevOps guide/report are part of the public repository.
 

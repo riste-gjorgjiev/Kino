@@ -52,6 +52,7 @@ It uses **Spring Boot (Java)** for the backend and **Angular** for the frontend,
 - TV details season selector and episode guide (episode codes, air dates, runtimes, ratings)
 - Watchlist page (`/watchlist`) with type filter, sorting, pagination and removal; nav entry with saved count
 - Favorites (heart toggle) and 1–10 ratings shown as five half-stars, on details pages and episode rows
+- Review log on details pages: many dated entries per title with optional score and rewatch flag
 - Loading / empty / error states on every page
 - Responsive layout
 

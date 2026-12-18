@@ -12,11 +12,12 @@ import {SeasonEpisodeGuideComponent} from '../../shared/season-episode-guide/sea
 import {WatchlistButtonComponent} from '../../shared/watchlist-button/watchlist-button.component';
 import {FavoriteButtonComponent} from '../../shared/favorite-button/favorite-button.component';
 import {StarRatingComponent} from '../../shared/star-rating/star-rating.component';
+import {ReviewSectionComponent} from '../../shared/review-section/review-section.component';
 
 @Component({
   selector: 'app-details',
   standalone: true,
-  imports: [RouterLink, VideoSectionComponent, TrailerModalComponent, MediaCarouselComponent, KeywordSectionComponent, SeasonEpisodeGuideComponent, WatchlistButtonComponent, FavoriteButtonComponent, StarRatingComponent],
+  imports: [RouterLink, VideoSectionComponent, TrailerModalComponent, MediaCarouselComponent, KeywordSectionComponent, SeasonEpisodeGuideComponent, WatchlistButtonComponent, FavoriteButtonComponent, StarRatingComponent, ReviewSectionComponent],
   templateUrl: './details.html',
   styleUrl: './details.css',
 })

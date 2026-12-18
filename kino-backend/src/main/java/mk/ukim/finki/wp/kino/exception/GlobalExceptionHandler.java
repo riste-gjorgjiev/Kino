@@ -11,6 +11,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -34,6 +35,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ApiErrorDto> handleConflict(ConflictException ex, HttpServletRequest request){
         return error(HttpStatus.CONFLICT, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<ApiErrorDto> handleForbidden(ForbiddenException ex, HttpServletRequest request){
+        return error(HttpStatus.FORBIDDEN, ex.getMessage(), request);
     }
 
     @ExceptionHandler(BadCredentialsException.class)
@@ -84,6 +90,13 @@ public class GlobalExceptionHandler {
                 fieldErrors
         );
         return ResponseEntity.badRequest().body(body);
+    }
+
+    /** Unreadable or type-mismatched JSON (missing required field, wrong type, bad date). */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiErrorDto> handleUnreadableBody(HttpMessageNotReadableException ex, HttpServletRequest request){
+        log.debug("Unreadable request body on {}: {}", request.getRequestURI(), ex.getMessage());
+        return error(HttpStatus.BAD_REQUEST, "Malformed or incomplete request body", request);
     }
 
     @ExceptionHandler(ConstraintViolationException.class)

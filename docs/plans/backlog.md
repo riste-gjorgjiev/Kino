@@ -19,6 +19,8 @@ Known issues, deferred work and follow-ups. Not a commitment — just so nothing
 - **Watchlist state for episodes is not preloaded.** `GET /api/tv/{id}/seasons/{n}` does not include personal state, so episode toggles start unsaved until the watchlist page (or a save in the session) seeds them. (W14 seeds ids for every listed page, so removal works after a reload once the watchlist has been opened.)
 - **Watchlist removal is not optimistic.** An invalidated item stays on screen (button disabled) until the DELETE completes, so a slow request feels unresponsive. Consider optimistic removal with rollback once the list grows.
 - **Personal state does not expose row ids.** Un-favoriting or clearing a rating on a freshly loaded details page makes one extra list request to learn the id (in-session changes already know it). Expose ids on `personal` if this becomes noticeable.
+- **Review section shows one page.** The API pages at 20 entries per title; the UI renders the first page only. Add "load more" when titles routinely exceed that.
+- **No reviews on episodes in the UI.** Backend supports episode reviews; the episode rows do not offer them yet.
 - **No ratings page yet.** Scores show on details and episode rows; listing/editing them all belongs to the W19–W20 profile.
 - **Watchlist snapshot has no genres.** The page can sort by rating/date/title but cannot filter by genre/year; genres would need a column (or a TMDB hop) on save.
 - **Saving people** is not supported (no `PERSON` item type); decide whether "saved people" is a list or part of profiles before adding it.

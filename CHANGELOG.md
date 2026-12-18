@@ -6,6 +6,10 @@ Notable changes to Kino. Format loosely follows [Keep a Changelog](https://keepa
 
 ### Added
 
+- Reviews: `reviews` log table (Flyway `V5`) allowing many dated entries per title, each with text, an optional 1–10 score, a changeable watched date and a rewatch flag; `POST`/`PUT`/`DELETE /api/reviews`, plus `GET /api/reviews` (page + average) and `GET /api/reviews/mine`.
+- Review log section on details pages: write/edit form (date, rewatch, half-star score, counter) and the entry list with author-only edit/delete.
+- Malformed or incomplete JSON request bodies now return **400** instead of 500.
+- Shared `MediaTarget` helper centralises the episode-shape validation across watchlist, favorites, ratings and reviews.
 - Favorites: `favorite_items` table (Flyway `V4`), idempotent `PUT /api/favorites` (201/200), `DELETE`, paged list and `GET /api/favorites/count`.
 - Ratings: `ratings` table with a 1–10 score; `PUT /api/ratings` upserts (201 first / 200 change, 400 outside 1–10), `DELETE`, paged list and count.
 - `personal` on details now includes `favorite` and the user's `rating` alongside `inWatchlist`.

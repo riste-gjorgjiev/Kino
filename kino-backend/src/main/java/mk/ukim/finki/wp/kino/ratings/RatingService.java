@@ -4,8 +4,8 @@ import mk.ukim.finki.wp.kino.dto.api.MediaItemType;
 import mk.ukim.finki.wp.kino.dto.api.MediaSnapshotDto;
 import mk.ukim.finki.wp.kino.dto.api.MediaType;
 import mk.ukim.finki.wp.kino.dto.api.PagedResponseDto;
-import mk.ukim.finki.wp.kino.exception.ConflictException;
 import mk.ukim.finki.wp.kino.exception.NotFoundException;
+import mk.ukim.finki.wp.kino.media.MediaTarget;
 import mk.ukim.finki.wp.kino.ratings.dto.RateItemRequest;
 import mk.ukim.finki.wp.kino.ratings.dto.RatingEntryDto;
 import mk.ukim.finki.wp.kino.user.entity.Rating;
@@ -48,18 +48,11 @@ public class RatingService {
     /** Upsert: returns the row and whether it was newly created. */
     @Transactional
     public SaveResult rate(Long userId, RateItemRequest request) {
-        MediaItemType type = request.mediaType();
-        Integer season = type == MediaItemType.EPISODE ? require(request.seasonNumber(), "seasonNumber") : null;
-        Integer episode = type == MediaItemType.EPISODE ? require(request.episodeNumber(), "episodeNumber") : null;
-        if (type != MediaItemType.EPISODE && (request.seasonNumber() != null || request.episodeNumber() != null)) {
-            throw new ConflictException("seasonNumber and episodeNumber are only valid for EPISODE items");
-        }
-        if (type == MediaItemType.EPISODE && season < 0) {
-            throw new ConflictException("seasonNumber must be at least 0");
-        }
-        if (type == MediaItemType.EPISODE && episode < 1) {
-            throw new ConflictException("episodeNumber must be at least 1");
-        }
+        MediaTarget target = MediaTarget.of(request.mediaType(), request.tmdbId(),
+                request.seasonNumber(), request.episodeNumber());
+        MediaItemType type = target.type();
+        Integer season = target.seasonNumber();
+        Integer episode = target.episodeNumber();
 
         Optional<Rating> existing = repository.findByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumber(
                 userId, type, request.tmdbId(), season, episode);
@@ -149,13 +142,6 @@ public class RatingService {
                 rating.getSeasonNumber(),
                 rating.getEpisodeNumber()
         );
-    }
-
-    private static Integer require(Integer value, String name) {
-        if (value == null) {
-            throw new ConflictException(name + " is required for EPISODE items");
-        }
-        return value;
     }
 
     public record SaveResult(Rating rating, boolean created) {
