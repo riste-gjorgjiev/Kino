@@ -1,0 +1,29 @@
+<div
+  #track
+  class="carousel-scrollbar group relative mt-2 h-2 w-full touch-none rounded-full bg-white/6 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+  [class.is-visible]="visible()"
+  [class.is-dragging]="dragging()"
+  [attr.role]="visible() ? 'scrollbar' : null"
+  [attr.aria-label]="visible() ? label + ' scrollbar' : null"
+  [attr.aria-controls]="visible() ? ariaControls : null"
+  [attr.aria-orientation]="visible() ? 'horizontal' : null"
+  [attr.aria-valuemin]="visible() ? 0 : null"
+  [attr.aria-valuemax]="visible() ? maxScroll() : null"
+  [attr.aria-valuenow]="visible() ? scrollValue() : null"
+  [attr.tabindex]="visible() ? 0 : null"
+  [attr.aria-hidden]="visible() ? null : 'true'"
+  (keydown)="onKeyDown($event)"
+  (pointerdown)="onPointerDown($event)"
+  (pointermove)="onPointerMove($event)"
+  (pointerup)="onPointerUp($event)"
+  (pointercancel)="onPointerUp($event)"
+>
+  <div
+    #thumb
+    class="carousel-scrollbar-thumb h-full rounded-full bg-gray-500 transition-colors duration-150 group-hover:bg-violet-500"
+    [class.bg-violet-500]="dragging()"
+    [style.width.px]="thumbWidth()"
+    [style.transform]="'translateX(' + thumbOffset() + 'px)'"
+    aria-hidden="true"
+  ></div>
+</div>

@@ -8,6 +8,7 @@ import { MediaCarouselComponent } from '../../shared/media-carousel/media-carous
 import { TrailerModalComponent } from '../../shared/trailer-modal/trailer-modal.component';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { toHighResBackdropUrl } from '../../shared/utils/tmdb-image';
 
 @Component({
   selector: 'app-home',
@@ -72,6 +73,10 @@ export class Home {
 
   get heroRating(): string {
     return this.hero?.rating?.toFixed(1) || 'N/A';
+  }
+
+  get heroBackdropUrl(): string | null {
+    return toHighResBackdropUrl(this.hero?.backdropUrl);
   }
 
   get trailerKey(): string | null {

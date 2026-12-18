@@ -18,8 +18,8 @@
     <app-skeleton-loader variant="hero" />
   } @else if (hero; as featured) {
     <section class="hero relative min-h-[420px] overflow-hidden bg-[#141923] md:min-h-[520px]" aria-labelledby="featured-title">
-      @if (featured.backdropUrl) {
-        <img class="absolute inset-0 h-full w-full object-cover" [src]="featured.backdropUrl" alt="" aria-hidden="true" />
+      @if (heroBackdropUrl; as backdropUrl) {
+        <img class="absolute inset-0 h-full w-full object-cover" [src]="backdropUrl" alt="" aria-hidden="true" loading="eager" fetchpriority="high" />
       }
       <div class="absolute inset-0 bg-[linear-gradient(90deg,rgba(11,14,20,0.98)_0%,rgba(11,14,20,0.86)_38%,rgba(11,14,20,0.25)_78%,rgba(11,14,20,0.5)_100%)]" aria-hidden="true"></div>
       <div class="absolute inset-0 bg-[linear-gradient(0deg,#0B0E14_0%,rgba(11,14,20,0.88)_20%,rgba(11,14,20,0.1)_68%,rgba(11,14,20,0.25)_100%)]" aria-hidden="true"></div>

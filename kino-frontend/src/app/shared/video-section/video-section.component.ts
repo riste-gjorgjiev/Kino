@@ -1,11 +1,12 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { VideoDto } from '../../core/models/video-dto';
 import { VideoCardComponent } from '../video-card/video-card.component';
+import { CarouselScrollbarComponent } from '../carousel-scrollbar/carousel-scrollbar.component';
 
 @Component({
   selector: 'app-video-section',
   standalone: true,
-  imports: [VideoCardComponent],
+  imports: [VideoCardComponent, CarouselScrollbarComponent],
   templateUrl: './video-section.component.html',
   styleUrl: './video-section.component.css'
 })

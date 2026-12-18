@@ -1,12 +1,13 @@
 @if (videos.length) {
   <section class="video-section space-y-4">
     <h2 class="text-lg font-semibold tracking-tight text-gray-100 md:text-xl">Videos</h2>
-    <div class="video-gallery scrollbar-none flex snap-x gap-4 overflow-x-auto pb-2" role="list" aria-label="Video gallery">
+    <div #videoGallery class="video-gallery scrollbar-none flex snap-x gap-4 overflow-x-auto pb-2" role="list" aria-label="Video gallery">
       @for (video of videos; track video.id) {
         <div class="video-gallery-item w-72 min-w-72 snap-start sm:w-80 sm:min-w-80" role="listitem">
           <app-video-card [video]="video" (playVideo)="onPlayVideo($event)" />
         </div>
       }
     </div>
+    <app-carousel-scrollbar [target]="videoGallery" label="Videos" />
   </section>
 }

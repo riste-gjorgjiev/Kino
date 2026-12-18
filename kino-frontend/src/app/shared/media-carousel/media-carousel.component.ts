@@ -1,11 +1,12 @@
 import { Component, Input, ViewChild, ElementRef, HostListener } from '@angular/core';
 import { MediaCardDto } from '../../core/models/media-card.dto';
 import { MediaCardComponent } from '../media-card/media-card.component';
+import { CarouselScrollbarComponent } from '../carousel-scrollbar/carousel-scrollbar.component';
 
 @Component({
   selector: 'app-media-carousel',
   standalone: true,
-  imports: [MediaCardComponent],
+  imports: [MediaCardComponent, CarouselScrollbarComponent],
   templateUrl: './media-carousel.component.html',
   styleUrl: './media-carousel.component.css'
 })

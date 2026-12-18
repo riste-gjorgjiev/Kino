@@ -15,11 +15,13 @@ import {StarRatingComponent} from '../../shared/star-rating/star-rating.componen
 import {ReviewSectionComponent} from '../../shared/review-section/review-section.component';
 import {SkeletonLoaderComponent} from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import {EmptyStateComponent} from '../../shared/components/empty-state/empty-state.component';
+import { toHighResBackdropUrl } from '../../shared/utils/tmdb-image';
+import { CarouselScrollbarComponent } from '../../shared/carousel-scrollbar/carousel-scrollbar.component';
 
 @Component({
   selector: 'app-details',
   standalone: true,
-  imports: [RouterLink, VideoSectionComponent, TrailerModalComponent, MediaCarouselComponent, KeywordSectionComponent, SeasonEpisodeGuideComponent, WatchlistButtonComponent, FavoriteButtonComponent, StarRatingComponent, ReviewSectionComponent, SkeletonLoaderComponent, EmptyStateComponent],
+  imports: [RouterLink, VideoSectionComponent, TrailerModalComponent, MediaCarouselComponent, KeywordSectionComponent, SeasonEpisodeGuideComponent, WatchlistButtonComponent, FavoriteButtonComponent, StarRatingComponent, ReviewSectionComponent, SkeletonLoaderComponent, EmptyStateComponent, CarouselScrollbarComponent],
   templateUrl: './details.html',
   styleUrl: './details.css',
 })
@@ -70,6 +72,10 @@ export class Details implements OnInit, OnDestroy{
 
   formatYear(date: string | null): string {
     return date?.slice(0, 4) || '—';
+  }
+
+  get heroBackdropUrl(): string | null {
+    return toHighResBackdropUrl(this.data?.backdropUrl);
   }
 
   load() {
