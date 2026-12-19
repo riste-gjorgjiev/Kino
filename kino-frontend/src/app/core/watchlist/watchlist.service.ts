@@ -4,6 +4,12 @@ import { Observable, map, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PagedResponseDto } from '../models/paged-response.dto';
 import { MediaItemType, WatchlistEntryDto, WatchlistTarget, watchlistKey } from '../models/watchlist.models';
+import { storedTarget } from '../models/stored-media.models';
+
+export interface WatchlistAddResult {
+  entry: WatchlistEntryDto;
+  created: boolean;
+}
 
 /**
  * Holds which titles the signed-in user has saved, so every save button on a
@@ -119,6 +125,11 @@ export class WatchlistService {
   }
 
   add(target: WatchlistTarget): Observable<WatchlistEntryDto> {
+    return this.addDetailed(target).pipe(map(result => result.entry));
+  }
+
+  /** Preserves the API's 201-new / 200-existing distinction for idempotent add UI. */
+  addDetailed(target: WatchlistTarget): Observable<WatchlistAddResult> {
     const body = {
       mediaType: target.mediaType,
       tmdbId: target.tmdbId,
@@ -127,10 +138,16 @@ export class WatchlistService {
     };
     const generation = this.generation;
     return this.http
-      .put<WatchlistEntryDto>(`${environment.apiUrl}/watchlist`, body)
-      .pipe(tap(entry => {
-        if (generation === this.generation) this.seed(target, true, entry.id);
-      }));
+      .put<WatchlistEntryDto>(`${environment.apiUrl}/watchlist`, body, { observe: 'response' })
+      .pipe(
+        map(response => {
+          if (!response.body) throw new Error('Watchlist save returned no entry');
+          return { entry: response.body, created: response.status === 201 };
+        }),
+        tap(result => {
+          if (generation === this.generation) this.seed(target, true, result.entry.id);
+        }),
+      );
   }
 
   remove(target: WatchlistTarget): Observable<void> {
@@ -157,9 +174,9 @@ export class WatchlistService {
   }
 }
 
-/** The save target a stored row represents (episodes point at their show id). */
+/** The save target a stored row represents, using TMDB identity and episode coordinates. */
 export function targetOf(entry: WatchlistEntryDto): WatchlistTarget {
-  return entry.itemType === 'EPISODE'
-    ? { mediaType: 'EPISODE', tmdbId: entry.detailId, seasonNumber: entry.seasonNumber, episodeNumber: entry.episodeNumber }
-    : { mediaType: entry.itemType, tmdbId: entry.tmdbId };
+  const target = storedTarget(entry);
+  if (!target) throw new Error('Watchlist row has no valid personal target');
+  return target;
 }

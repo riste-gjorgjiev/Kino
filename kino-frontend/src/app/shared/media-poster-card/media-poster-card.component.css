@@ -1,5 +1,19 @@
 :host {
   display: block;
+  min-width: 0;
+}
+
+.poster-card {
+  width: 100%;
+  min-width: 0;
+}
+
+.personal-meta {
+  min-width: 0;
+}
+
+.personal-stars {
+  overflow: hidden;
 }
 
 .poster-popover {

@@ -21,6 +21,8 @@ export interface WatchedEntryDto {
   watchedAt: string;
   seasonNumber: number | null;
   episodeNumber: number | null;
+  /** True when the current target has at least one textual REVIEW entry. */
+  hasReview: boolean;
   personal?: PersonalState | null;
   snapshot?: MediaSnapshot;
 }

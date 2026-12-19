@@ -27,9 +27,7 @@
                   <span class="nav-count rounded-full bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-300" [attr.aria-label]="watchlistCount() + ' saved titles'">{{ watchlistCount() }}</span>
                 }
               </a>
-              <button type="button" class="flex min-h-11 w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm text-gray-500" disabled title="Coming soon">
-                Diary <span class="text-[10px] font-semibold uppercase tracking-wide">Soon</span>
-              </button>
+              <a routerLink="/diary" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="diary-link flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Diary</a>
               <button type="button" class="menu-action block min-h-11 w-full rounded-lg px-3 py-2.5 text-left text-sm text-rose-300 transition-colors hover:bg-rose-500/10 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" (click)="signOut()">Sign Out</button>
             </div>
           </div>

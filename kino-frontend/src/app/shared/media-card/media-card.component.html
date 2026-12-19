@@ -6,10 +6,17 @@
     <app-media-poster-card
       [item]="item"
       [detailLink]="detailLink"
+      [detailQueryParams]="detailQueryParams"
       [target]="target"
       [snapshot]="snapshot"
       [quickActions]="quickActions"
+      [showPersonal]="showPersonal"
+      [personalStars]="displayStars ?? stars ?? personalStars"
+      [liked]="liked"
+      [hasReview]="hasReview"
+      [beforeToggleFavorite]="beforeToggleFavorite"
       (retryHydration)="retryHydration.emit($event)"
+      (personalChanged)="personalChanged.emit()"
     >
       @if (showType || episodeCode) {
         <span class="badges absolute left-2 top-2 z-10 flex max-w-[calc(100%-1rem)] flex-wrap gap-1">
@@ -27,7 +34,7 @@
           class="rating-pill pointer-events-none absolute right-2 z-10 rounded-full bg-black/70 px-2 py-0.5 text-xs font-semibold text-amber-400 backdrop-blur-sm"
           [style.top.rem]="removable ? 3.5 : 0.5"
           [attr.aria-label]="'TMDB rated ' + getDisplayRating() + ' out of 10'"
-        ><span aria-hidden="true">⭐</span> {{ getDisplayRating() }}</span>
+        ><span class="mr-1 text-[9px] uppercase tracking-wide text-gray-300">TMDB</span><span aria-hidden="true">⭐</span> {{ getDisplayRating() }}</span>
       }
     </app-media-poster-card>
 
@@ -53,6 +60,7 @@
       <a
         class="title line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-gray-100 transition-colors hover:text-violet-300 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
         [routerLink]="getDetailLink()"
+        [queryParams]="detailQueryParams"
         [attr.title]="getDisplayTitle() + (item.date ? ' (' + item.date.slice(0, 4) + ')' : '')"
       >{{ getDisplayTitle() }}</a>
 

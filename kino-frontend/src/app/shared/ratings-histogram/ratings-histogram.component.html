@@ -1,9 +1,10 @@
 <section
   class="ratings-histogram surface-card w-full min-w-0 p-4"
   [attr.aria-labelledby]="id + '-title'"
+  [attr.data-variant]="isPersonal ? 'personal' : 'community'"
 >
   <h2 [id]="id + '-title'" class="text-sm font-semibold tracking-tight text-gray-100">
-    Community ratings
+    {{ headingText }}
   </h2>
 
   @if (loading) {
@@ -13,7 +14,7 @@
       aria-live="polite"
     >
       <span class="h-2 w-2 animate-pulse rounded-full bg-violet-400" aria-hidden="true"></span>
-      <span>Loading community ratings…</span>
+      <span>{{ loadingMessage }}</span>
     </div>
   }
 
@@ -27,14 +28,12 @@
         type="button"
         class="retry-button inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/10 px-3 py-2 text-xs font-medium text-gray-100 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
         (click)="retry.emit()"
-      >
-        Retry
-      </button>
+      >Retry</button>
     </div>
   }
 
-  @if (summary; as data) {
-    @if (data.totalRatings > 0) {
+  @if (hasData) {
+    @if (totalValue > 0) {
       <div class="ratings-content mt-4 min-w-0">
         <div class="flex items-end justify-between gap-3">
           <div class="min-w-0">
@@ -44,28 +43,24 @@
               role="img"
               [attr.aria-label]="averageDescription"
             >
-              <span class="average-number text-3xl font-bold leading-none tracking-tight text-gray-100">
-                {{ averageLabel }}
-              </span>
+              <span class="average-number text-3xl font-bold leading-none tracking-tight text-gray-100">{{ averageLabel }}</span>
               <span class="average-star ml-1 text-2xl leading-none" aria-hidden="true">★</span>
             </div>
           </div>
           <p class="total-ratings pb-0.5 text-right text-xs font-medium text-gray-300">
-            {{ data.totalRatings }} {{ data.totalRatings === 1 ? 'rating' : 'ratings' }}
+            {{ totalValue }} {{ totalValue === 1 ? 'rating' : 'ratings' }}
           </p>
         </div>
 
-        <div class="secondary-stats mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-500">
-          <span>{{ data.totalWatches }} {{ data.totalWatches === 1 ? 'watch' : 'watches' }}</span>
-          <span aria-hidden="true">·</span>
-          <span>{{ data.totalLikes }} {{ data.totalLikes === 1 ? 'like' : 'likes' }}</span>
-        </div>
+        @if (showCommunityStats && summary; as data) {
+          <div class="secondary-stats mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-500">
+            <span>{{ data.totalWatches }} {{ data.totalWatches === 1 ? 'watch' : 'watches' }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ data.totalLikes }} {{ data.totalLikes === 1 ? 'like' : 'likes' }}</span>
+          </div>
+        }
 
-        <div
-          class="rating-chart mt-2 min-w-0 pt-8"
-          role="group"
-          aria-label="Community rating distribution"
-        >
+        <div class="rating-chart mt-2 min-w-0 pt-8" role="group" [attr.aria-label]="chartLabel">
           <div class="rating-buckets" role="list" aria-label="Rating buckets from 0.5 to 5 stars">
             @for (bucket of buckets; track bucket.score) {
               <div
@@ -81,9 +76,7 @@
                   class="rating-tooltip"
                   role="tooltip"
                   [class.is-visible]="activeBucket() === bucket.score"
-                >
-                  {{ countLabel(bucket.count) }}
-                </span>
+                >{{ countLabel(bucket.count) }}</span>
                 <div
                   class="rating-bar-track"
                   tabindex="0"
@@ -107,9 +100,9 @@
           </div>
         </div>
       </div>
-    } @else if (data.totalRatings === 0 && !loading && !error) {
+    } @else if (totalValue === 0 && !loading && !error) {
       <p class="ratings-empty mt-4 rounded-lg border border-dashed border-white/10 px-3 py-6 text-center text-sm text-gray-400">
-        No Kino ratings yet
+        {{ emptyMessage }}
       </p>
     }
   }

@@ -32,4 +32,15 @@ public class WatchedEntryDto {
     private Integer seasonNumber;
     private Integer episodeNumber;
     private PersonalStateDto personal;
+    /** True only for an exact-target textual REVIEW by the caller, never a WATCH/log count. */
+    private boolean hasReview;
+
+    /** Original constructor retained for existing callers and fixtures. */
+    public WatchedEntryDto(Long id, MediaItemType itemType, MediaType mediaType, Long tmdbId, Long detailId,
+                           String title, String subtitle, String posterUrl, String releaseDate, Double rating,
+                           LocalDate watchedOn, Instant watchedAt, Integer seasonNumber, Integer episodeNumber,
+                           PersonalStateDto personal) {
+        this(id, itemType, mediaType, tmdbId, detailId, title, subtitle, posterUrl, releaseDate, rating,
+                watchedOn, watchedAt, seasonNumber, episodeNumber, personal, false);
+    }
 }

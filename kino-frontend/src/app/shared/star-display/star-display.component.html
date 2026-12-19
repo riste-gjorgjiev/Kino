@@ -1,0 +1,17 @@
+<span
+  class="star-display inline-flex max-w-full items-center gap-0.5"
+  role="img"
+  [attr.aria-label]="ariaLabel"
+  [attr.data-stars]="value"
+>
+  <span class="stars inline-flex items-center" aria-hidden="true">
+    @for (star of starIndexes; track star) {
+      <span class="star relative inline-block h-[1.15em] w-[1.15em] text-[1.15rem] leading-none" [style.--fill.%]="starFill(star)">
+        <span class="glyph absolute inset-0 flex items-center justify-center">★</span>
+      </span>
+    }
+  </span>
+  @if (showValue) {
+    <span class="value ml-1.5 whitespace-nowrap text-xs font-semibold text-amber-400" aria-hidden="true">{{ valueLabel }}</span>
+  }
+</span>

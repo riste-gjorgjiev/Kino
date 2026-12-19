@@ -181,6 +181,7 @@ async function mockApi(page: Page, options: { failLogs?: boolean } = {}) {
       || path === '/personal'
       || path.startsWith('/personal/')
       || path.startsWith('/profile')
+      || path.startsWith('/diary')
       || path.startsWith('/watched')
       || path.startsWith('/logs')
       || path === '/home/activity'
@@ -303,6 +304,12 @@ async function mockApi(page: Page, options: { failLogs?: boolean } = {}) {
           seasonNumber: target.seasonNumber ?? null,
           episodeNumber: target.episodeNumber ?? null,
           entryType,
+          title: snapshotFor(target).title,
+          subtitle: snapshotFor(target).subtitle,
+          posterUrl: snapshotFor(target).posterUrl,
+          releaseDate: snapshotFor(target).releaseDate,
+          releaseYear: Number(snapshotFor(target).releaseDate?.slice(0, 4)) || null,
+          liked: personal.favorite,
         };
         if (entryType === 'REVIEW') state.reviews.push(diaryEntry);
       }

@@ -29,7 +29,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /** Public textual reviews plus the shared append-only diary model. */
 @Service
@@ -46,6 +49,8 @@ public class ReviewService {
     private MediaSnapshotService snapshotService;
     @Autowired(required = false)
     private Clock clock;
+    @Autowired(required = false)
+    private ReviewMetadataService metadataService;
 
     public ReviewService(ReviewRepository repository, UserRepository userRepository) {
         this.repository = repository;
@@ -59,9 +64,9 @@ public class ReviewService {
         LocalDate watchedOn = request.watchedOn() == null ? today() : request.watchedOn();
         if (watchedOn.isAfter(today())) throw new BadRequestException("watchedOn cannot be in the future");
 
-        if (writes != null && snapshotService != null) {
-            MediaSnapshotDto snapshot = snapshotService.resolve(target.type(), target.tmdbId(),
-                    target.seasonNumber(), target.episodeNumber());
+        MediaSnapshotDto snapshot = snapshotService == null ? null : snapshotService.resolve(
+                target.type(), target.tmdbId(), target.seasonNumber(), target.episodeNumber());
+        if (writes != null && snapshot != null) {
             writes.markWatched(userId, target, snapshot, watchedOn, true, true);
             if (request.score() != null) {
                 writes.upsertRating(userId, target, request.score(), snapshot);
@@ -72,8 +77,9 @@ public class ReviewService {
         review.setUser(userRepository.getReferenceById(userId));
         applyTarget(review, target);
         review.setEntryType(ReviewEntryType.REVIEW);
+        review.applySnapshot(snapshot);
         applyContent(review, request, watchedOn);
-        return toDto(repository.saveAndFlush(review), userId);
+        return mapDtos(List.of(repository.saveAndFlush(review)), userId, true).getFirst();
     }
 
     @Transactional
@@ -87,7 +93,7 @@ public class ReviewService {
         LocalDate watchedOn = request.watchedOn() == null ? today() : request.watchedOn();
         if (watchedOn.isAfter(today())) throw new BadRequestException("watchedOn cannot be in the future");
         applyContent(review, request, watchedOn);
-        return toDto(repository.save(review), userId);
+        return mapDtos(List.of(repository.save(review)), userId, true).getFirst();
     }
 
     @Transactional
@@ -108,23 +114,39 @@ public class ReviewService {
         Double average = target.isEpisode() ? null : repository.averageScore(target.type(), target.tmdbId());
         return new ReviewPageDto(pageable.getPageNumber() + 1, reviews.getTotalPages(),
                 Math.toIntExact(reviews.getTotalElements()),
-                reviews.getContent().stream().map(r -> toDto(r, viewerId)).toList(),
+                mapDtos(reviews.getContent(), viewerId, viewerId != null),
                 new ReviewSummaryDto(count, average));
     }
 
     @Transactional(readOnly = true)
     public PagedResponseDto<ReviewDto> listMine(Long userId, int page) {
         Pageable pageable = PageRequest.of(Math.max(page, 1) - 1, PAGE_SIZE,
-                Sort.by(Sort.Order.desc("watchedOn"), Sort.Order.desc("id")));
+                Sort.by(Sort.Order.desc("watchedOn"), Sort.Order.desc("createdAt"), Sort.Order.desc("id")));
         Page<Review> reviews = repository.findByUserId(userId, pageable);
         return new PagedResponseDto<>(pageable.getPageNumber() + 1, reviews.getTotalPages(),
-                reviews.getContent().stream().map(r -> toDto(r, userId)).toList(),
+                mapDtos(reviews.getContent(), userId, true),
                 Math.toIntExact(reviews.getTotalElements()));
     }
 
     @Transactional(readOnly = true)
     public long count(Long userId) {
         return repository.countByUserId(userId);
+    }
+
+    private List<ReviewDto> mapDtos(List<Review> reviews, Long viewerId, boolean includeLiked) {
+        List<Review> rows = reviews == null ? List.of() : reviews;
+        Map<Review, MediaSnapshotDto> snapshots = metadataService == null
+                ? Map.of() : metadataService.snapshots(rows);
+        Set<MediaTarget> likes = includeLiked && metadataService != null
+                ? metadataService.likedTargets(viewerId, rows) : Set.of();
+        return rows.stream().map(review -> {
+            MediaSnapshotDto snapshot = snapshots.get(review);
+            ReviewDto dto = toDto(review, viewerId, snapshot == null ? review.toSnapshot() : snapshot);
+            if (includeLiked && metadataService != null) {
+                dto.setLiked(likes.contains(target(review)));
+            }
+            return dto;
+        }).toList();
     }
 
     private Review ownedOrMissing(Long reviewId, Long userId) {
@@ -167,7 +189,16 @@ public class ReviewService {
         return LocalDate.now(clock == null ? Clock.systemUTC() : clock);
     }
 
+    private static MediaTarget target(Review review) {
+        return new MediaTarget(review.getItemType(), review.getTmdbId(),
+                review.getSeasonNumber(), review.getEpisodeNumber());
+    }
+
     public static ReviewDto toDto(Review review, Long viewerId) {
+        return toDto(review, viewerId, review.toSnapshot());
+    }
+
+    public static ReviewDto toDto(Review review, Long viewerId, MediaSnapshotDto snapshot) {
         boolean episode = review.getItemType() == MediaItemType.EPISODE;
         String name = review.getUser() == null ? "Unknown" : review.getUser().getDisplayName();
         ReviewDto dto = new ReviewDto(
@@ -178,9 +209,15 @@ public class ReviewService {
                 review.getCreatedAt() == null ? Instant.now() : review.getCreatedAt(),
                 review.getUpdatedAt() == null ? Instant.now() : review.getUpdatedAt(),
                 viewerId != null && review.getUser() != null && viewerId.equals(review.getUser().getId()),
-                episode ? review.getParentTmdbId() : review.getTmdbId(),
+                episode && review.getParentTmdbId() != null ? review.getParentTmdbId() : review.getTmdbId(),
                 review.getSeasonNumber(), review.getEpisodeNumber());
         dto.setEntryType(review.getEntryType());
+        if (snapshot != null) {
+            dto.setTitle(snapshot.getTitle());
+            dto.setSubtitle(snapshot.getSubtitle());
+            dto.setPosterUrl(snapshot.getPosterUrl());
+            dto.setReleaseDate(snapshot.getReleaseDate());
+        }
         return dto;
     }
 }

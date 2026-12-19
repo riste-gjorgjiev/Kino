@@ -122,6 +122,12 @@ const publicReview = {
   seasonNumber: null,
   episodeNumber: null,
   entryType: 'REVIEW',
+  title: 'Fight Club',
+  subtitle: null,
+  posterUrl: null,
+  releaseDate: '1999-10-15',
+  releaseYear: 1999,
+  liked: null,
 };
 
 function recalcRatings(summary: RatingSummary): void {
@@ -228,6 +234,20 @@ export async function mockS5Api(page: Page, options: S5MockOptions = {}) {
       [targetKey(tvTarget)]: initialTvSummary,
     } as Record<string, RatingSummary>,
     reviews: [publicReview] as Array<Record<string, unknown>>,
+    diary: [] as Array<Record<string, unknown>>,
+    pins: Array.from({ length: 4 }, (_, index) => ({
+      slotPosition: index + 1,
+      favoriteItemId: null,
+      itemType: null,
+      mediaType: null,
+      tmdbId: null,
+      detailId: null,
+      title: null,
+      subtitle: null,
+      posterUrl: null,
+      releaseDate: null,
+      releaseYear: null,
+    })) as Array<Record<string, unknown>>,
     watchlistCount: Object.values(personals).filter(personal => personal.inWatchlist).length,
     favoriteCount: Object.values(personals).filter(personal => personal.favorite).length,
     batchRequests: [] as Array<{ targets: PersonalTarget[] }>,
@@ -293,6 +313,7 @@ export async function mockS5Api(page: Page, options: S5MockOptions = {}) {
     state.favoriteCount = Math.max(0, state.favoriteCount + (after ? 1 : -1));
     const summary = summaryFor(target);
     if (summary) summary.totalLikes = Math.max(0, summary.totalLikes + (after ? 1 : -1));
+    if (!after) removePinsFor(target);
   };
   const findRow = (kind: 'watchlistItemId' | 'favoriteItemId' | 'ratingId', id: number) =>
     Array.from(knownTargets.values()).find(target => idsFor(target)[kind] === id);
@@ -309,6 +330,69 @@ export async function mockS5Api(page: Page, options: S5MockOptions = {}) {
     seasonNumber: target.seasonNumber ?? null,
     episodeNumber: target.episodeNumber ?? null,
   });
+  const emptyPin = (slotPosition: number) => ({
+    slotPosition, favoriteItemId: null, itemType: null, mediaType: null, tmdbId: null,
+    detailId: null, title: null, subtitle: null, posterUrl: null, releaseDate: null, releaseYear: null,
+  });
+  const removePinsFor = (target: PersonalTarget): void => {
+    state.pins = state.pins.map(pin => pin['tmdbId'] === target.tmdbId
+      && pin['itemType'] === target.mediaType ? emptyPin(Number(pin['slotPosition'])) : pin);
+  };
+  const pageFor = (items: unknown[], url: URL) => {
+    const page = Math.max(1, Number(url.searchParams.get('page') ?? '1') || 1);
+    const pageSize = 20;
+    return {
+      page,
+      totalPages: Math.ceil(items.length / pageSize),
+      totalResults: items.length,
+      items: items.slice((page - 1) * pageSize, page * pageSize),
+    };
+  };
+  const profileSummary = () => {
+    const allPersonals = Object.values(personals);
+    const ratings = allPersonals.map(personal => personal.rating).filter((rating): rating is number => rating != null);
+    const distribution = Object.fromEntries(Array.from({ length: 10 }, (_, index) => [String(index + 1), 0]));
+    for (const rating of ratings) distribution[String(rating)] = (distribution[String(rating)] ?? 0) + 1;
+    const average = ratings.length ? ratings.reduce((total, rating) => total + rating, 0) / ratings.length / 2 : null;
+    const year = String(new Date().getFullYear());
+    return {
+      watchlistCount: state.watchlistCount,
+      likesCount: state.favoriteCount,
+      ratingsCount: ratings.length,
+      reviewsCount: state.reviews.filter(review => review['mine'] === true && review['entryType'] === 'REVIEW').length,
+      watchedCount: allPersonals.filter(personal => personal.watched).length,
+      watchedThisYearCount: state.diary.filter(entry => String(entry['watchedOn'] ?? '').startsWith(year)).length,
+      averageStars: average == null ? null : Math.round(average * 10) / 10,
+      ratingDistribution: distribution,
+      pinnedFavorites: state.pins,
+    };
+  };
+  const watchedEntryFor = (target: PersonalTarget) => {
+    const personal = personalFor(target);
+    const snapshot = snapshotFor(target);
+    const related = state.diary.filter(entry => entry['itemType'] === target.mediaType
+      && Number(entry['tmdbId']) === target.tmdbId
+      && (entry['seasonNumber'] ?? null) === (target.seasonNumber ?? null)
+      && (entry['episodeNumber'] ?? null) === (target.episodeNumber ?? null));
+    return {
+      id: baseIdFor(target),
+      itemType: target.mediaType,
+      mediaType: target.mediaType === 'EPISODE' ? 'TV' : target.mediaType,
+      tmdbId: target.tmdbId,
+      ...snapshot,
+      watchedOn: String(related[0]?.['watchedOn'] ?? '2026-12-19'),
+      watchedAt: '2026-12-19T00:00:00Z',
+      detailId: target.tmdbId,
+      seasonNumber: target.seasonNumber ?? null,
+      episodeNumber: target.episodeNumber ?? null,
+      hasReview: state.reviews.some(review => review['itemType'] === target.mediaType
+        && Number(review['tmdbId']) === target.tmdbId
+        && (review['seasonNumber'] ?? null) === (target.seasonNumber ?? null)
+        && (review['episodeNumber'] ?? null) === (target.episodeNumber ?? null)
+        && review['entryType'] === 'REVIEW'),
+      personal,
+    };
+  };
   const paged = (items: unknown[]) => ({ page: 1, totalPages: 1, totalResults: items.length, items });
   const recommendations = options.recommendations ?? [movieCard(550, 'Fight Club'), anotherCard()];
   const browseItems = options.browseItems ?? [movieCard(550, 'Fight Club'), anotherCard(), thirdCard()];
@@ -351,6 +435,7 @@ export async function mockS5Api(page: Page, options: S5MockOptions = {}) {
       || path === '/personal'
       || path.startsWith('/personal/')
       || path.startsWith('/profile')
+      || path.startsWith('/diary')
       || path.startsWith('/watched')
       || path.startsWith('/logs')
       || path === '/home/activity'
@@ -376,6 +461,93 @@ export async function mockS5Api(page: Page, options: S5MockOptions = {}) {
     if (path === '/favorites/count' && method === 'GET') {
       state.favoriteCountRequests++;
       return json({ count: state.favoriteCount });
+    }
+    if (path === '/profile/summary' && method === 'GET') return json(profileSummary());
+    const pinMatch = path.match(/^\/profile\/favorites\/(\d+)$/);
+    if (pinMatch && method === 'PUT') {
+      const slot = Number(pinMatch[1]);
+      if (slot < 1 || slot > 4) return json({ message: 'Invalid pin slot' }, 400);
+      const target = findRow('favoriteItemId', Number(body['favoriteItemId']));
+      if (!target || (target.mediaType !== 'MOVIE' && target.mediaType !== 'TV')) {
+        return json({ message: 'Choose a current movie or TV Like' }, 400);
+      }
+      const duplicate = state.pins.some(pin => pin['slotPosition'] !== slot
+        && pin['tmdbId'] === target.tmdbId && pin['itemType'] === target.mediaType);
+      if (duplicate) return json({ message: 'This title is already pinned in another slot' }, 409);
+      const snapshot = snapshotFor(target);
+      const pinned = {
+        slotPosition: slot,
+        favoriteItemId: Number(body['favoriteItemId']),
+        itemType: target.mediaType,
+        mediaType: target.mediaType,
+        tmdbId: target.tmdbId,
+        detailId: target.tmdbId,
+        title: snapshot.title,
+        subtitle: snapshot.subtitle,
+        posterUrl: snapshot.posterUrl,
+        releaseDate: snapshot.releaseDate,
+        releaseYear: Number(snapshot.releaseDate?.slice(0, 4)) || null,
+      };
+      state.pins[slot - 1] = pinned;
+      return json(pinned);
+    }
+    if (pinMatch && method === 'DELETE') {
+      const slot = Number(pinMatch[1]);
+      if (slot < 1 || slot > 4) return json({ message: 'Invalid pin slot' }, 400);
+      state.pins[slot - 1] = emptyPin(slot);
+      return route.fulfill({ status: 204, body: '' });
+    }
+    if (path === '/watchlist' && method === 'GET') {
+      let items = Array.from(knownTargets.values())
+        .filter(target => personalFor(target).inWatchlist)
+        .map(target => entryFor(target, 'watchlist'));
+      const itemType = url.searchParams.get('itemType');
+      if (itemType) items = items.filter(item => item.itemType === itemType);
+      const sortBy = url.searchParams.get('sortBy') ?? 'added';
+      const direction = url.searchParams.get('sortOrder') === 'asc' ? 1 : -1;
+      items.sort((left, right) => {
+        const a = sortBy === 'title' ? left.title : sortBy === 'releaseDate' ? left.releaseDate : sortBy === 'rating' ? left.rating : left.addedAt;
+        const b = sortBy === 'title' ? right.title : sortBy === 'releaseDate' ? right.releaseDate : sortBy === 'rating' ? right.rating : right.addedAt;
+        return String(a ?? '').localeCompare(String(b ?? '')) * direction;
+      });
+      return json(pageFor(items, url));
+    }
+    if (path === '/favorites' && method === 'GET') {
+      const items = Array.from(knownTargets.values())
+        .filter(target => personalFor(target).favorite)
+        .map(target => entryFor(target, 'favorite'));
+      return json(pageFor(items, url));
+    }
+    if (path === '/watched' && method === 'GET') {
+      let items = Array.from(knownTargets.values())
+        .filter(target => personalFor(target).watched)
+        .map(watchedEntryFor);
+      const mediaType = url.searchParams.get('mediaType');
+      if (mediaType) items = items.filter(item => item.itemType === mediaType);
+      const minRating = Number(url.searchParams.get('minRating'));
+      if (url.searchParams.has('minRating')) items = items.filter(item => (item.personal.rating ?? 0) >= minRating);
+      const sortBy = url.searchParams.get('sortBy') ?? 'recent';
+      const direction = url.searchParams.get('sortOrder') === 'asc' ? 1 : -1;
+      items.sort((left, right) => {
+        const a = sortBy === 'title' ? left.title : sortBy === 'releaseDate' ? left.releaseDate : sortBy === 'rating' ? left.personal.rating : left.watchedAt;
+        const b = sortBy === 'title' ? right.title : sortBy === 'releaseDate' ? right.releaseDate : sortBy === 'rating' ? right.personal.rating : right.watchedAt;
+        return String(a ?? '').localeCompare(String(b ?? '')) * direction;
+      });
+      return json(pageFor(items, url));
+    }
+    if (path === '/diary' && method === 'GET') {
+      let items = [...state.diary];
+      const year = url.searchParams.get('year');
+      const mediaType = url.searchParams.get('mediaType');
+      if (year) items = items.filter(entry => String(entry['watchedOn'] ?? '').startsWith(year));
+      if (mediaType) items = items.filter(entry => entry['itemType'] === mediaType);
+      items.sort((left, right) => String(right['watchedOn'] ?? '').localeCompare(String(left['watchedOn'] ?? '')));
+      return json(pageFor(items, url));
+    }
+    if (path === '/reviews/mine' && method === 'GET') {
+      const items = state.reviews.filter(review => review['mine'] === true && review['entryType'] === 'REVIEW');
+      items.sort((left, right) => String(right['watchedOn'] ?? '').localeCompare(String(left['watchedOn'] ?? '')));
+      return json(pageFor(items, url));
     }
     if (path === '/home/activity' && method === 'GET') return json([]);
     if (path === '/home/landing' && method === 'GET') {
@@ -488,7 +660,14 @@ export async function mockS5Api(page: Page, options: S5MockOptions = {}) {
           seasonNumber: target.seasonNumber ?? null,
           episodeNumber: target.episodeNumber ?? null,
           entryType,
+          title: snapshotFor(target).title,
+          subtitle: snapshotFor(target).subtitle,
+          posterUrl: snapshotFor(target).posterUrl,
+          releaseDate: snapshotFor(target).releaseDate,
+          releaseYear: Number(snapshotFor(target).releaseDate?.slice(0, 4)) || null,
+          liked: personal.favorite,
         };
+        state.diary.push(diaryEntry);
         if (entryType === 'REVIEW') state.reviews.push(diaryEntry);
       }
       return json({
@@ -576,7 +755,7 @@ export async function mockS5Api(page: Page, options: S5MockOptions = {}) {
       const before = personal.inWatchlist;
       personal.inWatchlist = true;
       changeWatchlist(before, true);
-      return json(entryFor(target, 'watchlist'), 201);
+      return json(entryFor(target, 'watchlist'), before ? 200 : 201);
     }
     const watchlistMatch = path.match(/^\/watchlist\/(\d+)$/);
     if (watchlistMatch && method === 'DELETE') {

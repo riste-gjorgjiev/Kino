@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -75,4 +76,31 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
             "order by r.id asc")
     List<Review> findDiaryByUserIdAndTmdbIdIn(@Param("userId") Long userId,
                                               @Param("tmdbIds") Collection<Long> tmdbIds);
+
+    /** Exact-target textual reviews only; WATCH rows never set watched.hasReview. */
+    @Query("select r from Review r where r.user.id = :userId and r.tmdbId in :tmdbIds " +
+            "and r.entryType = " + PUBLIC_REVIEW + " order by r.id asc")
+    List<Review> findReviewsByUserIdAndTmdbIdIn(@Param("userId") Long userId,
+                                                @Param("tmdbIds") Collection<Long> tmdbIds);
+
+    @Query(value = "select r from Review r where r.user.id = :userId and r.watchedOn is not null " +
+            "and (:startDate is null or r.watchedOn >= :startDate) and (:endDate is null or r.watchedOn < :endDate) " +
+            "and (:itemType is null or r.itemType = :itemType) " +
+            "and (r.entryType = " + PUBLIC_REVIEW + " or r.entryType = " + WATCH_ENTRY + ")",
+            countQuery = "select count(r) from Review r where r.user.id = :userId and r.watchedOn is not null " +
+            "and (:startDate is null or r.watchedOn >= :startDate) and (:endDate is null or r.watchedOn < :endDate) " +
+            "and (:itemType is null or r.itemType = :itemType) " +
+            "and (r.entryType = " + PUBLIC_REVIEW + " or r.entryType = " + WATCH_ENTRY + ")")
+    Page<Review> searchDiary(@Param("userId") Long userId,
+                             @Param("startDate") LocalDate startDate,
+                             @Param("endDate") LocalDate endDate,
+                             @Param("itemType") MediaItemType itemType,
+                             Pageable pageable);
+
+    @Query("select r from Review r where r.user.id = :userId " +
+            "and r.watchedOn >= :startDate and r.watchedOn < :endDate " +
+            "and (r.entryType = " + PUBLIC_REVIEW + " or r.entryType = " + WATCH_ENTRY + ")")
+    List<Review> findDiaryByUserIdAndWatchedOnRange(@Param("userId") Long userId,
+                                                    @Param("startDate") LocalDate startDate,
+                                                    @Param("endDate") LocalDate endDate);
 }

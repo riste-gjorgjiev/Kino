@@ -1,197 +1,262 @@
 @if (user(); as user) {
-  <div class="container-page py-6 sm:py-8 lg:py-10">
-    <header class="profile-head relative isolate overflow-hidden rounded-2xl border border-white/8 bg-gradient-to-br from-[#191526] via-[#141923] to-[#0b0e14] px-5 py-8 shadow-2xl shadow-black/25 sm:px-8 sm:py-10">
+  <div class="container-page profile-page py-6 sm:py-8 lg:py-10">
+    <header class="profile-head relative isolate overflow-hidden rounded-2xl border border-white/8 bg-gradient-to-br from-[#191526] via-[#141923] to-[#0b0e14] px-5 py-7 shadow-2xl shadow-black/25 sm:px-8 sm:py-9">
       <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_18%_12%,rgba(139,92,246,0.24),transparent_58%)]" aria-hidden="true"></div>
-      <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_88%_100%,rgba(76,29,149,0.2),transparent_55%)]" aria-hidden="true"></div>
-      <div class="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-violet-400/30 to-transparent" aria-hidden="true"></div>
+      <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div class="flex min-w-0 items-center gap-4 sm:gap-6">
+          <div class="avatar flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-violet-300/30 bg-gradient-to-br from-violet-500 to-violet-800 text-3xl font-bold text-white shadow-lg shadow-violet-950/40 ring-4 ring-violet-400/10 sm:h-24 sm:w-24 sm:text-4xl" aria-hidden="true">
+            {{ user.displayName.charAt(0).toUpperCase() }}
+          </div>
+          <div class="identity min-w-0">
+            <p class="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-violet-300/80">Your cinematic journey</p>
+            <h1 class="break-words text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{{ user.displayName }}</h1>
+            <p class="mt-2 text-sm text-gray-400">Movies, shows and every watch in one place.</p>
+          </div>
+        </div>
+        <button type="button" class="edit-favorites btn-secondary w-fit shrink-0" (click)="openPinPicker(1)">Edit Favorites</button>
+      </div>
 
-      <div class="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
-        <div class="avatar flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-violet-300/30 bg-gradient-to-br from-violet-500 to-violet-800 text-3xl font-bold text-white shadow-lg shadow-violet-950/40 ring-4 ring-violet-400/10 sm:h-24 sm:w-24 sm:text-4xl" aria-hidden="true">
-          {{ user.displayName.charAt(0).toUpperCase() }}
+      <section class="stats relative mt-7 grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Your activity" aria-live="polite">
+        <div class="stat rounded-xl border border-white/8 bg-[#141923]/80 px-4 py-4 text-center">
+          <span class="stat-value block text-2xl font-bold text-gray-100">{{ summary()?.watchedCount ?? '—' }}</span>
+          <span class="stat-label mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-gray-400">Watched</span>
         </div>
-        <div class="identity min-w-0">
-          <p class="mb-2 text-xs font-semibold uppercase tracking-[0.2em] text-violet-300/80">Your cinematic journey</p>
-          <h1 class="break-words text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{{ user.displayName }}</h1>
-          <p class="email mt-2 break-words text-sm text-gray-400 sm:text-base">{{ user.email }}</p>
+        <div class="stat rounded-xl border border-white/8 bg-[#141923]/80 px-4 py-4 text-center">
+          <span class="stat-value block text-2xl font-bold text-gray-100">{{ summary()?.watchedThisYearCount ?? '—' }}</span>
+          <span class="stat-label mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-gray-400">This year</span>
         </div>
+        <div class="stat rounded-xl border border-white/8 bg-[#141923]/80 px-4 py-4 text-center">
+          <span class="stat-value block text-2xl font-bold text-gray-100">{{ summary()?.watchlistCount ?? '—' }}</span>
+          <span class="stat-label mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-gray-400">Watchlist</span>
+        </div>
+        <div class="stat rounded-xl border border-white/8 bg-[#141923]/80 px-4 py-4 text-center">
+          <span class="stat-value block text-2xl font-bold text-gray-100">{{ summary()?.reviewsCount ?? '—' }}</span>
+          <span class="stat-label mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-gray-400">Reviews</span>
+        </div>
+      </section>
+      <div class="phase4-hooks relative mt-4 flex flex-wrap gap-2" aria-label="Future social features">
+        <button type="button" class="btn-ghost cursor-not-allowed text-gray-500" disabled title="Coming in Phase 4">Following <span class="text-[10px] uppercase">Phase 4</span></button>
+        <button type="button" class="btn-ghost cursor-not-allowed text-gray-500" disabled title="Coming in Phase 4">Followers <span class="text-[10px] uppercase">Phase 4</span></button>
       </div>
     </header>
 
-    <section class="stats mt-5 grid grid-cols-2 gap-3 md:grid-cols-5" aria-label="Your activity" aria-live="polite">
-      <div class="stat rounded-xl border border-white/8 bg-[#141923] px-4 py-5 text-center shadow-lg shadow-black/10">
-        <span class="stat-value block text-2xl font-bold tracking-tight text-gray-100 sm:text-3xl">{{ summary()?.watchlistCount ?? '—' }}</span>
-        <span class="stat-label mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-gray-400">In watchlist</span>
-      </div>
-      <div class="stat rounded-xl border border-white/8 bg-[#141923] px-4 py-5 text-center shadow-lg shadow-black/10">
-        <span class="stat-value block text-2xl font-bold tracking-tight text-gray-100 sm:text-3xl">{{ summary()?.favoriteCount ?? '—' }}</span>
-        <span class="stat-label mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-gray-400">Favorites</span>
-      </div>
-      <div class="stat rounded-xl border border-white/8 bg-[#141923] px-4 py-5 text-center shadow-lg shadow-black/10">
-        <span class="stat-value block text-2xl font-bold tracking-tight text-gray-100 sm:text-3xl">{{ summary()?.ratingCount ?? '—' }}</span>
-        <span class="stat-label mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-gray-400">Ratings</span>
-      </div>
-      <div class="stat rounded-xl border border-white/8 bg-[#141923] px-4 py-5 text-center shadow-lg shadow-black/10">
-        <span class="stat-value block text-2xl font-bold tracking-tight text-gray-100 sm:text-3xl">{{ summary()?.reviewCount ?? '—' }}</span>
-        <span class="stat-label mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-gray-400">Reviews</span>
-      </div>
-      <div class="stat col-span-2 rounded-xl border border-white/8 bg-[#141923] px-4 py-5 text-center shadow-lg shadow-black/10 md:col-span-1">
-        <span class="stat-value block text-2xl font-bold tracking-tight text-amber-400 sm:text-3xl">{{ summary()?.averageScore != null ? (summary()!.averageScore!.toFixed(1)) : '—' }}</span>
-        <span class="stat-label mt-1 block text-[11px] font-medium uppercase tracking-[0.14em] text-amber-400">Avg Score</span>
-      </div>
-    </section>
-
     @if (summaryError()) {
-      <p class="error mt-4 rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-center text-sm text-rose-300" role="alert">{{ summaryError() }}</p>
+      <div class="summary-error mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-500/20 bg-rose-500/10 px-4 py-3 text-sm text-rose-300" role="alert">
+        <span>{{ summaryError() }}</span>
+        <button type="button" class="btn-ghost shrink-0" (click)="loadSummary()">Retry stats</button>
+      </div>
     }
 
-    <nav class="tabs scrollbar-none mt-6 flex max-w-full gap-2 overflow-x-auto pb-1" aria-label="Profile sections">
+    <nav class="tabs scrollbar-none mt-6 flex max-w-full gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Profile sections">
       @for (tab of tabs; track tab.value) {
-        <button
-          type="button"
-          class="tab inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-          [class.active]="isActive(tab.value)"
-          [ngClass]="isActive(tab.value) ? 'border-violet-500 bg-violet-600 text-white shadow-lg shadow-violet-950/30' : 'border-white/8 bg-[#141923] text-gray-300 hover:border-white/15 hover:bg-[#1D2432] hover:text-white'"
-          [attr.aria-pressed]="isActive(tab.value)"
-          (click)="setTab(tab.value)"
-        >
-          {{ tab.label }}
-          <span
-            class="tab-count min-w-6 rounded-full px-2 py-0.5 text-center text-[11px] font-semibold leading-4"
-            [ngClass]="isActive(tab.value) ? 'bg-white/15 text-white' : 'bg-violet-500/15 text-violet-300'"
-          >{{ tabCount(tab.value) ?? '—' }}</span>
-        </button>
+        @if (tab.disabled) {
+          <button
+            type="button"
+            class="tab inline-flex min-h-11 shrink-0 cursor-not-allowed items-center justify-center gap-2 rounded-full border border-white/8 bg-[#141923] px-4 py-2 text-sm font-medium text-gray-600"
+            role="tab"
+            disabled
+            aria-disabled="true"
+            [attr.data-tab]="tab.value"
+            title="Coming in Phase 4"
+          >{{ tab.label }} <span class="text-[9px] uppercase tracking-wide">Phase 4</span></button>
+        } @else if (tab.standalone) {
+          <a
+            class="tab inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-white/8 bg-[#141923] px-4 py-2 text-sm font-medium text-gray-300 transition-colors hover:border-violet-400/40 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+            role="tab"
+            aria-selected="false"
+            tabindex="-1"
+            routerLink="/watchlist"
+            [queryParams]="watchlistTabQuery()"
+            [attr.data-tab]="tab.value"
+            (keydown)="onTabKeydown($event, tab.value)"
+          >{{ tab.label }}
+            @if (showTabCount(tab.value)) {<span class="tab-count rounded-full bg-violet-500/15 px-2 py-0.5 text-[11px] text-violet-300">{{ tabCount(tab.value) ?? '—' }}</span>}
+          </a>
+        } @else {
+          <button
+            type="button"
+            class="tab inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+            [class.active]="isActive(tab.value)"
+            [ngClass]="isActive(tab.value) ? 'border-violet-500 bg-violet-600 text-white' : 'border-white/8 bg-[#141923] text-gray-300'"
+            role="tab"
+            [id]="'profile-tab-' + tab.value"
+            [attr.aria-selected]="isActive(tab.value)"
+            [attr.tabindex]="isActive(tab.value) ? 0 : -1"
+            [attr.data-tab]="tab.value"
+            [attr.aria-controls]="'profile-panel-' + tab.value"
+            (click)="setTab(tab.value)"
+            (keydown)="onTabKeydown($event, tab.value)"
+          >{{ tab.label }}
+            @if (showTabCount(tab.value)) {<span class="tab-count rounded-full px-2 py-0.5 text-[11px] font-semibold" [ngClass]="isActive(tab.value) ? 'bg-white/15 text-white' : 'bg-violet-500/15 text-violet-300'">{{ tabCount(tab.value) ?? '—' }}</span>}
+          </button>
+        }
       }
     </nav>
 
-    <div class="mt-6">
-      @if (loading()) {
-        <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5" role="status" aria-live="polite">
-          <span class="sr-only">Loading…</span>
-          <app-skeleton-loader variant="card" [count]="10" />
-        </div>
-      } @else if (error()) {
-        <div class="state error mx-auto max-w-2xl rounded-2xl border border-rose-500/20 bg-rose-500/5 px-6 py-12 text-center shadow-xl shadow-black/10" role="alert">
-          <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-rose-400/20 bg-rose-500/10 text-rose-300" aria-hidden="true">
-            <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 7v6m0 4h.01" stroke-linecap="round" />
-            </svg>
+    @if (pinPickerOpen()) {
+      <section class="pin-picker mt-5 rounded-2xl border border-violet-400/25 bg-[#141923] p-4 shadow-xl shadow-black/20 sm:p-6" aria-labelledby="pin-picker-title">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 id="pin-picker-title" class="text-lg font-semibold text-gray-100">Edit Favorites</h2>
+            <p class="mt-1 text-sm text-gray-400">Choose from your current paged Likes. Movies and TV only; no catalogue search.</p>
           </div>
-          <h2 class="mt-5 text-lg font-semibold tracking-tight text-gray-100">We couldn't load this collection</h2>
-          <p class="mx-auto mt-2 max-w-md text-sm leading-relaxed text-rose-200">{{ error() }}</p>
-          <button type="button" class="retry-btn btn-primary mt-6" (click)="retry()">Retry</button>
+          <button type="button" class="btn-ghost" (click)="closePinPicker()">Close</button>
         </div>
-      } @else if (rows().length === 0) {
-        <div class="state empty mx-auto max-w-2xl rounded-2xl border border-dashed border-white/10 bg-[#141923] px-6 py-12 text-center shadow-xl shadow-black/10">
-          <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/8 bg-[#1D2432] text-gray-400" aria-hidden="true">
-            <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-              <rect x="3" y="4" width="18" height="16" rx="3" />
-              <path d="m3 15 5-5 4 4 3-3 6 6M8 4v16M16 4v16" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
+        <p class="pin-warning mt-3 rounded-lg border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-xs leading-relaxed text-amber-200">Unliking a pinned title also removes its pin. Unpinning never unlikes the title.</p>
+        <div class="pin-slot-picker mt-4 flex flex-wrap gap-2" role="group" aria-label="Pin slot">
+          @for (slot of pinSlots; track slot) {
+            <button type="button" class="btn-secondary" [class.border-violet-400]="pinSlot() === slot" [class.text-violet-200]="pinSlot() === slot" [attr.aria-pressed]="pinSlot() === slot" (click)="selectPinSlot(slot)">Slot {{ slot }}</button>
+          }
+        </div>
+        @if (notice()) {<p class="pin-notice mt-3 text-sm text-emerald-300" role="status">{{ notice() }}</p>}
+        @if (pinMutationError()) {<p class="pin-mutation-error mt-3 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300" role="alert">{{ pinMutationError() }}</p>}
+        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-sm text-gray-300">Editing <strong>slot {{ pinSlot() }}</strong>: {{ selectedPin.title || 'Empty slot' }}</p>
+          @if (selectedPin.favoriteItemId !== null) {
+            <button type="button" class="unpin-btn btn-secondary text-rose-300" [disabled]="pinPending()" (click)="unpin(pinSlot())">{{ pinPending() ? 'Saving…' : 'Remove pin' }}</button>
+          }
+        </div>
+        @if (pinLoading()) {
+          <p class="pin-loading mt-4 text-sm text-gray-400" role="status">Loading your Likes…</p>
+        } @else if (pinError()) {
+          <div class="pin-error mt-4 rounded-lg border border-rose-500/20 bg-rose-500/10 p-3 text-sm text-rose-300" role="alert">{{ pinError() }} <button type="button" class="ml-2 underline" (click)="loadPinLikes()">Retry</button></div>
+        } @else if (pinRows().length === 0) {
+          <p class="pin-empty mt-4 rounded-lg border border-dashed border-white/10 p-5 text-center text-sm text-gray-400">No movie or TV Likes on this page. Like a title first, then pin it here.</p>
+        } @else {
+          <ul class="pin-candidates mt-4 grid gap-2 sm:grid-cols-2">
+            @for (entry of pinRows(); track entry.id) {
+              <li class="pin-candidate flex min-w-0 items-center gap-3 rounded-xl border border-white/8 bg-white/[0.02] p-3">
+                <img class="h-16 w-12 shrink-0 rounded object-cover" [src]="entry.posterUrl || 'assets/no-poster.png'" alt="" />
+                <div class="min-w-0 flex-1"><p class="truncate text-sm font-medium text-gray-100">{{ entry.title || 'Unknown title' }}</p><p class="text-xs text-gray-500">{{ entry.itemType === 'MOVIE' ? 'Film' : 'TV' }} · {{ entry.releaseDate?.slice(0, 4) || 'Unknown year' }}</p></div>
+                <button type="button" class="pin-action btn-secondary shrink-0 px-3 text-xs" [disabled]="pinDisabledReason(entry) !== ''" (click)="pinEntry(entry)">{{ pinActionLabel(entry) }}</button>
+              </li>
+            }
+          </ul>
+          <div class="pin-pager mt-4 flex items-center justify-center gap-3">
+            <button type="button" class="btn-secondary" [disabled]="pinPage <= 1 || pinLoading()" (click)="goToPinPage(pinPage - 1)">Prev</button>
+            <span class="text-sm text-gray-400">Page {{ pinPage }} / {{ pinTotalPages }}</span>
+            <button type="button" class="btn-secondary" [disabled]="pinPage >= pinTotalPages || pinLoading()" (click)="goToPinPage(pinPage + 1)">Next</button>
           </div>
-          @switch (tab) {
-            @case ('watchlist') {
-              <h2 class="mt-5 text-lg font-semibold tracking-tight text-gray-100">Your watchlist is empty.</h2>
-              <p class="hint mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-400">Browse <a class="text-violet-300 underline decoration-violet-500/40 underline-offset-4 hover:text-violet-200" routerLink="/films">films</a> or <a class="text-violet-300 underline decoration-violet-500/40 underline-offset-4 hover:text-violet-200" routerLink="/shows">TV shows</a> and save something.</p>
-            }
-            @case ('favorites') {
-              <h2 class="mt-5 text-lg font-semibold tracking-tight text-gray-100">No favorites yet.</h2>
-              <p class="hint mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-400">Tap the heart on any title to favorite it.</p>
-            }
-            @case ('ratings') {
-              <h2 class="mt-5 text-lg font-semibold tracking-tight text-gray-100">You haven't rated anything yet.</h2>
-              <p class="hint mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-400">Open a title and give it a score out of five stars.</p>
-            }
-            @case ('reviews') {
-              <h2 class="mt-5 text-lg font-semibold tracking-tight text-gray-100">No reviews yet.</h2>
-              <p class="hint mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-400">Write your first review on a film or TV show.</p>
-            }
-          }
-        </div>
-      } @else {
-        @switch (tab) {
-          @case ('watchlist') {
-            <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5">
-              @for (row of rows(); track row.id) {
-                <app-watchlist-card
-                  class="block h-full"
-                  [entry]="$any(row)"
-                  [removable]="true"
-                  [removing]="isRemoving('watchlist', row.id)"
-                  [removeLabel]="'Remove ' + titleOf(row) + ' from watchlist'"
-                  [error]="rowError('watchlist', row.id)"
-                  (removed)="removeWatchlist($event)"
-                />
-              }
+        }
+      </section>
+    }
+
+    <main class="mt-6 min-w-0" role="tabpanel" [id]="'profile-panel-' + tab" [attr.aria-labelledby]="'profile-tab-' + tab">
+      @switch (tab) {
+        @case ('profile') {
+          <div class="overview-grid grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(18rem,1fr)]">
+            <div class="overview-main min-w-0 space-y-6">
+              <section class="pins-section rounded-2xl border border-white/8 bg-[#141923] p-4 sm:p-5" aria-labelledby="pins-title">
+                <div class="flex items-center justify-between gap-3"><h2 id="pins-title" class="text-lg font-semibold text-gray-100">Pinned favorites</h2><button type="button" class="text-sm text-violet-300 hover:text-violet-200" (click)="openPinPicker(1)">Edit Favorites</button></div>
+                <div class="pin-grid mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  @for (pin of pins; track pin.slotPosition) {
+                    <article class="pin-slot min-w-0 overflow-hidden rounded-xl border border-white/8 bg-white/[0.02]" [attr.data-slot]="pin.slotPosition">
+                      @if (pin.favoriteItemId !== null) {
+                        <a [routerLink]="pinLink(pin)" class="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"><img class="aspect-[2/3] w-full object-cover" [src]="pin.posterUrl || 'assets/no-poster.png'" [alt]="pin.title || 'Unknown title'" /></a>
+                        <div class="p-2"><a [routerLink]="pinLink(pin)" class="line-clamp-2 text-xs font-semibold text-gray-100 hover:text-violet-300">{{ pin.title || 'Unknown title' }}</a><p class="mt-1 text-[10px] text-gray-500">{{ pin.releaseYear || pin.releaseDate?.slice(0, 4) || 'Unknown year' }}</p></div>
+                      } @else {
+                        <div class="flex aspect-[2/3] flex-col items-center justify-center p-3 text-center text-gray-600"><span class="text-2xl" aria-hidden="true">＋</span><span class="mt-2 text-xs">Empty slot {{ pin.slotPosition }}</span></div>
+                        <button type="button" class="w-full border-t border-white/8 px-2 py-2 text-xs text-violet-300" (click)="openPinPicker(pin.slotPosition)">Add a Like</button>
+                      }
+                    </article>
+                  }
+                </div>
+              </section>
+
+              <section class="overview-section rounded-2xl border border-white/8 bg-[#141923] p-4 sm:p-5" aria-labelledby="recent-watched-title">
+                <div class="flex items-center justify-between gap-3"><h2 id="recent-watched-title" class="text-lg font-semibold text-gray-100">Recent watched</h2><a routerLink="/profile" [queryParams]="{ tab: 'watched' }" class="text-sm text-violet-300">View all</a></div>
+                @if (recentWatchedLoading()) {<p class="overview-loading mt-4 text-sm text-gray-400" role="status">Loading recent watched…</p>}
+                @else if (recentWatchedError()) {<div class="overview-error mt-4 rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300" role="alert">{{ recentWatchedError() }} <button type="button" class="overview-retry ml-2 underline" (click)="retryOverview('watched')">Retry</button></div>}
+                @else if (recentWatched().length === 0) {<p class="overview-empty mt-4 text-sm text-gray-400">No current watched markers yet.</p>}
+                @else {<div class="overview-posters mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">@for (row of recentWatched(); track row.id) {<app-media-card [item]="mediaItem(row)" [detailLink]="linkOf(row)" [detailQueryParams]="queryParamsOf(row)" [target]="targetFor(row)" [quickActions]="false" [showPersonal]="true" [personalStars]="personalStars(row)" [liked]="likedFor(row)" [hasReview]="hasReviewFor(row)" [showRating]="false" />}</div>}
+              </section>
+
+              <section class="overview-section rounded-2xl border border-white/8 bg-[#141923] p-4 sm:p-5" aria-labelledby="recent-reviews-title">
+                <div class="flex items-center justify-between gap-3"><h2 id="recent-reviews-title" class="text-lg font-semibold text-gray-100">Recent reviews</h2><a routerLink="/profile" [queryParams]="{ tab: 'reviews' }" class="text-sm text-violet-300">View all</a></div>
+                @if (recentReviewsLoading()) {<p class="overview-loading mt-4 text-sm text-gray-400" role="status">Loading recent reviews…</p>}
+                @else if (recentReviewsError()) {<div class="overview-error mt-4 rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300" role="alert">{{ recentReviewsError() }} <button type="button" class="overview-retry ml-2 underline" (click)="retryOverview('reviews')">Retry</button></div>}
+                @else if (recentReviews().length === 0) {<p class="overview-empty mt-4 text-sm text-gray-400">No reviews yet.</p>}
+                @else {<div class="overview-review-list mt-4 space-y-3">@for (review of recentReviews(); track review.id) {<article class="overview-review flex min-w-0 gap-3 rounded-xl border border-white/8 bg-white/[0.02] p-3"><a [routerLink]="linkOf(review)" [queryParams]="queryParamsOf(review)" class="shrink-0"><img class="h-24 w-16 rounded object-cover" [src]="review.posterUrl || 'assets/no-poster.png'" [alt]="review.title || 'No poster available'" /></a><div class="min-w-0 flex-1"><a [routerLink]="linkOf(review)" [queryParams]="queryParamsOf(review)" class="font-semibold text-gray-100 hover:text-violet-300">{{ titleOf(review) }}</a><span class="ml-2 text-xs text-gray-500">{{ yearOf(review) }}</span><app-star-display class="mt-1 flex" [stars]="personalStars(review)" [showValue]="true" /><div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500"><span>{{ isRewatch(review) ? 'Rewatched' : 'Watched' }} {{ formatWatchedDate(review) }}</span>@if (likedFor(review) !== null) {<span class="overview-review-heart" [class.text-rose-400]="likedFor(review)" role="img" [attr.aria-label]="likedFor(review) ? 'Currently liked' : 'Not currently liked'">{{ likedFor(review) ? '♥' : '♡' }}</span>}</div><p class="mt-2 line-clamp-2 text-sm leading-relaxed text-gray-400">{{ bodyOf(review) }}</p></div></article>}</div>}
+              </section>
             </div>
-          }
 
-          @case ('favorites') {
-            <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5">
-              @for (row of rows(); track row.id) {
-                <app-watchlist-card
-                  class="block h-full"
-                  [entry]="$any(row)"
-                  [removable]="true"
-                  [removing]="isRemoving('favorites', row.id)"
-                  [removeLabel]="'Remove ' + titleOf(row) + ' from favorites'"
-                  [error]="rowError('favorites', row.id)"
-                  (removed)="removeFavorite($event)"
-                />
-              }
-            </div>
-          }
+            <aside class="overview-side min-w-0 space-y-6">
+              <section class="overview-section rounded-2xl border border-white/8 bg-[#141923] p-4 sm:p-5" aria-labelledby="watchlist-preview-title">
+                <div class="flex items-center justify-between gap-3"><h2 id="watchlist-preview-title" class="text-lg font-semibold text-gray-100">Watchlist</h2><a routerLink="/watchlist" class="text-sm text-violet-300">{{ summary()?.watchlistCount ?? '—' }} total</a></div>
+                @if (watchlistPreviewLoading()) {<p class="overview-loading mt-4 text-sm text-gray-400" role="status">Loading watchlist…</p>}
+                @else if (watchlistPreviewError()) {<div class="overview-error mt-4 rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300" role="alert">{{ watchlistPreviewError() }} <button type="button" class="overview-retry ml-2 underline" (click)="retryOverview('watchlist')">Retry</button></div>}
+                @else if (watchlistPreview().length === 0) {<p class="overview-empty mt-4 text-sm text-gray-400">Your watchlist is empty.</p>}
+                @else {<div class="overview-posters mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">@for (row of watchlistPreview(); track row.id) {<app-media-card [item]="mediaItem(row)" [detailLink]="linkOf(row)" [detailQueryParams]="queryParamsOf(row)" [target]="targetFor(row)" [quickActions]="false" [showRating]="false" />}</div>}
+              </section>
 
-          @case ('ratings') {
-            <ul class="rows m-0 list-none overflow-hidden rounded-2xl border border-white/8 bg-[#141923] p-0 shadow-xl shadow-black/10">
-              @for (row of rows(); track row.id) {
-                <li class="row flex flex-col gap-4 border-b border-white/8 p-4 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-                  <div class="min-w-0 flex-1">
-                    <a class="row-title inline-block max-w-full truncate align-middle text-sm font-semibold text-gray-100 transition-colors hover:text-violet-300 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" [routerLink]="linkOf(row)">{{ titleOf(row) }}</a>
-                    <span class="row-meta mt-1 block text-xs text-gray-400">{{ yearOf(row) }}</span>
-                  </div>
-                  <span class="row-stars flex shrink-0 items-center gap-1" role="img" [attr.aria-label]="starsLabel(scoreOf(row))">
-                    @for (star of stars; track star) {
-                      <span class="star text-xl leading-none" [style.--fill]="starFill(scoreOf(row), star)" aria-hidden="true">★</span>
-                    }
-                    <span class="score ml-2 text-xs font-semibold text-amber-400">{{ starsLabel(scoreOf(row)) }}</span>
-                  </span>
-                </li>
-              }
-            </ul>
-          }
+              <section class="overview-section rounded-2xl border border-white/8 bg-[#141923] p-4 sm:p-5" aria-labelledby="diary-preview-title">
+                <div class="flex items-center justify-between gap-3"><h2 id="diary-preview-title" class="text-lg font-semibold text-gray-100">Diary</h2><a routerLink="/profile" [queryParams]="{ tab: 'diary' }" class="text-sm text-violet-300">View all</a></div>
+                @if (diaryPreviewLoading()) {<p class="overview-loading mt-4 text-sm text-gray-400" role="status">Loading diary…</p>}
+                @else if (diaryPreviewError()) {<div class="overview-error mt-4 rounded-lg bg-rose-500/10 p-3 text-sm text-rose-300" role="alert">{{ diaryPreviewError() }} <button type="button" class="overview-retry ml-2 underline" (click)="retryOverview('diary')">Retry</button></div>}
+                @else if (diaryPreview().length === 0) {<p class="overview-empty mt-4 text-sm text-gray-400">No dated diary entries yet.</p>}
+                @else {<ol class="diary-preview-list mt-4 space-y-3">@for (entry of diaryPreview(); track entry.id) {<li class="diary-preview-row flex min-w-0 items-center gap-3"><a [routerLink]="linkOf(entry)" [queryParams]="queryParamsOf(entry)" class="shrink-0"><img class="h-16 w-11 rounded object-cover" [src]="entry.posterUrl || 'assets/no-poster.png'" alt="" /></a><div class="min-w-0 flex-1"><a [routerLink]="linkOf(entry)" [queryParams]="queryParamsOf(entry)" class="block truncate text-sm font-medium text-gray-100 hover:text-violet-300">{{ titleOf(entry) }}</a><p class="text-xs text-gray-500">{{ entryTypeLabel(entry) }} · {{ formatWatchedDate(entry) }}</p></div>@if (isReviewEntry(entry)) {<span class="text-violet-300" aria-label="Review">▤</span>}</li>}</ol>}
+              </section>
 
-          @case ('reviews') {
-            <ul class="rows m-0 list-none space-y-4 p-0">
-              @for (row of rows(); track row.id) {
-                <li class="row review overflow-hidden rounded-2xl border border-white/8 bg-[#141923] shadow-xl shadow-black/10">
-                  <div class="review-head flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/8 px-5 py-4">
-                    <a class="row-title min-w-0 break-words text-sm font-semibold text-gray-100 transition-colors hover:text-violet-300 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" [routerLink]="linkOf(row)">{{ titleOf(row) }}</a>
-                    @if (isRewatch(row)) {
-                      <span class="badge rounded-full border border-violet-400/20 bg-violet-500/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-violet-300">Rewatch</span>
-                    }
-                    <time class="row-meta text-xs text-gray-400 sm:ml-auto" [attr.datetime]="watchedOnOf(row)">{{ watchedOnOf(row) }}</time>
-                    @if (scoreOf(row) != null) {
-                      <span class="score rounded-full bg-amber-400/10 px-2.5 py-1 text-xs font-semibold text-amber-400">{{ starsLabel(scoreOf(row)) }}</span>
-                    }
-                  </div>
-                  <p class="review-body m-0 whitespace-pre-wrap break-words px-5 py-4 text-sm leading-7 text-gray-300">{{ bodyOf(row) }}</p>
-                </li>
-              }
-            </ul>
-          }
+              <app-ratings-histogram [ratingDistribution]="summary()?.ratingDistribution" [ratingsCount]="summary()?.ratingsCount" [averageStars]="summary()?.averageStars" [variant]="'personal'" [loading]="summaryLoading()" [error]="summaryError()" (retry)="loadSummary()" />
+            </aside>
+          </div>
         }
 
-        <div class="pager mt-6 flex flex-wrap items-center justify-center gap-3 sm:justify-end">
-          <button type="button" class="btn-secondary" (click)="prev()" [disabled]="page === 1 || loading()">
-            <span aria-hidden="true">←</span> Prev
-          </button>
-          <span class="min-w-28 text-center text-sm font-medium text-gray-400">Page {{ page }} / {{ totalPages }}</span>
-          <button type="button" class="btn-secondary" (click)="next()" [disabled]="page === totalPages || loading()">
-            Next <span aria-hidden="true">→</span>
-          </button>
-        </div>
+        @case ('watched') {
+          <section class="tab-section" aria-labelledby="watched-title">
+            <div class="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h2 id="watched-title" class="text-xl font-semibold text-gray-100">Watched</h2><p class="mt-1 text-sm text-gray-400">Current markers, not full history. Stars are your personal rating; TMDB is shown separately.</p></div><span class="text-sm text-gray-400">{{ totalResults }} titles</span></div>
+            <div class="filters mb-5 grid gap-3 rounded-xl border border-white/8 bg-[#141923] p-4 sm:grid-cols-2 lg:grid-cols-4">
+              <label class="form-label" for="watched-media-type">Exact media type<select id="watched-media-type" class="form-control mt-1" [value]="mediaType" (change)="setMediaType($any($event.target).value)"><option value="ALL">All types</option><option value="MOVIE">Movies</option><option value="TV">TV</option><option value="EPISODE">Episodes</option></select></label>
+              <label class="form-label" for="watched-min-rating">Minimum personal rating<select id="watched-min-rating" class="form-control mt-1" [value]="minRating ?? ''" (change)="setMinRating($any($event.target).value)"><option value="">Any personal rating</option>@for (score of scoreOptions; track score) {<option [value]="score">{{ starScoreLabel(score) }}</option>}</select></label>
+              <label class="form-label" for="watched-sort">Sort by<select id="watched-sort" class="form-control mt-1" [value]="sortBy" (change)="setSortBy($any($event.target).value)">@for (option of watchedSorts; track option.value) {<option [value]="option.value">{{ option.label }}</option>}</select></label>
+              <button type="button" class="order-btn btn-secondary self-end" (click)="setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc')">{{ sortOrder === 'desc' ? '↓ Descending' : '↑ Ascending' }}</button>
+            </div>
+            @if (loading()) {<div class="section-loading grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6" role="status"><span class="sr-only">Loading watched titles…</span><app-skeleton-loader variant="card" [count]="10" /></div>}
+            @else if (error()) {<div class="section-error rounded-2xl border border-rose-500/20 bg-rose-500/5 p-8 text-center" role="alert"><p class="text-rose-300">{{ error() }}</p><button type="button" class="retry-btn btn-primary mt-4" (click)="retry()">Retry</button></div>}
+            @else if (rows().length === 0) {<div class="section-empty rounded-2xl border border-dashed border-white/10 p-10 text-center text-gray-400">No watched titles match these filters.</div>}
+            @else {<div class="watched-grid grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6">@for (row of rows(); track row.id) {<div class="watched-card min-w-0"><app-media-card [item]="mediaItem(row)" [detailLink]="linkOf(row)" [detailQueryParams]="queryParamsOf(row)" [target]="targetFor(row)" [quickActions]="true" [showPersonal]="true" [personalStars]="personalStars(row)" [liked]="likedFor(row)" [hasReview]="hasReviewFor(row)" [beforeToggleFavorite]="confirmFavoriteChange" [showRating]="false" (personalChanged)="onPersonalChanged()" (retryHydration)="retryHydration($event)" /><p class="tmdb-note mt-1 text-center text-[10px] text-gray-500">TMDB rating: {{ tmdbRating(row) }}</p></div>}</div>}
+            <nav class="pager mt-6 flex flex-wrap items-center justify-center gap-3" aria-label="Watched pages"><button type="button" class="btn-secondary" (click)="prev()" [disabled]="page <= 1 || loading()">Prev</button><span class="text-sm text-gray-400">Page {{ page }} / {{ totalPages }}</span><button type="button" class="btn-secondary" (click)="next()" [disabled]="page >= totalPages || loading()">Next</button></nav>
+          </section>
+        }
+
+        @case ('diary') {
+          <section class="tab-section" aria-labelledby="diary-title">
+            <div class="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h2 id="diary-title" class="text-xl font-semibold text-gray-100">Diary</h2><p class="mt-1 text-sm text-gray-400">Dated REVIEW and WATCH history, grouped by month.</p></div><span class="text-sm text-gray-400">{{ totalResults }} entries</span></div>
+            <div class="filters mb-6 grid gap-3 rounded-xl border border-white/8 bg-[#141923] p-4 sm:grid-cols-2 lg:max-w-2xl">
+              <label class="form-label" for="diary-year">Year<input id="diary-year" class="form-control mt-1" type="number" min="1000" max="9999" placeholder="All years" [value]="year ?? ''" (change)="setYear($any($event.target).value)" /></label>
+              <label class="form-label" for="diary-media-type">Exact media type<select id="diary-media-type" class="form-control mt-1" [value]="mediaType" (change)="setMediaType($any($event.target).value)"><option value="ALL">All types</option><option value="MOVIE">Movies</option><option value="TV">TV</option><option value="EPISODE">Episodes</option></select></label>
+            </div>
+            @if (loading()) {<div class="section-loading space-y-3" role="status"><span class="sr-only">Loading diary…</span><app-skeleton-loader variant="card" [count]="4" /></div>}
+            @else if (error()) {<div class="section-error rounded-2xl border border-rose-500/20 bg-rose-500/5 p-8 text-center" role="alert"><p class="text-rose-300">{{ error() }}</p><button type="button" class="retry-btn btn-primary mt-4" (click)="retry()">Retry</button></div>}
+            @else if (rows().length === 0) {<div class="section-empty rounded-2xl border border-dashed border-white/10 p-10 text-center text-gray-400">No dated diary entries match these filters.</div>}
+            @else {<div class="diary-groups space-y-7">@for (group of diaryGroups; track group.key) {<section class="diary-group grid gap-4 lg:grid-cols-[7rem_minmax(0,1fr)] lg:items-start" [attr.data-month]="group.key"><h3 class="diary-month-badge w-fit rounded-xl border border-violet-400/20 bg-violet-500/10 px-3 py-2 text-sm font-semibold text-violet-200 lg:sticky lg:top-4">{{ group.label }}</h3><ol class="diary-list min-w-0 space-y-3">@for (entry of group.entries; track entry.id) {<li class="diary-row flex min-w-0 gap-3 rounded-xl border border-white/8 bg-[#141923] p-3 sm:items-center sm:gap-4 sm:p-4"><time class="diary-day w-8 shrink-0 text-center text-xl font-bold text-gray-300" [attr.datetime]="watchedOnOf(entry)">{{ dayOf(entry) }}</time><a [routerLink]="linkOf(entry)" [queryParams]="queryParamsOf(entry)" class="diary-poster shrink-0"><img class="h-24 w-16 rounded object-cover sm:h-28 sm:w-20" [src]="entry.posterUrl || 'assets/no-poster.png'" [alt]="entry.title || 'No poster available'" /></a><div class="diary-info min-w-0 flex-1"><div class="flex flex-wrap items-baseline gap-x-2"><a [routerLink]="linkOf(entry)" [queryParams]="queryParamsOf(entry)" class="diary-title break-words font-semibold text-gray-100 hover:text-violet-300">{{ titleOf(entry) }}</a>@if (subtitleOf(entry)) {<span class="text-xs text-violet-300">{{ subtitleOf(entry) }}</span>}@if (yearOf(entry)) {<span class="text-xs text-gray-500">{{ yearOf(entry) }}</span>}</div><p class="mt-1 text-xs text-gray-500">{{ entryTypeLabel(entry) }} · {{ formatWatchedDate(entry) }}</p><div class="mt-2 flex flex-wrap items-center gap-3"><app-star-display [stars]="personalStars(entry)" [showValue]="true" [label]="'Historical rating'" />@if (likedFor(entry) !== null) {<span class="diary-heart" [class.text-rose-400]="likedFor(entry)" role="img" [attr.aria-label]="likedFor(entry) ? 'Currently liked' : 'Not currently liked'">{{ likedFor(entry) ? '♥' : '♡' }}</span>}@if (isRewatch(entry)) {<span class="rewatch-badge rounded-full bg-amber-400/10 px-2 py-1 text-[10px] font-semibold uppercase text-amber-300">Rewatch</span>}@if (isReviewEntry(entry)) {<a class="review-link text-sm font-medium text-violet-300 underline" routerLink="/profile" [queryParams]="reviewLinkQuery(entry)">Review</a>}</div></div></li>}</ol></section>}</div>}
+            <nav class="pager mt-6 flex flex-wrap items-center justify-center gap-3" aria-label="Diary pages"><button type="button" class="btn-secondary" (click)="prev()" [disabled]="page <= 1 || loading()">Prev</button><span class="text-sm text-gray-400">Page {{ page }} / {{ totalPages }}</span><button type="button" class="btn-secondary" (click)="next()" [disabled]="page >= totalPages || loading()">Next</button></nav>
+          </section>
+        }
+
+        @case ('reviews') {
+          <section class="tab-section" aria-labelledby="reviews-title">
+            <div class="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h2 id="reviews-title" class="text-xl font-semibold text-gray-100">Reviews</h2><p class="mt-1 text-sm text-gray-400">Your REVIEW entries only. Ratings are historical; hearts show your current Like.</p></div><span class="text-sm text-gray-400">{{ totalResults }} reviews</span></div>
+            @if (loading()) {<div class="section-loading space-y-4" role="status"><span class="sr-only">Loading reviews…</span><app-skeleton-loader variant="card" [count]="3" /></div>}
+            @else if (error()) {<div class="section-error rounded-2xl border border-rose-500/20 bg-rose-500/5 p-8 text-center" role="alert"><p class="text-rose-300">{{ error() }}</p><button type="button" class="retry-btn btn-primary mt-4" (click)="retry()">Retry</button></div>}
+            @else if (rows().length === 0) {<div class="section-empty rounded-2xl border border-dashed border-white/10 p-10 text-center text-gray-400">No reviews yet. Write one from a title's detail page.</div>}
+            @else {<div class="review-list space-y-5">@for (row of rows(); track row.id) {<article class="review-card overflow-hidden rounded-2xl border border-white/8 bg-[#141923]" [id]="'review-' + row.id" [class.review-mine]="$any(row).mine"><div class="review-layout flex min-w-0 flex-col gap-4 p-4 sm:flex-row sm:p-5"><a [routerLink]="linkOf(row)" [queryParams]="queryParamsOf(row)" class="review-poster relative mx-auto w-28 shrink-0 sm:mx-0 sm:w-32"><img class="aspect-[2/3] w-full rounded-lg object-cover" [src]="$any(row).posterUrl || 'assets/no-poster.png'" [alt]="$any(row).title || 'No poster available'" />@if (!$any(row).posterUrl) {<span class="no-poster absolute inset-x-0 bottom-0 bg-black/75 py-1 text-center text-[10px] text-gray-300">No poster</span>}</a><div class="review-content min-w-0 flex-1"><div class="flex flex-wrap items-baseline gap-x-2"><a [routerLink]="linkOf(row)" [queryParams]="queryParamsOf(row)" class="review-title break-words text-lg font-semibold text-gray-100 hover:text-violet-300">{{ titleOf(row) }}</a>@if (subtitleOf(row)) {<span class="text-xs text-violet-300">{{ subtitleOf(row) }}</span>}@if (yearOf(row)) {<span class="review-year text-sm text-gray-500">{{ yearOf(row) }}</span>}</div><div class="mt-2 flex flex-wrap items-center gap-3"><app-star-display class="review-stars" [stars]="personalStars(row)" [showValue]="true" [label]="'Historical rating'" />@if (likedFor(row) !== null) {<span class="review-heart" [class.text-rose-400]="likedFor(row)" role="img" [attr.aria-label]="likedFor(row) ? 'Currently liked' : 'Not currently liked'">{{ likedFor(row) ? '♥' : '♡' }}</span>}<span class="text-xs text-gray-400">{{ isRewatch(row) ? 'Rewatched' : 'Watched' }} <time [attr.datetime]="watchedOnOf(row)">{{ formatWatchedDate(row) }}</time></span>@if (isRewatch(row)) {<span class="rewatch-badge rounded-full bg-amber-400/10 px-2 py-1 text-[10px] uppercase text-amber-300">Rewatch</span>}</div>@if (editingReviewId() === row.id) {<form class="review-edit-form mt-4 space-y-3 rounded-xl border border-violet-400/20 bg-violet-500/5 p-3" (ngSubmit)="saveReview()"><label class="form-label" [for]="'edit-body-' + row.id">Review text<textarea [id]="'edit-body-' + row.id" class="form-control mt-1 min-h-28" [value]="editBody" (input)="onEditBody($any($event.target).value)" [attr.maxlength]="maxReviewBody"></textarea></label><div class="grid gap-3 sm:grid-cols-3"><label class="form-label" [for]="'edit-date-' + row.id">Watched on<input [id]="'edit-date-' + row.id" class="form-control mt-1" type="date" [max]="todayMax" [value]="editWatchedOn" (change)="onEditWatchedOn($any($event.target).value)" /></label><label class="form-label" [for]="'edit-score-' + row.id">Historical rating<select [id]="'edit-score-' + row.id" class="form-control mt-1" [value]="editScore ?? ''" (change)="onEditScore($any($event.target).value)"><option value="">No score</option>@for (score of scoreOptions; track score) {<option [value]="score">{{ starScoreLabel(score) }}</option>}</select></label><label class="flex min-h-11 items-end gap-2 text-sm text-gray-300"><input type="checkbox" class="h-4 w-4 accent-violet-500" [checked]="editRewatch" (change)="onEditRewatch($any($event.target).checked)" /> Rewatch</label></div><div class="flex gap-2"><button type="submit" class="btn-primary" [disabled]="!canSaveReview()">{{ reviewSaving() ? 'Saving…' : 'Save review' }}</button><button type="button" class="btn-secondary" (click)="cancelEdit()">Cancel</button></div></form>} @else {<p class="review-body mt-4 whitespace-pre-wrap break-words text-sm leading-7 text-gray-300">{{ reviewText(row) }}</p>@if (needsExpansion(row)) {<button type="button" class="review-expand mt-2 text-sm font-medium text-violet-300" (click)="toggleExpanded(row.id)">{{ isExpanded(row.id) ? 'Show less' : 'Read full review' }}</button>}}</div></div>@if ($any(row).mine && editingReviewId() !== row.id) {<div class="review-actions flex flex-wrap gap-2 border-t border-white/8 px-4 py-3 sm:px-5"><button type="button" class="edit-review btn-secondary" [disabled]="reviewSaving() || removingReviewId() !== null" (click)="startEdit($any(row))">Edit</button><button type="button" class="delete-review btn-secondary text-rose-300" [disabled]="reviewSaving() || removingReviewId() !== null" (click)="removeReview($any(row))">{{ removingReviewId() === row.id ? 'Deleting…' : 'Delete' }}</button></div>}@if (reviewError() && editingReviewId() === row.id) {<p class="review-error px-5 pb-4 text-sm text-rose-300" role="alert">{{ reviewError() }}</p>}@if (reviewErrors().get(row.id)) {<p class="review-error px-5 pb-4 text-sm text-rose-300" role="alert">{{ reviewErrors().get(row.id) }}</p>}</article>}</div>}
+            <nav class="pager mt-6 flex flex-wrap items-center justify-center gap-3" aria-label="Review pages"><button type="button" class="btn-secondary" (click)="prev()" [disabled]="page <= 1 || loading()">Prev</button><span class="text-sm text-gray-400">Page {{ page }} / {{ totalPages }}</span><button type="button" class="btn-secondary" (click)="next()" [disabled]="page >= totalPages || loading()">Next</button></nav>
+          </section>
+        }
+
+        @case ('likes') {
+          <section class="tab-section" aria-labelledby="likes-title">
+            <div class="mb-5 flex flex-wrap items-end justify-between gap-3"><div><h2 id="likes-title" class="text-xl font-semibold text-gray-100">Likes</h2><p class="mt-1 text-sm text-gray-400">Your current Likes. Use Edit Favorites to pin up to four movies or shows.</p></div><span class="text-sm text-gray-400">{{ totalResults }} likes</span></div>
+            <p class="likes-warning mb-5 rounded-xl border border-amber-400/20 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">Unliking a pinned title also removes its pin. Removing a pin never unlikes the title.</p>
+            @if (loading()) {<div class="section-loading grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6" role="status"><span class="sr-only">Loading Likes…</span><app-skeleton-loader variant="card" [count]="10" /></div>}
+            @else if (error()) {<div class="section-error rounded-2xl border border-rose-500/20 bg-rose-500/5 p-8 text-center" role="alert"><p class="text-rose-300">{{ error() }}</p><button type="button" class="retry-btn btn-primary mt-4" (click)="retry()">Retry</button></div>}
+            @else if (rows().length === 0) {<div class="section-empty rounded-2xl border border-dashed border-white/10 p-10 text-center text-gray-400">No Likes yet. Tap the heart on a movie or show.</div>}
+            @else {<div class="likes-grid grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6">@for (row of rows(); track row.id) {<div class="like-card min-w-0"><app-watchlist-card [entry]="$any(row)" [removable]="true" [removing]="isRemoving(row.id)" [removeLabel]="'Remove ' + titleOf(row) + ' from Likes'" (removed)="removeFavorite($any(row))" />@if (isPinned($any(row))) {<p class="pin-cleanup-warning mt-2 text-xs leading-relaxed text-amber-300">Pinned in slot {{ pinSlotForEntry($any(row)) }}. Unliking also removes the pin.</p>}@if (rowError(row.id)) {<p class="row-error mt-2 rounded-lg bg-rose-500/10 p-2 text-xs text-rose-300" role="alert">{{ rowError(row.id) }}</p>}</div>}</div>}
+            <nav class="pager mt-6 flex flex-wrap items-center justify-center gap-3" aria-label="Like pages"><button type="button" class="btn-secondary" (click)="prev()" [disabled]="page <= 1 || loading()">Prev</button><span class="text-sm text-gray-400">Page {{ page }} / {{ totalPages }}</span><button type="button" class="btn-secondary" (click)="next()" [disabled]="page >= totalPages || loading()">Next</button></nav>
+          </section>
+        }
       }
-    </div>
+    </main>
   </div>
 }

@@ -29,6 +29,11 @@ public interface RatingRepository extends JpaRepository<Rating, Long> {
     @Query("select avg(r.score) from Rating r where r.user.id = :userId")
     Double averageScoreForUser(@Param("userId") Long userId);
 
+    /** Current ratings only, grouped on the raw 1–10 scale across every full target. */
+    @Query("select r.score as score, count(r) as count from Rating r " +
+            "where r.user.id = :userId group by r.score order by r.score")
+    List<ScoreCountView> findScoreCountsByUser(@Param("userId") Long userId);
+
     long deleteByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumber(
             Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber, Integer episodeNumber);
 
@@ -36,6 +41,8 @@ public interface RatingRepository extends JpaRepository<Rating, Long> {
             Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber);
 
     List<Rating> findByUserIdAndTmdbIdInOrderByIdAsc(Long userId, Collection<Long> tmdbIds);
+
+    List<Rating> findByUserIdInAndTmdbIdInOrderByIdDesc(Collection<Long> userIds, Collection<Long> tmdbIds);
 
     /** Exact movie/TV target only: episode rows and non-null season/episode keys are excluded. */
     @Query("select r.score as score, count(r) as count from Rating r " +

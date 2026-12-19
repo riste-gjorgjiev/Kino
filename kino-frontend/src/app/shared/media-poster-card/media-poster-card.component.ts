@@ -22,6 +22,7 @@ import { PersonalService } from '../../core/personal/personal.service';
 import { PersonalActionsService } from '../../core/personal/personal-actions.service';
 import { describeError } from '../../core/forms/describe-error';
 import { StarRatingComponent } from '../star-rating/star-rating.component';
+import { StarDisplayComponent } from '../star-display/star-display.component';
 
 type PopoverElement = HTMLElement & {
   showPopover?: () => void;
@@ -34,18 +35,30 @@ let nextPopoverId = 0;
 @Component({
   selector: 'app-media-poster-card',
   standalone: true,
-  imports: [RouterLink, StarRatingComponent],
+  imports: [RouterLink, StarRatingComponent, StarDisplayComponent],
   templateUrl: './media-poster-card.component.html',
   styleUrl: './media-poster-card.component.css',
 })
 export class MediaPosterCardComponent {
   @Input({ required: true }) item!: MediaCardDto;
   @Input() detailLink: unknown[] | null = null;
+  @Input() detailQueryParams: Record<string, string | number> | null = null;
   @Input() target: PersonalTarget | null | undefined;
   @Input() snapshot: MediaSnapshot | null = null;
   @Input() quickActions = true;
+  /** Read-only personal footer inputs; stars are already display-ready. */
+  @Input() showPersonal = false;
+  @Input() personalStars: number | null = null;
+  /** Display-ready aliases for personalStars. */
+  @Input() stars: number | null | undefined = undefined;
+  @Input() displayStars: number | null | undefined = undefined;
+  @Input() liked: boolean | null = null;
+  @Input() hasReview: boolean | null = null;
+  /** Optional surface-level guard, e.g. warning before an unlike removes a pin. */
+  @Input() beforeToggleFavorite: ((target: PersonalTarget, next: boolean) => boolean) | null = null;
 
   @Output() retryHydration = new EventEmitter<PersonalTarget>();
+  @Output() personalChanged = new EventEmitter<void>();
 
   @ViewChild('popover') private popoverRef?: ElementRef<PopoverElement>;
   @ViewChild('popoverTrigger') private popoverTrigger?: ElementRef<HTMLButtonElement>;
@@ -71,6 +84,20 @@ export class MediaPosterCardComponent {
       case 'TV': return ['/tv/details', this.item.id];
       case 'PERSON': return ['/person', this.item.id];
     }
+  }
+
+  get displayPersonalStars(): number | null {
+    return this.displayStars ?? this.stars ?? this.personalStars;
+  }
+
+  get hasPersonalMeta(): boolean {
+    return this.showPersonal || this.displayPersonalStars !== null
+      || this.liked !== null || this.hasReview !== null;
+  }
+
+  get personalStarsLabel(): string {
+    const stars = this.displayPersonalStars;
+    return stars == null ? 'Not rated' : `${stars} / 5 stars`;
   }
 
   get titleYear(): string {
@@ -119,6 +146,7 @@ export class MediaPosterCardComponent {
     if (!target || !this.ready() || this.busy()) return;
     this.error.set('');
     this.actions.toggleWatched(target).subscribe({
+      next: () => this.personalChanged.emit(),
       error: error => this.error.set(describeError(error, 'Could not update watched state.')),
     });
   }
@@ -126,8 +154,11 @@ export class MediaPosterCardComponent {
   toggleFavorite(): void {
     const target = this.actionTarget;
     if (!target || !this.ready() || this.busy()) return;
+    const next = !this.personalState()?.favorite;
+    if (!next && this.beforeToggleFavorite && !this.beforeToggleFavorite(target, next)) return;
     this.error.set('');
     this.actions.toggleFavorite(target).subscribe({
+      next: () => this.personalChanged.emit(),
       error: error => this.error.set(describeError(error, 'Could not update your Like.')),
     });
   }
@@ -137,7 +168,10 @@ export class MediaPosterCardComponent {
     if (!target || !this.ready() || this.busy()) return;
     this.error.set('');
     this.actions.toggleWatchlist(target).subscribe({
-      next: () => this.closePopover(),
+      next: () => {
+        this.closePopover();
+        this.personalChanged.emit();
+      },
       error: error => this.error.set(describeError(error, 'Could not update your Watchlist.')),
     });
   }
@@ -145,6 +179,9 @@ export class MediaPosterCardComponent {
   openLog(): void {
     const target = this.actionTarget;
     if (!target || !this.ready() || this.busy()) return;
+    // Hide the popover before the modal becomes visible. This avoids a native
+    // popover/toggle race where the dialog appears first and the popover stays open.
+    this.closePopover();
     this.logModal.open({
       target,
       snapshot: this.snapshot ?? {
@@ -156,11 +193,11 @@ export class MediaPosterCardComponent {
       },
       personal: this.personalState(),
     });
-    this.closePopover();
   }
 
   onRatingChanged(): void {
     this.closePopover();
+    this.personalChanged.emit();
   }
 
   onPopoverTrigger(event: Event): void {
@@ -185,8 +222,15 @@ export class MediaPosterCardComponent {
 
   closePopover(restoreFocus = true): void {
     const popover = this.popoverRef?.nativeElement;
-    if (popover && typeof popover.hidePopover === 'function' && this.open()) {
-      popover.hidePopover();
+    if (popover && typeof popover.hidePopover === 'function') {
+      // The toggle event can arrive after the click handler, so the signal is
+      // not a reliable indication of the native popover's current state.
+      // hidePopover is idempotent for an already-hidden popover.
+      try {
+        popover.hidePopover();
+      } catch {
+        // Older implementations may throw when it is already hidden.
+      }
     }
     this.open.set(false);
     this.fallbackOpen.set(false);

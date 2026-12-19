@@ -52,10 +52,15 @@ class ReviewControllerTest {
     private CacheManager cacheManager;
 
     private static ReviewDto dto(boolean mine) {
-        return new ReviewDto(1L, MediaItemType.MOVIE, MediaType.MOVIE, 550L, 7L, "Riste",
+        ReviewDto dto = new ReviewDto(1L, MediaItemType.MOVIE, MediaType.MOVIE, 550L, 7L, "Riste",
                 "Great film", 9, LocalDate.of(2026, 12, 17), false,
                 Instant.parse("2026-12-17T20:00:00Z"), Instant.parse("2026-12-17T20:00:00Z"),
                 mine, 550L, null, null);
+        dto.setTitle("Fight Club");
+        dto.setSubtitle("stored subtitle");
+        dto.setPosterUrl("/stored.jpg");
+        dto.setReleaseDate("1999-10-15");
+        return dto;
     }
 
     @Test
@@ -72,7 +77,11 @@ class ReviewControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.body").value("Great film"))
                 .andExpect(jsonPath("$.mine").value(true))
-                .andExpect(jsonPath("$.watchedOn").value("2026-12-17"));
+                .andExpect(jsonPath("$.watchedOn").value("2026-12-17"))
+                .andExpect(jsonPath("$.title").value("Fight Club"))
+                .andExpect(jsonPath("$.subtitle").value("stored subtitle"))
+                .andExpect(jsonPath("$.posterUrl").value("/stored.jpg"))
+                .andExpect(jsonPath("$.releaseYear").value(1999));
     }
 
     @Test

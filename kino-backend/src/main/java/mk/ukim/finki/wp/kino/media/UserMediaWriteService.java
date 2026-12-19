@@ -4,6 +4,7 @@ import mk.ukim.finki.wp.kino.dto.api.MediaItemType;
 import mk.ukim.finki.wp.kino.dto.api.MediaSnapshotDto;
 import mk.ukim.finki.wp.kino.user.entity.*;
 import mk.ukim.finki.wp.kino.user.repository.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +18,9 @@ public class UserMediaWriteService {
     private final RatingRepository ratingRepository;
     private final FavoriteItemRepository favoriteRepository;
     private final UserRepository userRepository;
+
+    @Autowired(required = false)
+    private ProfilePinnedFavoriteRepository pinRepository;
 
     public UserMediaWriteService(WatchedItemRepository watchedRepository,
                                  WatchlistItemRepository watchlistRepository,
@@ -94,6 +98,10 @@ public class UserMediaWriteService {
     public FavoriteItem setFavorite(Long userId, MediaTarget target, boolean favorite,
                                     MediaSnapshotDto snapshot) {
         if (!favorite) {
+            if (pinRepository != null) {
+                pinRepository.deleteByUserIdAndItemTypeAndTmdbId(
+                        userId, target.type(), target.tmdbId());
+            }
             favoriteRepository.deleteByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumber(
                     userId, target.type(), target.tmdbId(), target.seasonNumber(), target.episodeNumber());
             return null;

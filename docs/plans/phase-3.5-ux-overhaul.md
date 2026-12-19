@@ -1,7 +1,7 @@
 
 # 🎬 Kino — Phase 3.5: Letterboxd UX & Public Discovery Overhaul
 
-> **Document version:** 1.1
+> **Document version:** 1.2
 > **Target domain:** `kino.riste-gjorgjiev.dev`
 > **Prerequisites:** Phase 1–3 complete (PostgreSQL + Flyway V1–V5, JWT auth, watchlist, favorites, 1–10 ratings, dated reviews, private profile)
 > **Status markers:** ✅ Done · 🚧 In progress · ⬜ Not started · ⏸️ Deferred to Phase 4+
@@ -29,7 +29,7 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
 | **S3** | Server-Side Browse Hub (`/films` & `/shows`) | TMDB `/discover` & `/trending` backend integration; single-page Letterboxd Browse hub with Year/Decade, Rating, Popular (week/month/all-time), Genre filters + inline search bar; ditch navbar dropdowns | ✅ |
 | **S4** | Watched Primitive & Unified Log Modal | `V6` Flyway migration (`watched_items` + typed diary entries), auto-watched/watchlist-removal rules, root log modal with title search, watched date, rewatch flag, half-star rating, Like and optional review; details and episode entry points | ✅ |
 | **S5** | Letterboxd-Style Detail Pages & Ratings Histogram | Full-bleed backdrop, 3-column layout, compact right-hand Action Panel (guest CTA vs member controls), tabbed `Cast | Crew | Details | Genres`, community ratings histogram, poster hover quick-actions | ✅ |
-| **S6** | Profile Overhaul, Diary View & Bug Fixes | `V7` Flyway migration (`profile_pinned_favorites` 4 slots), fix missing title/poster on Reviews tab, convert Ratings/Watched to dense poster grids, remove email from header, add Diary tab & profile histogram | ⬜ |
+| **S6** | Profile Overhaul, Diary View & Bug Fixes | `V7` profile overhaul (four Like-backed pins + review snapshots), repaired review metadata and 5-star displays, Profile Overview, dense Watched grid, chronological Diary, personal histogram and Watchlist quick-add | ✅ |
 | **S7** | Person Page Progress & Final QA Pass | Watched completion widget (`You've watched X of Y · Z%`) + role/media filter on `/person/:id`, mobile nav alignment, clean `docker compose down -v` migration check & E2E pass | ⬜ |
 
 ---
@@ -264,38 +264,25 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
 
 ---
 
-### Step 6 — Profile Overhaul, Diary View & Existing Bug Fixes ⬜
+### Step 6 — Profile Overhaul, Diary View & Existing Bug Fixes ✅
 
-**Goal:** Fix the current Profile bugs (missing review titles/posters, `9.5` score mismatch, exposed email) and align `/profile` with Letterboxd's Profile Overview, Watched grid, Diary, and Reviews layout.
+**Goal:** Fix the Profile bugs (missing review titles/posters, raw `9.5` score display, exposed email) and align `/profile` with Letterboxd's Profile Overview, Watched grid, Diary, and Reviews layout.
 
-#### Backend — Flyway Migration `V7__create_profile_favorites.sql`
-```sql
-CREATE TABLE profile_pinned_favorites (
-    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    slot_position   SMALLINT NOT NULL CHECK (slot_position BETWEEN 1 AND 4),
-    media_type      VARCHAR(16) NOT NULL,
-    tmdb_id         INTEGER NOT NULL,
-    title_snapshot  VARCHAR(255) NOT NULL,
-    poster_path     VARCHAR(255),
-    release_year    INTEGER,
-    PRIMARY KEY (user_id, slot_position),
-    UNIQUE (user_id, media_type, tmdb_id)
-);
-```
-- **Bug Fix — Reviews DTO:** Ensure `GET /api/reviews/me` (and all review responses) includes `title`, `posterPath`, `releaseYear`, `mediaType`, and `tmdbId` from stored snapshots so review cards always display the poster and clickable title.
-- **Profile Summary Endpoint (`GET /api/profile/summary`):**
-  - Return `watchedCount`, `watchedThisYearCount`, `watchlistCount`, `likesCount`, `ratingsCount`, `reviewsCount`, `averageStars` (`0.5–5.0` scale, **not** `1–10`), `ratingDistribution` (buckets `1..10`), and `pinnedFavorites` (up to 4 slots).
-  - Do **not** include `email` in the profile summary payload (serve `email` only from `/api/auth/me` for account settings).
-- **Pinned Favorites Endpoint:** `PUT /api/profile/favorites/{slot}` and `DELETE /api/profile/favorites/{slot}` (slots `1..4`).
-- **Diary Endpoint:** `GET /api/diary` returning paginated dated entries from `reviews` ordered by `watched_on DESC, created_at DESC`, filterable by `year` and `mediaType`. Include both `REVIEW` and `WATCH` entries here; keep the Reviews tab and all public review feeds restricted to `REVIEW`.
+#### Backend — Flyway Migration `V7__profile_overhaul.sql`
+- **Like-backed pins:** `profile_pinned_favorites` provides exactly four slots for current MOVIE/TV Likes, with owner/target uniqueness and user/Like delete cascades. Episodes cannot be pinned. `PUT /api/profile/favorites/{slot}` accepts `{favoriteItemId}`, replaces atomically, and rejects a target already pinned in another slot with `409`; DELETE is idempotent and never unlikes. Removing a Like removes its pin in the same transaction.
+- **Review-owned snapshots:** `reviews` gains `title`, `subtitle`, `poster_url`, `release_date`, and `vote_average`. New direct reviews and unified `REVIEW`/`WATCH` logs persist the authoritative server-resolved snapshot. Legacy rows backfill from exact-target local rows with null-safe episode matching and deterministic source priority; Flyway never calls TMDB. Bounded local-first/cached fallback remains best-effort for genuinely missing legacy metadata, with an intentional UI placeholder. `watched_on` remains `NOT NULL`.
+- **Review DTOs:** `GET /api/reviews/mine` (the existing canonical route) and other review responses expose `title`, `subtitle`, `posterUrl`, `releaseDate`, derived `releaseYear`, full target identity, raw historical `score`, and display-ready `ratingStars`. Private profile/Diary reads also include the current caller's nullable `liked` state. Public and personal Reviews feeds remain `REVIEW`-only.
+- **Profile Summary (`GET /api/profile/summary`):** returns `watchedCount`, `watchedThisYearCount`, `watchlistCount`, `likesCount`, `ratingsCount`, `reviewsCount`, current-rating `averageStars` (0.5–5.0, one decimal), zero-filled `ratingDistribution` buckets `1..10`, and exactly four `pinnedFavorites` slots. WATCHED uses current markers; THIS YEAR counts distinct full targets from current markers or any dated diary entry in the current UTC year, so rewatches do not inflate it and unmarked history is retained. Episodes remain separate targets. Email is not part of this payload; the visible leak was removed from the Angular header without changing auth contracts.
+- **Diary (`GET /api/diary`):** private, no-store, one-based pagination with optional watched `year` and exact `mediaType=MOVIE|TV|EPISODE`. Dated `REVIEW + WATCH` rows are ordered by `watched_on DESC, created_at DESC, id DESC`; historical scores and current Likes are batched. Public review feeds never include `WATCH`.
+- **Watched:** `GET /api/watched` keeps current-marker semantics and adds exact-target, REVIEW-only `hasReview`. Personal state is batch-hydrated once per page instead of queried per row; legacy remote snapshot reconciliation is capped.
 
 #### Frontend — `/profile` Redesign
 - **Header:** Avatar circle, username, `Edit Favorites` button, and right-aligned stat counters (`WATCHED`, `THIS YEAR`, `WATCHLIST`, `REVIEWS`) — **no email address displayed**. `⏸️ Phase 4 Hook`: slots for `Following` / `Followers`.
 - **Sub-Navigation Tabs:** `Profile` (overview) | `Watched` | `Diary` | `Reviews` | `Watchlist` | `Likes` *(+ `⏸️ Phase 4 Hook` disabled/future tabs: `Lists`, `Network`)*.
 - **Overview Tab (`Profile`) — 2-Column Layout:**
   - Left:
-    - **FAVORITE FILMS & SHOWS (4 Slots):** 4 large poster slots; clicking an empty slot or edit icon opens a quick title picker to pin/replace a favorite.
-    - **RECENT ACTIVITY:** 4 latest logged/watched posters with personal stars, heart, and review-lines icon underneath.
+    - **FAVORITE FILMS & SHOWS (4 Slots):** 4 large poster slots; clicking an empty slot or edit icon opens a quick picker of the member's current paged Likes to pin/replace a favorite. Unliking a pinned title warns and removes its pin; unpinning never unlikes.
+    - **RECENT ACTIVITY:** 4 latest current watched markers with personal stars, current heart, and exact-target review-lines icon underneath. Diary history remains a separate feed.
     - **RECENT REVIEWS:** Latest 2–3 reviews with poster thumbnail, clickable title + year, stars, watched/rewatched date, and review snippet.
   - Right Sidebar:
     - **WATCHLIST** 4-poster collage preview + total count linking to `/watchlist`.
@@ -308,13 +295,17 @@ CREATE TABLE profile_pinned_favorites (
 - **Reviews Tab (Bug Fix):**
   - Each row renders **poster on the left**, clickable **Title + Release Year**, stars, heart, `Watched / Rewatched <date>`, and review text (with edit/delete controls).
 - **Watchlist Page (`/watchlist`):**
-  - Upgrade to the dense poster grid + right sidebar containing quick **"Add a title"** inline search box (adds directly to watchlist) and existing type/sort controls.
+  - Upgrade to the dense poster grid + right sidebar containing quick **"Add a title"** inline search box (adds directly to watchlist) and existing type/sort controls. The client uses the API's `201` new / `200` existing status for accurate duplicate feedback, including titles absent from the visible page.
+- **Rating semantics:** Watched cards use current personal ratings; Diary/Review cards use historical entry scores and current Likes. Form values remain raw `1–10` only in the API/model, while every visible personal rating uses the `0.5–5.0` scale. External scores are explicitly labeled TMDB.
 
 #### Acceptance Criteria
-- [ ] Profile header no longer shows the user's email address.
-- [ ] Profile average score and all review/rating badges use the `0.5–5.0` scale consistently.
-- [ ] Reviews tab displays poster thumbnail and clickable title on every review card.
-- [ ] Users can pin/remove up to 4 favorites, view their Watched poster grid, and inspect their chronological Diary.
+- [x] Profile header no longer shows the user's email address.
+- [x] Profile average score and all review/rating badges use the `0.5–5.0` scale consistently.
+- [x] Reviews tab displays a poster thumbnail (or intentional unavailable-poster placeholder) and clickable title on every review card.
+- [x] Users can pin/remove up to 4 current Likes, view their current-marker Watched poster grid, and inspect their chronological mixed-type Diary.
+- [x] Watchlist supports dense browsing and inline add with accurate new/existing feedback; private routes and exact episode links remain intact.
+
+**S6 verification (2026-12-19):** 434 backend tests, 381 frontend unit tests and 31 Playwright flows pass, along with Angular production and Docker builds. The production build retains only the non-blocking initial-bundle warning (506.15 kB against the 500 kB warning budget; the configured error budget is 1 MB). Fresh V1–V7 PostgreSQL 18 boot passed twice with Hibernate validation. A populated V6 → V7 upgrade passed with zero exact-target review-backfill mismatches, distinct episode/parent metadata, `watched_on NOT NULL`, and verified pin slot, uniqueness, and Like-delete cascade constraints. Coverage includes review snapshot writes/fallback, robust distinct yearly counts, current versus historical ratings, mixed Diary ordering/filtering/privacy, batch Watched state, pin ownership/replacement/cleanup, 200/201 Watchlist duplicates, keyboard tabs, guest return URLs and 375px layouts.
 
 ---
 
@@ -333,8 +324,8 @@ CREATE TABLE profile_pinned_favorites (
 #### Final Verification Checklist
 - [ ] Fresh DB wipe & boot: `docker compose down -v && docker compose up -d --build` applies `V1`–`V7` cleanly with zero Flyway errors.
 - [ ] Guest E2E flow (Playwright): `/` landing → click popular poster → view details read-only → use navbar inline search → browse `/films` with Genre + Year filter → click `Sign In` CTA.
-- [ ] Member E2E flow (Playwright): register/login → `+ LOG` a film → verify auto-watched + removed from watchlist → pin to Top 4 Favorites → verify Profile Overview, Watched grid, Diary, Reviews (with poster & title), and Person page `% watched`.
-- [ ] Mobile viewport check: navbar, inline search dropdown, 3-column detail page stacking cleanly, and `+ LOG` modal usability at `375px` width.
+- [ ] Member E2E flow (Playwright): register/login → **Review or log...** a film → verify auto-watched + removed from watchlist → pin to Top 4 Favorites → verify Profile Overview, Watched grid, Diary, Reviews (with poster & title), and Person page `% watched`.
+- [ ] Mobile viewport check: navbar, inline search dropdown, 3-column detail page stacking cleanly, and **Review or log...** modal usability at `375px` width.
 
 ---
 

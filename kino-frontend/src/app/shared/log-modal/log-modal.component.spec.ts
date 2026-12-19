@@ -66,7 +66,14 @@ describe('LogModalComponent', () => {
       target,
       snapshot,
       personal: { inWatchlist: false, favorite: true, rating: 9, watched: true, logCount: 1 },
-      diaryEntry: { id: 1, body: 'Great film', entryType: 'REVIEW' },
+      diaryEntry: {
+        id: 1, itemType: 'MOVIE', mediaType: 'MOVIE', tmdbId: 550, detailId: 550,
+        authorId: 7, authorDisplayName: 'Member', body: 'Great film', score: 9, ratingStars: 4.5,
+        watchedOn: '2026-12-19', rewatch: false, createdAt: '2026-12-19T00:00:00Z',
+        updatedAt: '2026-12-19T00:00:00Z', mine: true, seasonNumber: null, episodeNumber: null,
+        entryType: 'REVIEW', title: 'Fight Club', subtitle: null, posterUrl: null,
+        releaseDate: '1999-10-15', releaseYear: 1999, liked: true,
+      },
       diaryEntryType: 'REVIEW',
       removedFromWatchlist: true,
     });

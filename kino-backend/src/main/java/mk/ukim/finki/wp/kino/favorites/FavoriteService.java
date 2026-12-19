@@ -10,8 +10,10 @@ import mk.ukim.finki.wp.kino.favorites.dto.AddFavoriteItemRequest;
 import mk.ukim.finki.wp.kino.favorites.dto.FavoriteEntryDto;
 import mk.ukim.finki.wp.kino.user.entity.FavoriteItem;
 import mk.ukim.finki.wp.kino.user.repository.FavoriteItemRepository;
+import mk.ukim.finki.wp.kino.user.repository.ProfilePinnedFavoriteRepository;
 import mk.ukim.finki.wp.kino.user.repository.UserRepository;
 import mk.ukim.finki.wp.kino.watchlist.MediaSnapshotService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -36,13 +38,23 @@ public class FavoriteService {
     private final FavoriteItemRepository repository;
     private final UserRepository userRepository;
     private final MediaSnapshotService snapshotService;
+    private final ProfilePinnedFavoriteRepository pins;
 
     public FavoriteService(FavoriteItemRepository repository,
                            UserRepository userRepository,
                            MediaSnapshotService snapshotService) {
+        this(repository, userRepository, snapshotService, null);
+    }
+
+    @Autowired
+    public FavoriteService(FavoriteItemRepository repository,
+                           UserRepository userRepository,
+                           MediaSnapshotService snapshotService,
+                           ProfilePinnedFavoriteRepository pins) {
         this.repository = repository;
         this.userRepository = userRepository;
         this.snapshotService = snapshotService;
+        this.pins = pins;
     }
 
     /** Idempotent: re-favoriting refreshes the display snapshot and keeps the row. */
@@ -86,6 +98,10 @@ public class FavoriteService {
 
     @Transactional
     public void remove(Long userId, Long itemId) {
+        // Pin cleanup and unlike share this transaction; a failure restores both.
+        if (pins != null) {
+            pins.deleteByUserIdAndFavoriteItemId(userId, itemId);
+        }
         if (repository.deleteByIdAndUserId(itemId, userId) == 0) {
             throw new NotFoundException("Favorite " + itemId + " was not found");
         }

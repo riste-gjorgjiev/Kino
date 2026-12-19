@@ -210,6 +210,25 @@ class RecentReviewServiceTest {
                         .map(java.lang.reflect.RecordComponent::getName).toList());
     }
 
+    @Test
+    void storedReviewSnapshotIsUsedWithoutRemoteResolution() {
+        Review stored = review(88, MediaItemType.MOVIE, 550, null, null,
+                Instant.parse("2026-12-19T00:00:00Z"));
+        stored.setTitle("Stored title");
+        stored.setSubtitle("Stored subtitle");
+        stored.setPosterUrl("/stored.jpg");
+        stored.setReleaseDate(LocalDate.of(1999, 10, 15));
+        stubSinglePage(List.of(stored));
+
+        RecentReviewDto result = service.recent().getFirst();
+
+        assertEquals("Stored title", result.title());
+        assertEquals("Stored subtitle", result.subtitle());
+        assertEquals("/stored.jpg", result.posterUrl());
+        assertEquals("1999-10-15", result.releaseDate());
+        verifyNoInteractions(snapshotService);
+    }
+
     private void stubSinglePage(List<Review> reviews) {
         when(repository.findAllByOrderByCreatedAtDescIdDesc(any(Pageable.class)))
                 .thenReturn(new PageImpl<>(reviews));

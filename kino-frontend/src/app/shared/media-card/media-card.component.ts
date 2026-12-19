@@ -17,9 +17,17 @@ export class MediaCardComponent {
   @Input({ required: true }) item!: MediaCardDto;
   /** Overrides the generated route for adapters such as saved episodes. */
   @Input() detailLink: any[] | null = null;
+  @Input() detailQueryParams: Record<string, string | number> | null = null;
   @Input() target: PersonalTarget | null | undefined;
   @Input() snapshot: MediaSnapshot | null = null;
   @Input() quickActions = true;
+  @Input() showPersonal = false;
+  @Input() personalStars: number | null = null;
+  @Input() stars: number | null | undefined = undefined;
+  @Input() displayStars: number | null | undefined = undefined;
+  @Input() liked: boolean | null = null;
+  @Input() hasReview: boolean | null = null;
+  @Input() beforeToggleFavorite: ((target: PersonalTarget, next: boolean) => boolean) | null = null;
   @Input() showType = false;
   @Input() showRating = true;
   @Input() typeLabel = '';
@@ -32,6 +40,7 @@ export class MediaCardComponent {
 
   @Output() removed = new EventEmitter<void>();
   @Output() retryHydration = new EventEmitter<PersonalTarget>();
+  @Output() personalChanged = new EventEmitter<void>();
 
   getDetailLink(): any[] {
     if (this.detailLink) return this.detailLink;

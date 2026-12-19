@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { Routes, Router, type RedirectFunction } from '@angular/router';
+import { Routes, Router, type CanActivateFn, type RedirectFunction } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guard';
 
 function legacyListRedirect(destination: 'films' | 'shows'): RedirectFunction {
@@ -8,6 +8,15 @@ function legacyListRedirect(destination: 'films' | 'shows'): RedirectFunction {
     const category = route.paramMap.get('category') ?? 'popular';
     return router.createUrlTree(['/', destination], {
       queryParams: { ...route.queryParams, category },
+    });
+  };
+}
+
+function profileTabRedirect(tab: 'diary' | 'likes' | 'watched'): CanActivateFn {
+  return route => {
+    const router = inject(Router);
+    return router.createUrlTree(['/profile'], {
+      queryParams: { ...route.queryParams, tab },
     });
   };
 }
@@ -69,6 +78,21 @@ export const routes: Routes = [
     path: 'watchlist',
     canActivate: [authGuard],
     loadComponent: () => import('./pages/watchlist/watchlist').then(m => m.Watchlist),
+  },
+  {
+    path: 'diary',
+    canActivate: [authGuard, profileTabRedirect('diary')],
+    children: [],
+  },
+  {
+    path: 'favorites',
+    canActivate: [authGuard, profileTabRedirect('likes')],
+    children: [],
+  },
+  {
+    path: 'ratings',
+    canActivate: [authGuard, profileTabRedirect('watched')],
+    children: [],
   },
   {
     path: 'profile',

@@ -37,6 +37,8 @@ public interface FavoriteItemRepository extends JpaRepository<FavoriteItem, Long
 
     List<FavoriteItem> findByUserIdAndTmdbIdInOrderByIdAsc(Long userId, Collection<Long> tmdbIds);
 
+    List<FavoriteItem> findByUserIdInAndTmdbIdInOrderByIdDesc(Collection<Long> userIds, Collection<Long> tmdbIds);
+
     @Query("select count(f) from FavoriteItem f where f.itemType = :itemType and f.tmdbId = :tmdbId " +
             "and f.seasonNumber is null and f.episodeNumber is null")
     long countByTarget(@Param("itemType") MediaItemType itemType, @Param("tmdbId") Long tmdbId);

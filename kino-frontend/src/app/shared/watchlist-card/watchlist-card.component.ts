@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { MediaItemType, WatchlistEntryDto } from '../../core/models/watchlist.models';
 import { MediaCardDto } from '../../core/models/media-card.dto';
 import { MediaCardComponent } from '../media-card/media-card.component';
+import { storedDetailLink, storedDetailQueryParams, storedMediaCard, storedTarget } from '../../core/models/stored-media.models';
 
 const TYPE_LABELS: Record<MediaItemType, string> = {
   MOVIE: 'Film',
@@ -31,14 +32,11 @@ export class WatchlistCardComponent {
   @Output() removed = new EventEmitter<WatchlistEntryDto>();
 
   get mediaItem(): MediaCardDto {
-    return {
-      id: this.entry.id,
-      mediaType: this.entry.mediaType,
-      title: this.entry.title,
-      posterUrl: this.entry.posterUrl,
-      rating: this.entry.rating,
-      date: this.entry.releaseDate,
-    };
+    return storedMediaCard(this.entry);
+  }
+
+  get target() {
+    return storedTarget(this.entry);
   }
 
   getRemoveLabel(): string {
@@ -47,9 +45,11 @@ export class WatchlistCardComponent {
 
   /** Episodes open their parent show; everything else opens its own details page. */
   getLink(): any[] {
-    return this.entry.mediaType === 'MOVIE'
-      ? ['/movies/details', this.entry.detailId]
-      : ['/tv/details', this.entry.detailId];
+    return storedDetailLink(this.entry);
+  }
+
+  getQueryParams(): Record<string, number> {
+    return storedDetailQueryParams(this.entry);
   }
 
   getTitle(): string {

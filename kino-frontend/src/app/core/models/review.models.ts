@@ -24,6 +24,14 @@ export interface ReviewDto {
   seasonNumber: number | null;
   episodeNumber: number | null;
   entryType?: 'REVIEW' | 'WATCH';
+  /** Snapshot metadata supplied by private review and diary reads. */
+  title: string | null;
+  subtitle: string | null;
+  posterUrl: string | null;
+  releaseDate: string | null;
+  releaseYear: number | null;
+  /** Current Like state, not the state at the time the entry was written. */
+  liked?: boolean | null;
 }
 
 export interface ReviewSummary {

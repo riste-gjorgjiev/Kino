@@ -1,1 +1,34 @@
-/* Watchlist layout and controls use the shared Tailwind design system. */
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.watchlist-layout,
+.watchlist-sidebar,
+.watchlist-grid {
+  min-width: 0;
+}
+
+.watchlist-sidebar {
+  position: relative;
+  z-index: 20;
+}
+
+.watchlist-grid > * {
+  min-width: 0;
+}
+
+@media (min-width: 1280px) {
+  .watchlist-sidebar {
+    position: sticky;
+    top: 5.5rem;
+    align-self: start;
+  }
+}
+
+@media (max-width: 639px) {
+  .add-panel {
+    position: relative;
+    z-index: 40;
+  }
+}

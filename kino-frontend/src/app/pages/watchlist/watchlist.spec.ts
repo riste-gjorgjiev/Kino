@@ -34,6 +34,15 @@ const movie: WatchlistEntryDto = {
   episodeNumber: null,
 };
 
+const searchMovie = {
+  id: 550,
+  mediaType: 'MOVIE' as const,
+  title: 'Fight Club',
+  posterUrl: null,
+  rating: 8.4,
+  date: '1999-10-15',
+};
+
 const episode: WatchlistEntryDto = {
   ...movie,
   id: 43,
@@ -293,5 +302,79 @@ describe('Watchlist page', () => {
 
     const buttons = [...element.querySelectorAll<HTMLButtonElement>('.pager button')];
     expect(buttons.map(b => b.disabled)).toEqual([true, true]);
+  });
+
+  it('adds a selected title once, refreshes personal state, count and visible rows', () => {
+    listRequest({}).flush(emptyPage);
+    fixture.detectChanges();
+
+    component.add(searchMovie);
+    component.add(searchMovie); // pending writes are idempotent in the UI
+    const request = http.expectOne(req => req.url === LIST_URL && req.method === 'PUT');
+    expect(request.request.body).toMatchObject({ mediaType: 'MOVIE', tmdbId: 550 });
+    request.flush(movie, { status: 201, statusText: 'Created' });
+    http.expectOne(`${LIST_URL}/count`).flush({ count: 1 });
+    listRequest({}).flush({ page: 1, totalPages: 1, items: [movie], totalResults: 1 });
+    fixture.detectChanges();
+
+    expect(text()).toContain('Fight Club added to your watchlist.');
+    expect(element.querySelectorAll('app-watchlist-card')).toHaveLength(1);
+  });
+
+  it('treats an existing saved title as an idempotent duplicate without another PUT', () => {
+    listRequest({}).flush({ page: 1, totalPages: 1, items: [movie], totalResults: 1 });
+    fixture.detectChanges();
+
+    component.add(searchMovie);
+    http.expectNone(req => req.url === LIST_URL && req.method === 'PUT');
+    http.expectOne(`${LIST_URL}/count`).flush({ count: 1 });
+    listRequest({}).flush({ page: 1, totalPages: 1, items: [movie], totalResults: 1 });
+    fixture.detectChanges();
+
+    expect(text()).toContain('Fight Club is already in your watchlist.');
+  });
+
+  it('uses a 200 response to recognize an existing title absent from the visible page', () => {
+    listRequest({}).flush(emptyPage);
+    fixture.detectChanges();
+
+    component.add(searchMovie);
+    http.expectOne(req => req.url === LIST_URL && req.method === 'PUT')
+      .flush(movie, { status: 200, statusText: 'OK' });
+    http.expectOne(`${LIST_URL}/count`).flush({ count: 1 });
+    listRequest({}).flush({ page: 1, totalPages: 1, items: [movie], totalResults: 1 });
+    fixture.detectChanges();
+
+    expect(text()).toContain('Fight Club is already in your watchlist.');
+    expect(text()).not.toContain('Fight Club added to your watchlist.');
+  });
+
+  it('handles a backend duplicate conflict as an idempotent refresh', () => {
+    listRequest({}).flush(emptyPage);
+    fixture.detectChanges();
+    component.add(searchMovie);
+    http.expectOne(req => req.url === LIST_URL && req.method === 'PUT').flush(
+      { message: 'Already saved' },
+      { status: 409, statusText: 'Conflict' },
+    );
+    http.expectOne(`${LIST_URL}/count`).flush({ count: 1 });
+    listRequest({}).flush({ page: 1, totalPages: 1, items: [movie], totalResults: 1 });
+    fixture.detectChanges();
+    expect(text()).toContain('Fight Club is already in your watchlist.');
+  });
+
+  it('shows an inline add error and keeps the current list when the write fails', () => {
+    listRequest({}).flush({ page: 1, totalPages: 1, items: [movie], totalResults: 1 });
+    fixture.detectChanges();
+    component.add({ ...searchMovie, id: 551, title: 'Another Film' });
+    http.expectOne(req => req.url === LIST_URL && req.method === 'PUT').flush(
+      { message: 'Could not save title' },
+      { status: 500, statusText: 'Server Error' },
+    );
+    fixture.detectChanges();
+
+    expect(text()).toContain('Could not save title');
+    expect(element.querySelectorAll('app-watchlist-card')).toHaveLength(1);
+    http.expectNone(`${LIST_URL}/count`);
   });
 });

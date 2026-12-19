@@ -57,7 +57,7 @@ cd kino-backend
 # http://localhost:8080  (API under /api, health at /actuator/health)
 ```
 
-First start logs Flyway applying `V1` through `V6`, then `Started KinoApplication`.
+First start logs Flyway applying `V1` through `V7`, then `Started KinoApplication`.
 
 Frontend (separate terminal):
 
@@ -87,14 +87,17 @@ a disposable database:
 ```bash
 docker compose up -d db
 cd kino-backend && KINO_JWT_SECRET=$(openssl rand -base64 48) ./mvnw spring-boot:run
-# look for "Successfully applied 6 migrations" and a clean startup (Hibernate validates the schema)
+# look for "Successfully applied 7 migrations" and a clean startup (Hibernate validates the schema)
 ```
 
 CI performs the empty-database boot twice. S4 also verified a populated V1–V5 → V6 upgrade on PostgreSQL
 18, including backfill deduplication, metadata fallback, legacy `REVIEW` rows, null-key uniqueness, and a
 second boot. S5 subsequently passed its eight summary/batch integration tests on a separate disposable
-PostgreSQL 18 database and a fresh V1–V6 Flyway boot with Hibernate validation. Use a separate disposable
-database for upgrade tests; do not wipe a development volume.
+PostgreSQL 18 database and a fresh V1–V6 Flyway boot with Hibernate validation. S6 verified a fresh V1–V7
+boot twice and a populated V6 → V7 upgrade on disposable PostgreSQL 18: exact-target review backfill had
+zero mismatches, episode/parent metadata stayed distinct, `watched_on` remained `NOT NULL`, and pin slot,
+uniqueness, and Like-delete cascade constraints passed. Use a separate disposable database for upgrade
+tests; do not wipe a development volume.
 
 Frontend:
 

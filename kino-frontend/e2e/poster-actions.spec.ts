@@ -256,6 +256,12 @@ test('failed poster Like removal rolls back optimistic state and pending-write l
     seasonNumber: null,
     episodeNumber: null,
     entryType: 'REVIEW',
+    title: 'Fight Club',
+    subtitle: null,
+    posterUrl: null,
+    releaseDate: '1999-10-15',
+    releaseYear: 1999,
+    liked: true,
   });
   await signIn(page);
   await page.goto('/movies/details/550');

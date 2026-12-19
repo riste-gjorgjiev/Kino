@@ -36,4 +36,6 @@ public interface WatchlistItemRepository extends JpaRepository<WatchlistItem, Lo
             Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber);
 
     List<WatchlistItem> findByUserIdAndTmdbIdInOrderByIdAsc(Long userId, Collection<Long> tmdbIds);
+
+    List<WatchlistItem> findByUserIdInAndTmdbIdInOrderByIdDesc(Collection<Long> userIds, Collection<Long> tmdbIds);
 }

@@ -8,7 +8,7 @@ Known issues, deferred work and follow-ups. Not a commitment — just so nothing
   - When re-applying, standardise on a single Kubernetes namespace (`kino-kiii`).
   - Verify the frontend build arg for the API URL before merging (the branch changed `environment.prod.ts` to `/api`; `main` now also does).
 - ✅ **CI on `main`.** `.github/workflows/ci.yml` runs the backend tests, a Flyway check against PostgreSQL 18, the frontend tests and both builds, and the mocked-API Playwright suite on every push and PR.
-- ✅ **Flyway verification in CI.** CI boots the app against a real `postgres:18-alpine` twice and inspects `flyway_schema_history` (currently V1–V6). S4 also passed a manual populated V5 → V6 upgrade with backfill assertions; automating that upgrade fixture in CI remains future work.
+- ✅ **Flyway verification in CI.** CI boots the app against a real `postgres:18-alpine` twice and inspects `flyway_schema_history` (currently V1–V7), including explicit V7 profile/review schema checks. S4 passed a populated V5 → V6 upgrade and S6 passed a populated V6 → V7 upgrade with exact-target backfill and pin-constraint assertions; automating those upgrade fixtures in CI remains future work.
 - ⏸️ **Auth hardening (Phase 5 / W19–W20).** Email verification, password reset, login rate limiting/account lockout, refresh-token cleanup job (`RefreshTokenService.deleteExpired` already exists, no scheduler yet), admin role, profile editing. Refresh tokens live in `localStorage`; httpOnly-cookie storage is a Phase 5 security-hardening candidate.
 - ✅ **Public read / private write.** Discovery, details, people, landing and public reviews are anonymous; writes and user-owned reads (including watched, logs and personal hydration) require JWT.
 
@@ -25,7 +25,8 @@ Known issues, deferred work and follow-ups. Not a commitment — just so nothing
 - **Auth tokens in localStorage.** Readable by any script on the page (XSS). Bounded by 15-minute access tokens and refresh rotation with replay detection.
 - **Legacy filtering scope.** Older `MediaFilterService` list endpoints still filter only the current TMDB page. The S3 Browse Hub uses server-side TMDB Discover/trending filters instead; do not reintroduce the old disclaimer on Browse.
 - **Log POST retries.** `POST /api/logs` is intentionally non-idempotent because each successful diary request appends an entry. The UI blocks double-submit and never auto-retries; a client idempotency key is a future hardening option.
-- **Watched-list personal metadata.** `GET /api/watched` currently assembles personal state per returned row. Batch it if this page becomes hot or the page size grows.
+- ✅ **Watched-list personal metadata.** `GET /api/watched` now uses one personal batch call per page and adds an exact-target, REVIEW-only `hasReview` flag. Legacy remote snapshot reconciliation is tightly capped; unavailable metadata retains an intentional UI fallback.
+- **Legacy review metadata is best-effort.** V7 stores snapshots on every new review/diary write and backfills existing rows from exact-target local data. Rows with no locally recoverable title may use bounded cached reconciliation; if the title is genuinely unavailable, the UI shows an Unknown title/poster placeholder rather than failing the feed.
 
 ## Tooling / repo
 
@@ -33,4 +34,4 @@ Known issues, deferred work and follow-ups. Not a commitment — just so nothing
 
 ## Docs
 
-- [ROADMAP.md](../ROADMAP.md) and the [Phase 3.5 execution plan](phase-3.5-ux-overhaul.md) are current through S5. S6–S7 remain open; full Profile Watched/Diary presentation is intentionally S6.
+- [ROADMAP.md](../ROADMAP.md) and the [Phase 3.5 execution plan](phase-3.5-ux-overhaul.md) are current through S6. S7 remains open for Person page progress and final clean-database/E2E verification.

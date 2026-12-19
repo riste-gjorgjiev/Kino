@@ -7,6 +7,7 @@ import mk.ukim.finki.wp.kino.reviews.dto.RecentReviewDto;
 import mk.ukim.finki.wp.kino.user.entity.Review;
 import mk.ukim.finki.wp.kino.user.repository.ReviewRepository;
 import mk.ukim.finki.wp.kino.watchlist.MediaSnapshotService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -29,10 +30,19 @@ public class RecentReviewService {
 
     private final ReviewRepository repository;
     private final MediaSnapshotService snapshotService;
+    private final ReviewMetadataService metadataService;
 
+    /** Original isolated-unit-test constructor; legacy rows use the direct cached fallback. */
     public RecentReviewService(ReviewRepository repository, MediaSnapshotService snapshotService) {
+        this(repository, snapshotService, null);
+    }
+
+    @Autowired
+    public RecentReviewService(ReviewRepository repository, MediaSnapshotService snapshotService,
+                               ReviewMetadataService metadataService) {
         this.repository = repository;
         this.snapshotService = snapshotService;
+        this.metadataService = metadataService;
     }
 
     @Transactional(readOnly = true)
@@ -63,15 +73,20 @@ public class RecentReviewService {
 
         // Metadata is intentionally resolved only after deduplication has
         // selected the final six, never for duplicate rows scanned past them.
+        Map<Review, MediaSnapshotDto> batch = metadataService == null
+                ? Map.of() : metadataService.snapshots(unique.values());
         List<RecentReviewDto> result = new ArrayList<>(unique.size());
         for (Review review : unique.values()) {
-            result.add(toDto(review));
+            result.add(metadataService == null ? toDto(review) : toDto(review, batch.get(review)));
         }
         return List.copyOf(result);
     }
 
     private RecentReviewDto toDto(Review review) {
-        MediaSnapshotDto snapshot = metadata(review);
+        return toDto(review, metadata(review));
+    }
+
+    private RecentReviewDto toDto(Review review, MediaSnapshotDto snapshot) {
         String title = snapshot == null || blank(snapshot.getTitle())
                 ? "Unknown title" : snapshot.getTitle();
         Long detailId = review.getItemType() == MediaItemType.EPISODE
@@ -98,6 +113,9 @@ public class RecentReviewService {
     }
 
     private MediaSnapshotDto metadata(Review review) {
+        if (!review.hasIncompleteSnapshot()) {
+            return review.toSnapshot();
+        }
         try {
             return snapshotService.resolve(review.getItemType(), review.getTmdbId(),
                     review.getSeasonNumber(), review.getEpisodeNumber());

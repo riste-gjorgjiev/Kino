@@ -17,6 +17,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import mk.ukim.finki.wp.kino.dto.api.MediaItemType;
+import mk.ukim.finki.wp.kino.dto.api.MediaSnapshotDto;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -67,8 +68,25 @@ public class Review {
     /** Optional historical 1–10 score, mirroring the ratings scale. */
     private Integer score;
 
+    /** Actual watch date; all review and diary writes supply one. */
     @Column(name = "watched_on", nullable = false)
     private LocalDate watchedOn;
+
+    /** Authoritative display metadata captured when this diary entry was written. */
+    @Column(length = 1000)
+    private String title;
+
+    @Column(length = 1000)
+    private String subtitle;
+
+    @Column(name = "poster_url", length = 1000)
+    private String posterUrl;
+
+    @Column(name = "release_date")
+    private LocalDate releaseDate;
+
+    @Column(name = "vote_average")
+    private Double voteAverage;
 
     @Column(nullable = false)
     private boolean rewatch;
@@ -78,6 +96,33 @@ public class Review {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt = Instant.now();
+
+    public void applySnapshot(MediaSnapshotDto snapshot) {
+        if (snapshot == null) return;
+        this.title = snapshot.getTitle();
+        this.subtitle = snapshot.getSubtitle();
+        this.posterUrl = snapshot.getPosterUrl();
+        this.releaseDate = parseDate(snapshot.getReleaseDate());
+        this.voteAverage = snapshot.getRating();
+    }
+
+    public MediaSnapshotDto toSnapshot() {
+        return new MediaSnapshotDto(title, subtitle, posterUrl,
+                releaseDate == null ? null : releaseDate.toString(), voteAverage);
+    }
+
+    public boolean hasIncompleteSnapshot() {
+        return title == null || title.isBlank();
+    }
+
+    private static LocalDate parseDate(String value) {
+        if (value == null || value.length() < 10) return null;
+        try {
+            return LocalDate.parse(value.substring(0, 10));
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
 
     @PrePersist
     void onCreate() {

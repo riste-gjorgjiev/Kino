@@ -78,7 +78,7 @@ export class WatchedService {
     );
   }
 
-  /** Paged history (20 rows server-side). No profile page is introduced in S4. */
+  /** Paged current watched markers (not full diary history). */
   list(params: WatchedListParams = {}): Observable<PagedResponseDto<WatchedEntryDto>> {
     const query: Record<string, string> = { page: String(params.page ?? 1) };
     if (params.mediaType) query['mediaType'] = params.mediaType;

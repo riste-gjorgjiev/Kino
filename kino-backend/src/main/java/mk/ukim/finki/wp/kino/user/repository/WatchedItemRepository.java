@@ -28,6 +28,17 @@ public interface WatchedItemRepository extends JpaRepository<WatchedItem, Long> 
 
     List<WatchedItem> findByUserIdAndTmdbIdInOrderByIdAsc(Long userId, Collection<Long> tmdbIds);
 
+    long countByUserId(Long userId);
+
+    @Query("select w from WatchedItem w where w.user.id = :userId " +
+            "and w.lastWatchedOn >= :startDate and w.lastWatchedOn < :endDate")
+    List<WatchedItem> findByUserIdAndLastWatchedOnRange(@Param("userId") Long userId,
+                                                         @Param("startDate") LocalDate startDate,
+                                                         @Param("endDate") LocalDate endDate);
+
+    /** Batch local-first legacy metadata lookup; exact owner/target matching happens in the service. */
+    List<WatchedItem> findByUserIdInAndTmdbIdInOrderByIdDesc(Collection<Long> userIds, Collection<Long> tmdbIds);
+
     @Query(value = """
             select w from WatchedItem w
             left join Rating r on r.user.id = w.user.id

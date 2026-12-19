@@ -1,6 +1,8 @@
 <app-media-card
   [item]="mediaItem"
   [detailLink]="getLink()"
+  [detailQueryParams]="getQueryParams()"
+  [target]="target"
   [quickActions]="false"
   [showType]="true"
   [typeLabel]="getTypeLabel()"

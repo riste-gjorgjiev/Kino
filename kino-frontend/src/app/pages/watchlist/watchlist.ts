@@ -8,9 +8,14 @@ import { describeError } from '../../core/forms/describe-error';
 import {
   MediaItemType,
   WatchlistEntryDto,
+  watchlistKey,
 } from '../../core/models/watchlist.models';
+import { MediaCardDto } from '../../core/models/media-card.dto';
+import { PersonalTarget, personalTargetForCard } from '../../core/models/personal.models';
+import { PersonalService } from '../../core/personal/personal.service';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { WatchlistCardComponent } from '../../shared/watchlist-card/watchlist-card.component';
+import { SearchAutocompleteComponent } from '../../shared/search-autocomplete/search-autocomplete.component';
 
 type TypeFilter = MediaItemType | 'ALL';
 type SortBy = 'added' | 'title' | 'releaseDate' | 'rating';
@@ -32,7 +37,7 @@ const SORT_OPTIONS: { value: SortBy; label: string }[] = [
   { value: 'added', label: 'Recently added' },
   { value: 'title', label: 'Title' },
   { value: 'releaseDate', label: 'Release date' },
-  { value: 'rating', label: 'Rating' },
+  { value: 'rating', label: 'TMDB rating' },
 ];
 
 const SORTS: SortBy[] = ['added', 'title', 'releaseDate', 'rating'];
@@ -44,7 +49,7 @@ const SORTS: SortBy[] = ['added', 'title', 'releaseDate', 'rating'];
 @Component({
   selector: 'app-watchlist',
   standalone: true,
-  imports: [NgClass, FormsModule, RouterLink, SkeletonLoaderComponent, WatchlistCardComponent],
+  imports: [NgClass, FormsModule, RouterLink, SkeletonLoaderComponent, WatchlistCardComponent, SearchAutocompleteComponent],
   templateUrl: './watchlist.html',
   styleUrl: './watchlist.css',
 })
@@ -66,6 +71,11 @@ export class Watchlist implements OnInit, OnDestroy {
   /** Per-row error messages, keyed by row id. */
   rowErrors = new Map<number, string>();
 
+  adding = false;
+  addingTitle = '';
+  addError = '';
+  addMessage = '';
+
   /**
    * Each load gets the next sequence number. A response only touches the view if
    * its request is still the latest, so a removal-triggered reload can invalidate
@@ -79,6 +89,7 @@ export class Watchlist implements OnInit, OnDestroy {
     private route: ActivatedRoute,
     private router: Router,
     private watchlist: WatchlistService,
+    private personal: PersonalService,
   ) {}
 
   /** True until the first response arrives. */
@@ -125,12 +136,16 @@ export class Watchlist implements OnInit, OnDestroy {
   remove(entry: WatchlistEntryDto): void {
     if (this.removingId !== null) return;
 
+    const target = targetOf(entry);
     this.removingId = entry.id;
     this.rowErrors.delete(entry.id);
 
-    this.watchlist.removeById(entry.id, targetOf(entry)).subscribe({
+    this.watchlist.removeById(entry.id, target).subscribe({
       next: () => {
         this.removingId = null;
+        if (this.personal.state(target)) {
+          this.personal.update(target, { inWatchlist: false }, { watchlistItemId: null });
+        }
         this.watchlist.loadCount();
         // Rows shift after a removal: reload in place. Navigating to the same URL is a
         // no-op in the router, so it would never refresh the grid.
@@ -141,6 +156,63 @@ export class Watchlist implements OnInit, OnDestroy {
         this.rowErrors.set(entry.id, describeError(error, 'Could not remove this title. Please try again.'));
       },
     });
+  }
+
+  /** Adds a movie/show from the inline autocomplete, with duplicate protection. */
+  add(item: MediaCardDto): void {
+    if (this.adding) return;
+    const target = personalTargetForCard(item);
+    if (!target) {
+      this.addError = 'Only movies and TV shows can be added to your watchlist.';
+      this.addMessage = '';
+      return;
+    }
+    this.addingTitle = item.title;
+    this.addError = '';
+    this.addMessage = '';
+    if (this.contains(target)) {
+      this.finishDuplicate(target, item.title);
+      return;
+    }
+
+    this.adding = true;
+    this.watchlist.addDetailed(target).subscribe({
+      next: ({ entry, created }) => {
+        this.adding = false;
+        this.personal.update(target, { inWatchlist: true }, { watchlistItemId: entry.id });
+        if (!created) {
+          this.finishDuplicate(target, item.title);
+          return;
+        }
+        this.addMessage = `${item.title} added to your watchlist.`;
+        this.watchlist.loadCount();
+        this.load();
+      },
+      error: (error: unknown) => {
+        this.adding = false;
+        if (this.isDuplicate(error)) this.finishDuplicate(target, item.title);
+        else this.addError = describeError(error, 'Could not add this title. Please try again.');
+      },
+    });
+  }
+
+  private contains(target: PersonalTarget): boolean {
+    const key = watchlistKey(target);
+    return this.watchlist.isSaved(target) || this.items.some(item => watchlistKey(targetOf(item)) === key);
+  }
+
+  private isDuplicate(error: unknown): boolean {
+    const candidate = error as { status?: number; error?: { message?: string }; message?: string };
+    const message = `${candidate?.error?.message ?? ''} ${candidate?.message ?? ''}`;
+    return candidate?.status === 409 || /already|duplicate/i.test(message);
+  }
+
+  private finishDuplicate(target: PersonalTarget, title: string): void {
+    if (this.personal.state(target)) this.personal.update(target, { inWatchlist: true });
+    this.addMessage = `${title} is already in your watchlist.`;
+    this.addError = '';
+    this.watchlist.loadCount();
+    this.load();
   }
 
   load(): void {

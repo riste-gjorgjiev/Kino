@@ -68,6 +68,17 @@ describe('WatchlistService', () => {
     expect(service.count()).toBe(1);
   });
 
+  it('distinguishes a new 201 save from an idempotent 200 existing row', async () => {
+    const target = { mediaType: 'MOVIE' as const, tmdbId: 550 };
+    const created = firstValueFrom(service.addDetailed(target));
+    http.expectOne(`${environment.apiUrl}/watchlist`).flush(movie, { status: 201, statusText: 'Created' });
+    await expect(created).resolves.toEqual({ entry: movie, created: true });
+
+    const existing = firstValueFrom(service.addDetailed(target));
+    http.expectOne(`${environment.apiUrl}/watchlist`).flush(movie, { status: 200, statusText: 'OK' });
+    await expect(existing).resolves.toEqual({ entry: movie, created: false });
+  });
+
   it('remove deletes by the id captured when the title was added', async () => {
     const added = firstValueFrom(service.add({ mediaType: 'MOVIE', tmdbId: 550 }));
     http.expectOne(`${environment.apiUrl}/watchlist`).flush(movie);

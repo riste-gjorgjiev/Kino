@@ -11,107 +11,97 @@
     }
   </header>
 
-  <nav
-    class="type-tabs scrollbar-none flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-white/8 bg-[#141923] p-1"
-    aria-label="Filter by type"
-  >
-    @for (tab of typeTabs; track tab.value) {
-      <button
-        type="button"
-        class="type-tab inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-        [class.active]="type === tab.value"
-        [ngClass]="type === tab.value
-          ? 'border-violet-500 bg-violet-600 text-white shadow-lg shadow-violet-950/20'
-          : 'border-white/8 bg-[#141923] text-gray-300 hover:border-white/15 hover:bg-[#1D2432] hover:text-white'"
-        [attr.aria-pressed]="type === tab.value"
-        (click)="setType(tab.value)"
-      >{{ tab.label }}</button>
-    }
-  </nav>
-
-  <div class="toolbar flex flex-col gap-4 rounded-xl border border-white/8 bg-[#141923] p-4 lg:flex-row lg:items-end lg:justify-between">
-    <div class="sort-group flex flex-col gap-3 sm:flex-row sm:items-end">
-      <div class="w-full sm:w-56">
-        <label class="form-label" for="sort-by">Sort by</label>
-        <select
-          id="sort-by"
-          class="form-control"
-          [ngModel]="sortBy"
-          (ngModelChange)="setSortBy($event)"
-        >
-          @for (option of sortOptions; track option.value) {
-            <option [value]="option.value">{{ option.label }}</option>
+  <div class="watchlist-layout grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+    <main class="min-w-0">
+      @if (loading) {
+        <div class="loading grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6" aria-label="Loading watchlist" aria-busy="true">
+          <span class="sr-only">Loading...</span>
+          <app-skeleton-loader variant="card" [count]="10" />
+        </div>
+      } @else if (error) {
+        <section class="error mx-auto my-2 max-w-2xl rounded-xl border border-rose-500/20 bg-[#141923] px-6 py-12 text-center shadow-xl shadow-black/10" role="alert">
+          <p class="mx-auto mt-5 max-w-md text-sm leading-relaxed text-rose-200">{{ error }}</p>
+          <button type="button" class="retry-btn btn-primary mt-6" (click)="retry()">Retry</button>
+        </section>
+      } @else if (items.length === 0) {
+        <section class="empty mx-auto my-2 max-w-2xl rounded-xl border border-white/8 bg-[#141923] px-6 py-12 text-center shadow-xl shadow-black/10">
+          @if (type === 'ALL') {
+            <p class="mt-5 text-lg font-semibold tracking-tight text-gray-100">Your watchlist is empty.</p>
+            <p class="empty-hint mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-400">Use <strong>Add a title</strong> to save a film or show, or browse <a routerLink="/films" class="font-medium text-violet-300 underline">films</a> and <a routerLink="/shows" class="font-medium text-violet-300 underline">TV shows</a>.</p>
+          } @else {
+            <p class="mt-5 text-lg font-semibold tracking-tight text-gray-100">Nothing saved in this category yet.</p>
+            <p class="empty-hint mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-400">Try another tab, or save something new.</p>
           }
-        </select>
-      </div>
-
-      <button
-        type="button"
-        class="order-btn btn-secondary w-full sm:w-auto"
-        [attr.aria-label]="sortOrder === 'desc' ? 'Sort descending, switch to ascending' : 'Sort ascending, switch to descending'"
-        (click)="setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc')"
-      >{{ sortOrder === 'desc' ? '↑↓ Descending' : '↑↓ Ascending' }}</button>
-    </div>
-
-    <nav class="pager flex flex-wrap items-center justify-center gap-2 sm:gap-3 lg:justify-end" aria-label="Watchlist pages">
-      <button type="button" class="btn-secondary px-3" (click)="prev()" [disabled]="page === 1 || loading">Prev</button>
-      <span class="min-w-24 text-center text-sm font-medium text-gray-400">Page {{ page }} / {{ totalPages }}</span>
-      <button type="button" class="btn-secondary px-3" (click)="next()" [disabled]="page === totalPages || loading">Next</button>
-    </nav>
-  </div>
-
-  @if (loading) {
-    <div
-      class="loading grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5"
-      aria-label="Loading watchlist"
-      aria-busy="true"
-    >
-      <span class="sr-only">Loading...</span>
-      <app-skeleton-loader variant="card" [count]="10" />
-    </div>
-  } @else if (error) {
-    <section
-      class="error mx-auto my-2 max-w-2xl rounded-xl border border-rose-500/20 bg-[#141923] px-6 py-12 text-center shadow-xl shadow-black/10"
-      role="alert"
-    >
-      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-rose-500/20 bg-rose-500/10 text-rose-300" aria-hidden="true">
-        <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 7v6m0 4h.01" stroke-linecap="round" />
-        </svg>
-      </div>
-      <p class="mx-auto mt-5 max-w-md text-sm leading-relaxed text-rose-200">{{ error }}</p>
-      <button type="button" class="retry-btn btn-primary mt-6" (click)="retry()">Retry</button>
-    </section>
-  } @else if (items.length === 0) {
-    <section class="empty mx-auto my-2 max-w-2xl rounded-xl border border-white/8 bg-[#141923] px-6 py-12 text-center shadow-xl shadow-black/10">
-      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-white/8 bg-[#1D2432] text-gray-400" aria-hidden="true">
-        <svg class="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
-          <path d="M6 4.5A1.5 1.5 0 0 1 7.5 3h9A1.5 1.5 0 0 1 18 4.5V21l-6-4-6 4V4.5Z" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </div>
-      @if (type === 'ALL') {
-        <p class="mt-5 text-lg font-semibold tracking-tight text-gray-100">Your watchlist is empty.</p>
-        <p class="empty-hint mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-400">
-          Browse <a routerLink="/films" class="font-medium text-violet-300 underline decoration-violet-500/40 underline-offset-4 transition-colors hover:text-violet-200">films</a>
-          or <a routerLink="/shows" class="font-medium text-violet-300 underline decoration-violet-500/40 underline-offset-4 transition-colors hover:text-violet-200">TV shows</a>
-          and hit ＋ to save them here.
-        </p>
+        </section>
       } @else {
-        <p class="mt-5 text-lg font-semibold tracking-tight text-gray-100">Nothing saved in this category yet.</p>
-        <p class="empty-hint mx-auto mt-2 max-w-md text-sm leading-relaxed text-gray-400">Try another tab, or save something new.</p>
+        <div class="watchlist-grid grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6">
+          @for (item of items; track item.id) {
+            <app-watchlist-card
+              [entry]="item"
+              [removing]="removingId === item.id"
+              [error]="rowErrors.get(item.id) ?? ''"
+              (removed)="remove($event)"
+            />
+          }
+        </div>
       }
-    </section>
-  } @else {
-    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5">
-      @for (item of items; track item.id) {
-        <app-watchlist-card
-          [entry]="item"
-          [removing]="removingId === item.id"
-          [error]="rowErrors.get(item.id) ?? ''"
-          (removed)="remove($event)"
-        />
-      }
-    </div>
-  }
+
+      <nav class="pager mt-6 flex flex-wrap items-center justify-center gap-2 sm:gap-3" aria-label="Watchlist pages">
+        <button type="button" class="btn-secondary px-3" (click)="prev()" [disabled]="page === 1 || loading">Prev</button>
+        <span class="min-w-24 text-center text-sm font-medium text-gray-400">Page {{ page }} / {{ totalPages }}</span>
+        <button type="button" class="btn-secondary px-3" (click)="next()" [disabled]="page === totalPages || loading">Next</button>
+      </nav>
+    </main>
+
+    <aside class="watchlist-sidebar order-first min-w-0 space-y-4 xl:order-none" aria-label="Watchlist controls">
+      <section class="add-panel rounded-xl border border-violet-400/20 bg-[#141923] p-4" aria-labelledby="add-title-heading">
+        <h2 id="add-title-heading" class="text-sm font-semibold text-gray-100">Add a title</h2>
+        <p class="mt-1 text-xs leading-relaxed text-gray-400">Search movies and TV shows, then select a result.</p>
+        <div class="relative z-30 mt-3">
+          <app-search-autocomplete
+            inputId="watchlist-add-search"
+            placeholder="Add a title…"
+            [navigateOnSelect]="false"
+            [includePeople]="false"
+            [showSeeAll]="false"
+            [allowSubmitAll]="false"
+            (selected)="add($event)"
+          />
+        </div>
+        @if (adding) {<p class="add-pending mt-3 text-sm text-violet-300" role="status">Adding {{ addingTitle }}…</p>}
+        @if (addMessage) {<p class="add-message mt-3 rounded-lg bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300" role="status">{{ addMessage }}</p>}
+        @if (addError) {<p class="add-error mt-3 rounded-lg bg-rose-500/10 px-3 py-2 text-sm text-rose-300" role="alert">{{ addError }}</p>}
+      </section>
+
+      <nav class="type-tabs scrollbar-none flex max-w-full gap-1 overflow-x-auto rounded-full border border-white/8 bg-[#141923] p-1 xl:flex-col xl:rounded-xl" aria-label="Filter by type">
+        @for (tab of typeTabs; track tab.value) {
+          <button
+            type="button"
+            class="type-tab inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 xl:w-full xl:justify-between xl:rounded-lg"
+            [class.active]="type === tab.value"
+            [ngClass]="type === tab.value ? 'border-violet-500 bg-violet-600 text-white shadow-lg shadow-violet-950/20' : 'border-white/8 bg-[#141923] text-gray-300 hover:border-white/15 hover:bg-[#1D2432] hover:text-white'"
+            [attr.aria-pressed]="type === tab.value"
+            (click)="setType(tab.value)"
+          >{{ tab.label }}</button>
+        }
+      </nav>
+
+      <div class="toolbar flex flex-col gap-4 rounded-xl border border-white/8 bg-[#141923] p-4">
+        <div class="sort-group flex flex-col gap-3">
+          <div class="w-full">
+            <label class="form-label" for="sort-by">Sort by</label>
+            <select id="sort-by" class="form-control" [ngModel]="sortBy" (ngModelChange)="setSortBy($event)">
+              @for (option of sortOptions; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+            <p class="mt-1 text-[11px] text-gray-500">Rating sorting uses the TMDB rating.</p>
+          </div>
+          <button type="button" class="order-btn btn-secondary w-full" [attr.aria-label]="sortOrder === 'desc' ? 'Sort descending, switch to ascending' : 'Sort ascending, switch to descending'" (click)="setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc')">
+            {{ sortOrder === 'desc' ? '↑↓ Descending' : '↑↓ Ascending' }}
+          </button>
+        </div>
+      </div>
+    </aside>
+  </div>
 </div>

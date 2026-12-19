@@ -1,27 +1,106 @@
 :host {
   display: block;
+  min-width: 0;
 }
 
-/* Center both glyphs, then clip only the filled layer for fractional scores. */
-.star {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1em;
-  color: #4b5563;
+.profile-page,
+.profile-page * {
+  box-sizing: border-box;
 }
 
-.star::before {
-  content: '★';
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #f59e0b;
-  line-height: 1;
-  white-space: nowrap;
-  pointer-events: none;
-  clip-path: inset(0 calc(100% - var(--fill, 0%)) 0 0);
+.profile-page {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.tab.active {
+  border-color: #8b5cf6;
+  background: #7c3aed;
+  color: white;
+  box-shadow: 0 10px 25px rgb(76 29 149 / 0.25);
+}
+
+.overview-grid,
+.overview-main,
+.overview-side,
+.tab-section,
+.review-card,
+.review-content,
+.diary-info,
+.watched-card,
+.like-card {
+  min-width: 0;
+}
+
+.overview-posters app-media-card,
+.watched-grid app-media-card,
+.likes-grid app-watchlist-card {
+  display: block;
+  min-width: 0;
+}
+
+.pin-slot img,
+.review-poster img,
+.diary-poster img {
+  max-width: 100%;
+}
+
+.pin-candidate .pin-action {
+  white-space: normal;
+  text-align: center;
+}
+
+.diary-day {
+  font-variant-numeric: tabular-nums;
+}
+
+.review-body {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 639px) {
+  .pin-candidate {
+    flex-wrap: wrap;
+  }
+
+  .pin-candidate .pin-action {
+    width: 100%;
+  }
+
+  .diary-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .diary-info {
+    flex-basis: calc(100% - 7.5rem);
+  }
+
+  .review-layout {
+    width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .profile-head {
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+
+  .diary-info {
+    flex-basis: 100%;
+  }
+
+  .diary-row .diary-poster {
+    margin-left: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .profile-page *,
+  .profile-page *::before,
+  .profile-page *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
 }

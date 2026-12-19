@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, map, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { FavoriteEntryDto, PersonalTarget, personalKey } from '../models/personal.models';
+import { storedTarget } from '../models/stored-media.models';
 
 /**
  * The signed-in user's favorites, kept as a set of keys so every toggle on a page
@@ -96,11 +97,11 @@ export class FavoriteService {
   }
 }
 
-/** The save target a stored row represents (episodes point at their show id). */
-export function targetOfEntry(entry: FavoriteEntryDto | { itemType: string; detailId: number; tmdbId: number; seasonNumber: number | null; episodeNumber: number | null }): PersonalTarget {
-  return entry.itemType === 'EPISODE'
-    ? { mediaType: 'EPISODE', tmdbId: entry.detailId, seasonNumber: entry.seasonNumber, episodeNumber: entry.episodeNumber }
-    : { mediaType: entry.itemType as PersonalTarget['mediaType'], tmdbId: entry.tmdbId };
+/** The save target a stored row represents, using TMDB rather than row ids. */
+export function targetOfEntry(entry: FavoriteEntryDto | { itemType: string; mediaType?: 'MOVIE' | 'TV' | 'PERSON'; detailId: number; tmdbId: number; seasonNumber: number | null; episodeNumber: number | null }): PersonalTarget {
+  const target = storedTarget(entry);
+  if (!target) throw new Error('Favorite row has no valid personal target');
+  return target;
 }
 
 /** The request body shared by the favorites and ratings endpoints. */

@@ -10,6 +10,7 @@ import mk.ukim.finki.wp.kino.media.MediaTarget;
 import mk.ukim.finki.wp.kino.media.UserMediaWriteService;
 import mk.ukim.finki.wp.kino.personal.PersonalStateService;
 import mk.ukim.finki.wp.kino.reviews.ReviewService;
+import mk.ukim.finki.wp.kino.reviews.dto.ReviewDto;
 import mk.ukim.finki.wp.kino.user.entity.Review;
 import mk.ukim.finki.wp.kino.user.entity.ReviewEntryType;
 import mk.ukim.finki.wp.kino.user.repository.ReviewRepository;
@@ -89,6 +90,7 @@ public class LogService {
             diaryEntry.setSeasonNumber(target.seasonNumber());
             diaryEntry.setEpisodeNumber(target.episodeNumber());
             diaryEntry.setEntryType(entryType);
+            diaryEntry.applySnapshot(snapshot);
             diaryEntry.setBody(body == null ? "" : body);
             diaryEntry.setScore(request.rating());
             diaryEntry.setWatchedOn(effectiveWatchDate);
@@ -97,9 +99,13 @@ public class LogService {
         }
 
         PersonalStateDto personal = personalStateService.get(userId, target);
+        ReviewDto diaryDto = null;
+        if (diaryEntry != null) {
+            diaryDto = ReviewService.toDto(diaryEntry, userId);
+            diaryDto.setLiked(personal.isFavorite());
+        }
         return new LogResponseDto(MediaTargetDto.from(target), snapshot, personal,
-                diaryEntry == null ? null : ReviewService.toDto(diaryEntry, userId), entryType,
-                mark.removedFromWatchlist());
+                diaryDto, entryType, mark.removedFromWatchlist());
     }
 
     private static String normalizeBody(String value) {

@@ -1,116 +1,146 @@
-<div class="poster-shell group/poster relative aspect-[2/3] overflow-hidden rounded-t-xl bg-[#1D2432]">
-  <a
-    class="poster-link block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500"
-    [routerLink]="detailRoute"
-    [attr.aria-label]="'View ' + titleYear"
-    [attr.title]="titleYear"
-  >
-    <img
-      class="poster h-full w-full object-cover transition-transform duration-300 group-hover/poster:scale-105"
-      [src]="item.posterUrl || 'assets/no-poster.png'"
-      [alt]="item.title || 'Unknown Title'"
-      loading="lazy"
-    />
-    <span class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/60 to-transparent" aria-hidden="true"></span>
-    <ng-content />
-  </a>
+<div class="poster-card min-w-0">
+  <div class="poster-shell group/poster relative aspect-[2/3] overflow-hidden rounded-t-xl bg-[#1D2432]">
+    <a
+      class="poster-link block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500"
+      [routerLink]="detailRoute"
+      [queryParams]="detailQueryParams"
+      [attr.aria-label]="'View ' + titleYear"
+      [attr.title]="titleYear"
+    >
+      <img
+        class="poster h-full w-full object-cover transition-transform duration-300 group-hover/poster:scale-105"
+        [src]="item.posterUrl || 'assets/no-poster.png'"
+        [alt]="item.title || 'Unknown Title'"
+        loading="lazy"
+      />
+      <span class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/60 to-transparent" aria-hidden="true"></span>
+      <ng-content />
+    </a>
 
-  @if (showActions()) {
-    @if (actionTarget; as target) {
-      <div class="poster-actions absolute inset-x-2 bottom-2 z-30" data-poster-actions>
-        @if (hydrating()) {
-          <span class="action-loading absolute bottom-12 left-1/2 -translate-x-1/2 rounded-full bg-black/75 px-2 py-1 text-[10px] text-gray-300" role="status">
-            <span class="mr-1 inline-block h-2 w-2 animate-spin rounded-full border border-gray-400 border-t-transparent" aria-hidden="true"></span>
-            Loading actions…
-          </span>
-        }
+    @if (showActions()) {
+      @if (actionTarget; as target) {
+        <div class="poster-actions absolute inset-x-2 bottom-2 z-30" data-poster-actions>
+          @if (hydrating()) {
+            <span class="action-loading absolute bottom-12 left-1/2 -translate-x-1/2 rounded-full bg-black/75 px-2 py-1 text-[10px] text-gray-300" role="status">
+              <span class="mr-1 inline-block h-2 w-2 animate-spin rounded-full border border-gray-400 border-t-transparent" aria-hidden="true"></span>
+              Loading actions…
+            </span>
+          }
 
-        @if (hydrationError(); as hydrationError) {
-          <div class="absolute inset-x-0 bottom-12 rounded-lg border border-rose-400/30 bg-black/90 p-2 text-center text-[11px] text-rose-200" role="alert">
-            <p class="line-clamp-2">{{ hydrationError }}</p>
-            <button type="button" class="mt-1 font-semibold text-white underline" (click)="retry()">Retry actions</button>
+          @if (hydrationError(); as hydrationError) {
+            <div class="absolute inset-x-0 bottom-12 rounded-lg border border-rose-400/30 bg-black/90 p-2 text-center text-[11px] text-rose-200" role="alert">
+              <p class="line-clamp-2">{{ hydrationError }}</p>
+              <button type="button" class="mt-1 font-semibold text-white underline" (click)="retry()">Retry actions</button>
+            </div>
+          }
+
+          @if (error(); as actionError) {
+            <p class="absolute inset-x-0 bottom-12 rounded-lg bg-black/90 p-2 text-center text-[11px] text-rose-200" role="alert">{{ actionError }}</p>
+          }
+
+          <div class="quick-pill mx-auto flex w-fit items-center rounded-full border border-white/15 bg-[#0B0E14]/95 p-1 shadow-xl shadow-black/40 backdrop-blur-md">
+            <button
+              type="button"
+              class="quick-action inline-flex h-9 w-9 items-center justify-center rounded-full text-gray-300 transition-colors hover:bg-white/10 hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
+              [class.text-emerald-300]="personalState()?.watched"
+              [class.bg-emerald-500/15]="personalState()?.watched"
+              [disabled]="!ready() || busy()"
+              [attr.aria-pressed]="personalState()?.watched ?? false"
+              [attr.aria-label]="personalState()?.watched ? 'Remove watched marker' : 'Mark watched'"
+              [attr.title]="personalState()?.watched ? 'Watched · remove marker' : 'Mark watched'"
+              (click)="toggleWatched()"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.75" />@if (!personalState()?.watched) {<path d="m4 4 16 16" />}</svg>
+            </button>
+            <button
+              type="button"
+              class="quick-action inline-flex h-9 w-9 items-center justify-center rounded-full text-gray-300 transition-colors hover:bg-white/10 hover:text-rose-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-not-allowed disabled:opacity-40"
+              [class.text-rose-300]="personalState()?.favorite"
+              [class.bg-rose-500/15]="personalState()?.favorite"
+              [disabled]="!ready() || busy()"
+              [attr.aria-pressed]="personalState()?.favorite ?? false"
+              [attr.aria-label]="personalState()?.favorite ? 'Remove Like' : 'Like'"
+              [attr.title]="personalState()?.favorite ? 'Liked' : 'Like'"
+              (click)="toggleFavorite()"
+            ><span class="text-lg leading-none" aria-hidden="true">{{ personalState()?.favorite ? '♥' : '♡' }}</span></button>
+            <button
+              #popoverTrigger
+              type="button"
+              class="quick-action inline-flex h-9 w-9 items-center justify-center rounded-full text-lg leading-none text-gray-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:cursor-not-allowed disabled:opacity-40"
+              [disabled]="!ready() || busy()"
+              [attr.aria-label]="'More actions for ' + titleYear"
+              [attr.aria-expanded]="open()"
+              [attr.aria-controls]="popoverId"
+              [attr.popovertarget]="popoverId"
+              title="Rate, log or save"
+              (click)="onPopoverTrigger($event)"
+            ><span aria-hidden="true">···</span></button>
           </div>
-        }
-
-        @if (error(); as actionError) {
-          <p class="absolute inset-x-0 bottom-12 rounded-lg bg-black/90 p-2 text-center text-[11px] text-rose-200" role="alert">{{ actionError }}</p>
-        }
-
-        <div class="quick-pill mx-auto flex w-fit items-center rounded-full border border-white/15 bg-[#0B0E14]/95 p-1 shadow-xl shadow-black/40 backdrop-blur-md">
-          <button
-            type="button"
-            class="quick-action inline-flex h-9 w-9 items-center justify-center rounded-full text-gray-300 transition-colors hover:bg-white/10 hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:cursor-not-allowed disabled:opacity-40"
-            [class.text-emerald-300]="personalState()?.watched"
-            [class.bg-emerald-500/15]="personalState()?.watched"
-            [disabled]="!ready() || busy()"
-            [attr.aria-pressed]="personalState()?.watched ?? false"
-            [attr.aria-label]="personalState()?.watched ? 'Remove watched marker' : 'Mark watched'"
-            [attr.title]="personalState()?.watched ? 'Watched · remove marker' : 'Mark watched'"
-            (click)="toggleWatched()"
-          >
-            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.75" />@if (!personalState()?.watched) {<path d="m4 4 16 16" />}</svg>
-          </button>
-          <button
-            type="button"
-            class="quick-action inline-flex h-9 w-9 items-center justify-center rounded-full text-gray-300 transition-colors hover:bg-white/10 hover:text-rose-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 disabled:cursor-not-allowed disabled:opacity-40"
-            [class.text-rose-300]="personalState()?.favorite"
-            [class.bg-rose-500/15]="personalState()?.favorite"
-            [disabled]="!ready() || busy()"
-            [attr.aria-pressed]="personalState()?.favorite ?? false"
-            [attr.aria-label]="personalState()?.favorite ? 'Remove Like' : 'Like'"
-            [attr.title]="personalState()?.favorite ? 'Liked' : 'Like'"
-            (click)="toggleFavorite()"
-          ><span class="text-lg leading-none" aria-hidden="true">{{ personalState()?.favorite ? '♥' : '♡' }}</span></button>
-          <button
-            #popoverTrigger
-            type="button"
-            class="quick-action inline-flex h-9 w-9 items-center justify-center rounded-full text-lg leading-none text-gray-300 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:cursor-not-allowed disabled:opacity-40"
-            [disabled]="!ready() || busy()"
-            [attr.aria-label]="'More actions for ' + titleYear"
-            [attr.aria-expanded]="open()"
-            [attr.aria-controls]="popoverId"
-            [attr.popovertarget]="popoverId"
-            title="Rate, log or save"
-            (click)="onPopoverTrigger($event)"
-          ><span aria-hidden="true">···</span></button>
         </div>
-      </div>
 
-      <div
-        #popover
-        [id]="popoverId"
-        popover="auto"
-        class="poster-popover rounded-xl border border-white/15 bg-[#141923] p-3 text-gray-100 shadow-2xl shadow-black/60"
-        [class.fallback-open]="fallbackOpen()"
-        (toggle)="onPopoverToggle($event)"
-        data-poster-actions
-      >
-        <div class="mb-2 flex items-center justify-between gap-3">
-          <p class="text-xs font-semibold uppercase tracking-[0.14em] text-gray-400">Your actions</p>
-          <button type="button" class="inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-400 hover:bg-white/10 hover:text-white" aria-label="Close actions" (click)="closePopover()">×</button>
+        <div
+          #popover
+          [id]="popoverId"
+          popover="auto"
+          class="poster-popover rounded-xl border border-white/15 bg-[#141923] p-3 text-gray-100 shadow-2xl shadow-black/60"
+          [class.fallback-open]="fallbackOpen()"
+          (toggle)="onPopoverToggle($event)"
+          data-poster-actions
+        >
+          <div class="mb-2 flex items-center justify-between gap-3">
+            <p class="text-xs font-semibold uppercase tracking-[0.14em] text-gray-400">Your actions</p>
+            <button type="button" class="inline-flex h-8 w-8 items-center justify-center rounded-full text-gray-400 hover:bg-white/10 hover:text-white" aria-label="Close actions" (click)="closePopover()">×</button>
+          </div>
+          <app-star-rating
+            [target]="target"
+            [initialScore]="personalState()?.rating ?? null"
+            [disabled]="!ready() || busy()"
+            (ratingChanged)="onRatingChanged()"
+          />
+          <div class="mt-3 grid gap-1 border-t border-white/8 pt-2">
+            <button type="button" class="popover-action" [disabled]="busy()" (click)="openLog()">Review or log...</button>
+            <button type="button" class="popover-action" [disabled]="busy()" (click)="toggleWatchlist()">
+              {{ personalState()?.inWatchlist ? 'Remove from Watchlist' : 'Add to Watchlist' }}
+            </button>
+            <button
+              type="button"
+              class="popover-action flex items-center justify-between gap-3 opacity-50"
+              aria-disabled="true"
+              title="Custom lists are coming in Phase 4"
+              (click)="$event.preventDefault()"
+            >
+              <span>Add to lists...</span><span class="text-[10px] uppercase tracking-wide">Phase 4</span>
+            </button>
+          </div>
         </div>
-        <app-star-rating
-          [target]="target"
-          [initialScore]="personalState()?.rating ?? null"
-          [disabled]="!ready() || busy()"
-          (ratingChanged)="onRatingChanged()"
-        />
-        <div class="mt-3 grid gap-1 border-t border-white/8 pt-2">
-          <button type="button" class="popover-action" [disabled]="busy()" (click)="openLog()">Review or log...</button>
-          <button type="button" class="popover-action" [disabled]="busy()" (click)="toggleWatchlist()">
-            {{ personalState()?.inWatchlist ? 'Remove from Watchlist' : 'Add to Watchlist' }}
-          </button>
-          <button
-            type="button"
-            class="popover-action flex items-center justify-between gap-3 opacity-50"
-            aria-disabled="true"
-            title="Custom lists are coming in Phase 4"
-            (click)="$event.preventDefault()"
-          >
-            <span>Add to lists...</span><span class="text-[10px] uppercase tracking-wide">Phase 4</span>
-          </button>
-        </div>
-      </div>
+      }
     }
+  </div>
+
+  @if (hasPersonalMeta) {
+    <div class="personal-meta flex min-h-9 items-center justify-between gap-2 rounded-b-xl border border-t-0 border-white/8 bg-[#141923] px-2 py-1.5" data-personal-meta>
+      <app-star-display
+        class="personal-stars min-w-0"
+        [stars]="displayPersonalStars"
+        [showValue]="false"
+        [label]="personalStarsLabel"
+      />
+      <span class="personal-icons flex shrink-0 items-center gap-2 text-sm" aria-label="Personal activity">
+        @if (liked !== null) {
+          <span
+            class="personal-heart"
+            [class.liked]="liked"
+            [class.text-rose-400]="liked"
+            [class.text-gray-500]="!liked"
+            role="img"
+            [attr.aria-label]="liked ? 'Liked' : 'Not liked'"
+            [attr.data-liked]="liked"
+          >{{ liked ? '♥' : '♡' }}</span>
+        }
+        @if (hasReview) {
+          <span class="personal-review text-violet-300" role="img" aria-label="Has review" data-has-review="true">▤</span>
+        }
+      </span>
+    </div>
   }
 </div>

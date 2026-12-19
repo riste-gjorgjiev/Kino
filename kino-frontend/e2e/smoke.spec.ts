@@ -55,6 +55,13 @@ const publicReview = {
   detailId: 1,
   seasonNumber: null,
   episodeNumber: null,
+  title: 'Trending Movie',
+  subtitle: null,
+  posterUrl: null,
+  releaseDate: '2024-01-01',
+  releaseYear: 2024,
+  liked: null,
+  entryType: 'REVIEW',
 };
 
 const paged = (items: unknown[], page = 1) => ({
@@ -291,6 +298,7 @@ async function mockApi(page: Page, options: {
       || path === '/personal'
       || path.startsWith('/personal/')
       || path.startsWith('/profile')
+      || path.startsWith('/diary')
       || path.startsWith('/watched')
       || path.startsWith('/logs')
       || path === '/home/activity'
@@ -323,6 +331,33 @@ async function mockApi(page: Page, options: {
       });
     }
     if (path === '/favorites/count' && method === 'GET') return json({ count: 0 });
+    if (path === '/profile/summary' && method === 'GET') {
+      return json({
+        watchlistCount: watchlistRows.length,
+        likesCount: 0,
+        ratingsCount: 0,
+        reviewsCount: 0,
+        watchedCount: 0,
+        watchedThisYearCount: 0,
+        averageStars: null,
+        ratingDistribution: Object.fromEntries(Array.from({ length: 10 }, (_, index) => [String(index + 1), 0])),
+        pinnedFavorites: Array.from({ length: 4 }, (_, index) => ({
+          slotPosition: index + 1, favoriteItemId: null, itemType: null, mediaType: null,
+          tmdbId: null, detailId: null, title: null, subtitle: null, posterUrl: null,
+          releaseDate: null, releaseYear: null,
+        })),
+      });
+    }
+    const profilePin = path.match(/^\/profile\/favorites\/(\d+)$/);
+    if (profilePin && method === 'PUT') {
+      const body = JSON.parse(request.postData() ?? '{}');
+      return json({ slotPosition: Number(profilePin[1]), favoriteItemId: body.favoriteItemId });
+    }
+    if (profilePin && method === 'DELETE') return route.fulfill({ status: 204, body: '' });
+    if (path === '/diary' && method === 'GET') return json(paged([]));
+    if (path === '/reviews/mine' && method === 'GET') return json(paged([]));
+    if (path === '/watched' && method === 'GET') return json(paged([]));
+    if (path === '/favorites' && method === 'GET') return json(paged([]));
     if (path === '/home/landing' && method === 'GET') return json(homeLanding);
     if (path === '/home/activity' && method === 'GET') {
       return json(options.activity ?? homeActivity);
@@ -521,7 +556,8 @@ test('member sign in returns to details and retains member navigation', async ({
   await expect(page.getByRole('button', { name: '+ LOG', exact: true })).toHaveCount(0);
 
   await account.hover();
-  await expect(page.getByRole('button', { name: /Diary/ })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'Diary', exact: true })).toBeEnabled();
+  await expect(page.getByRole('link', { name: 'Diary', exact: true })).toHaveAttribute('href', '/diary');
   await page.getByRole('button', { name: 'Sign Out', exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('link', { name: 'Sign In', exact: true }).first()).toBeVisible();

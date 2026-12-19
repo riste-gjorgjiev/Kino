@@ -90,15 +90,16 @@ describe('App navigation auth state', () => {
     expect(element.querySelector('nav.nav-overlay')).toBeNull();
   });
 
-  it('marks Diary as coming soon and omits + LOG from member navigation', () => {
+  it('enables the account Diary link and omits + LOG from member navigation', () => {
     TokenStorage.save(validToken(), 'r', user);
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
-    const buttons = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')];
+    const element = fixture.nativeElement as HTMLElement;
+    const diary = element.querySelector<HTMLAnchorElement>('a.diary-link');
+    const log = [...element.querySelectorAll('button')].find(button => button.textContent?.includes('+ LOG'));
 
-    const diary = buttons.find(button => button.textContent?.includes('Diary'));
-    const log = buttons.find(button => button.textContent?.includes('+ LOG'));
-    expect(diary?.disabled).toBe(true);
+    expect(diary?.getAttribute('href')).toBe('/diary');
+    expect(diary?.getAttribute('aria-disabled')).not.toBe('true');
     expect(log).toBeUndefined();
   });
 

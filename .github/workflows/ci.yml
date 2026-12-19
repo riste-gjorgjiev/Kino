@@ -96,8 +96,11 @@ jobs:
           applied=$(psql -h localhost -U kino -d kino -tAc "select count(*) from flyway_schema_history")
           echo "applied=$applied failed=$failed"
           test "$failed" -eq 0
-          test "$applied" -ge 3
+          test "$applied" -ge 7
           psql -h localhost -U kino -d kino -tAc "select to_regclass('public.watchlist_items') is not null" | grep -qx t
+          psql -h localhost -U kino -d kino -tAc "select to_regclass('public.profile_pinned_favorites') is not null" | grep -qx t
+          psql -h localhost -U kino -d kino -tAc "select count(*) from flyway_schema_history where version = '7' and success = true" | grep -qx 1
+          psql -h localhost -U kino -d kino -tAc "select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'reviews' and column_name in ('title', 'subtitle', 'poster_url', 'release_date')" | grep -qx 4
 
   frontend:
     name: Frontend (unit tests + build)

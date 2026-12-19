@@ -10,9 +10,11 @@ import { LogModalService } from '../../core/logs/log-modal.service';
 
 const review = (overrides: Partial<Record<string, unknown>> = {}) => ({
   id: 1, itemType: 'MOVIE', mediaType: 'MOVIE', tmdbId: 550, authorId: 7, authorDisplayName: 'Riste',
-  body: 'Great film', score: 9, watchedOn: '2026-12-17', rewatch: false,
+  body: 'Great film', score: 9, ratingStars: 4.5, watchedOn: '2026-12-17', rewatch: false,
   createdAt: '2026-12-17T20:00:00Z', updatedAt: '2026-12-17T20:00:00Z',
-  mine: true, detailId: 550, seasonNumber: null, episodeNumber: null,
+  mine: true, detailId: 550, seasonNumber: null, episodeNumber: null, entryType: 'REVIEW',
+  title: 'Fight Club', subtitle: null, posterUrl: '/fight.jpg', releaseDate: '1999-10-15',
+  releaseYear: 1999, liked: true,
   ...overrides,
 });
 
