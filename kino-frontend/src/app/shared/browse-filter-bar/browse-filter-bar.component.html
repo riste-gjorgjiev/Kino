@@ -1,0 +1,210 @@
+<div class="browse-filter-bar relative space-y-3">
+  <div class="flex flex-wrap items-center gap-2" role="group" [attr.aria-label]="media === 'movies' ? 'Filter films' : 'Filter shows'">
+    <button
+      type="button"
+      class="filter-pill"
+      [class.active]="dateLabel"
+      [id]="triggerId('date')"
+      aria-haspopup="true"
+      [attr.aria-expanded]="openPanel() === 'date'"
+      [attr.aria-controls]="panelId('date')"
+      (click)="toggle('date')"
+    >
+      <span>Year/Decade</span>
+      @if (dateLabel) {<span class="pill-value">{{ dateLabel }}</span>}
+      <span aria-hidden="true">▾</span>
+    </button>
+
+    <button
+      type="button"
+      class="filter-pill"
+      [class.active]="ratingLabel"
+      [id]="triggerId('rating')"
+      aria-haspopup="true"
+      [attr.aria-expanded]="openPanel() === 'rating'"
+      [attr.aria-controls]="panelId('rating')"
+      (click)="toggle('rating')"
+    >
+      <span>Rating</span>
+      @if (ratingLabel) {<span class="pill-value">{{ ratingLabel }}</span>}
+      <span aria-hidden="true">▾</span>
+    </button>
+
+    <button
+      type="button"
+      class="filter-pill"
+      [class.active]="popularLabel"
+      [id]="triggerId('popular')"
+      aria-haspopup="true"
+      [attr.aria-expanded]="openPanel() === 'popular'"
+      [attr.aria-controls]="panelId('popular')"
+      (click)="toggle('popular')"
+    >
+      <span>Popular</span>
+      @if (popularLabel) {<span class="pill-value">{{ popularLabel }}</span>}
+      <span aria-hidden="true">▾</span>
+    </button>
+
+    <button
+      type="button"
+      class="filter-pill"
+      [class.active]="genreLabel"
+      [id]="triggerId('genre')"
+      aria-haspopup="true"
+      [attr.aria-expanded]="openPanel() === 'genre'"
+      [attr.aria-controls]="panelId('genre')"
+      (click)="toggle('genre')"
+    >
+      <span>Genre</span>
+      @if (genreLabel) {<span class="pill-value">{{ genreLabel }}</span>}
+      <span aria-hidden="true">▾</span>
+    </button>
+
+    @if (hasActiveFilters) {
+      <button type="button" class="clear-filters btn-ghost min-h-11 px-3 text-violet-300" (click)="clear()">
+        Clear filters
+      </button>
+    }
+  </div>
+
+  @if (filtered && chips.length > 0) {
+    <div class="active-chips flex flex-wrap items-center gap-2" aria-label="Active filters">
+      <span class="text-xs font-medium text-gray-500">Active:</span>
+      @for (chip of chips; track chip.key) {
+        <button
+          type="button"
+          class="filter-chip inline-flex min-h-9 items-center gap-1.5 rounded-full border border-violet-400/25 bg-violet-500/10 px-3 py-1 text-xs font-medium text-violet-200 transition-colors hover:bg-violet-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+          [attr.aria-label]="'Remove filter ' + chip.label"
+          (click)="removeChip(chip.key)"
+        >
+          {{ chip.label }} <span aria-hidden="true">×</span>
+        </button>
+      }
+    </div>
+  }
+
+  @if (openPanel() === 'date') {
+    <section class="filter-panel" [id]="panelId('date')" aria-label="Year and decade filters">
+      <h2 class="panel-title">Release year</h2>
+      <label class="form-label" [for]="inputId + '-year'">Exact year</label>
+      <div class="flex gap-2">
+        <input
+          class="form-control min-w-0 flex-1"
+          [id]="inputId + '-year'"
+          type="number"
+          inputmode="numeric"
+          min="1000"
+          max="9999"
+          step="1"
+          placeholder="2024"
+          [value]="state.year ?? ''"
+          #yearInput
+          (keydown)="onYearKeydown($event, yearInput.value)"
+        />
+        <button type="button" class="btn-secondary shrink-0" (click)="setYear(yearInput.value)">Apply year</button>
+      </div>
+      <p class="mt-4 text-xs font-medium text-gray-400">Or choose a decade</p>
+      <div class="mt-2 grid grid-cols-4 gap-2">
+        @for (decade of decades; track decade) {
+          <button
+            type="button"
+            class="option-button justify-center px-2"
+            [class.selected]="state.decade === decade"
+            [attr.aria-pressed]="state.decade === decade"
+            (click)="setDecade(decade)"
+          >{{ decade }}s</button>
+        }
+      </div>
+      @if (state.year !== null || state.decade !== null || state.yearFrom !== null || state.yearTo !== null || state.category !== null) {
+        <button type="button" class="mt-3 min-h-11 text-sm text-violet-300 hover:text-violet-200" (click)="clearDate()">Clear date filters</button>
+      }
+    </section>
+  }
+
+  @if (openPanel() === 'rating') {
+    <section class="filter-panel" [id]="panelId('rating')" aria-label="Rating filters">
+      <h2 class="panel-title">TMDB rating</h2>
+      <label class="form-label" [for]="inputId + '-minimum-rating'">Minimum TMDB rating</label>
+      <select
+        class="form-control"
+        [id]="inputId + '-minimum-rating'"
+        [value]="state.minRating?.toString() ?? ''"
+        (change)="setMinRating($any($event.target).value)"
+      >
+        <option value="">Any minimum rating</option>
+        @for (rating of ratingOptions; track rating) {
+          <option [value]="rating">{{ rating }}+ on TMDB</option>
+        }
+      </select>
+      <button
+        type="button"
+        class="option-button mt-3 w-full justify-between"
+        [class.selected]="state.sortBy === 'vote_average.desc'"
+        [attr.aria-pressed]="state.sortBy === 'vote_average.desc'"
+        (click)="highestRated()"
+      >
+        <span>Highest Rated</span><span class="text-xs text-gray-500">Sort by TMDB score</span>
+      </button>
+      <p class="mt-3 text-xs leading-relaxed text-gray-500">Browse minimums and ordering use external TMDB scores, not personal Kino ratings.</p>
+      @if (state.minRating !== null || state.sortBy === 'vote_average.desc') {
+        <button type="button" class="mt-2 min-h-11 text-sm text-violet-300 hover:text-violet-200" (click)="clearRating()">Clear rating</button>
+      }
+    </section>
+  }
+
+  @if (openPanel() === 'popular') {
+    <section class="filter-panel" [id]="panelId('popular')" aria-label="Popular window filters">
+      <h2 class="panel-title">Popular window</h2>
+      <div class="grid gap-2">
+        @for (window of popularWindows; track window) {
+          <button
+            type="button"
+            class="option-button w-full justify-between"
+            [class.selected]="state.popularWindow === window"
+            [attr.aria-pressed]="state.popularWindow === window"
+            (click)="setPopularWindow(window)"
+          >
+            <span>{{ windowLabels[window] }}</span>
+            @if (state.popularWindow === window) {<span aria-hidden="true">✓</span>}
+          </button>
+        }
+        <button type="button" class="option-button w-full justify-start" (click)="setPopularWindow('')">Use default weekly feed</button>
+      </div>
+    </section>
+  }
+
+  @if (openPanel() === 'genre') {
+    <section class="filter-panel" [id]="panelId('genre')" aria-label="Genre filters">
+      <h2 class="panel-title">{{ media === 'movies' ? 'Film' : 'Show' }} genres</h2>
+      @if (genreLoading) {
+        <p class="py-4 text-sm text-gray-400" role="status">Loading genres…</p>
+      } @else if (genreError) {
+        <div class="py-2" role="alert">
+          <p class="text-sm leading-relaxed text-rose-300">{{ genreError }}</p>
+          <button type="button" class="btn-secondary mt-3" (click)="loadGenres()">Retry genres</button>
+        </div>
+      } @else {
+        <div class="genre-options grid max-h-64 grid-cols-2 gap-2 overflow-y-auto pr-1">
+          @for (genre of genres; track genre.id) {
+            <button
+              type="button"
+              class="option-button justify-start"
+              [class.selected]="state.genreId === genre.id"
+              [attr.aria-pressed]="state.genreId === genre.id"
+              (click)="setGenre(genre.id)"
+            >{{ genre.name }}</button>
+          } @empty {
+            <p class="col-span-2 py-3 text-sm text-gray-400">No genres available.</p>
+          }
+        </div>
+        @if (state.genreId !== null) {
+          <button type="button" class="mt-3 min-h-11 text-sm text-violet-300 hover:text-violet-200" (click)="setGenre(null)">Clear genre</button>
+        }
+      }
+    </section>
+  }
+
+  @if (validationError) {
+    <p class="text-sm text-rose-300" role="alert">{{ validationError }}</p>
+  }
+</div>

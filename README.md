@@ -34,10 +34,12 @@ It uses **Spring Boot (Java)** for the backend and **Angular** for the frontend,
 - PostgreSQL + Flyway persistence for users, refresh tokens, watchlist, favorites and ratings; JWT auth
 - TMDB API client abstraction (`TmdbClient`)
 - Unified API DTOs — no TMDB leakage to the frontend
-- Movie & TV endpoints: trending, popular, top-rated, upcoming (movies), on-the-air (TV)
+- Film & TV endpoints: trending, popular, top-rated, upcoming (films), on-the-air (TV)
+- Discover Browse Hub with genre/year/decade/TMDB rating/popular-window filters, normalized caching, and legacy bookmark aliases
 - Home endpoints: cached public landing content and private, deduplicated rating/review activity
-- Search: movies, TV, people, and multi (all)
-- Media details: overview, genres, runtime/status, directors (movies), creators (TV), cast, trailers/videos, keywords, and merged recommendations + similar titles
+- Public recent-review feed with six unique titles
+- Search: films, TV, people, and multi (all)
+- Media details: overview, genres, runtime/status, directors (films), creators (TV), cast, trailers/videos, keywords, and merged recommendations + similar titles
 - TV seasons: season list, season details and episode list endpoints
 - Filtering by year range and sorting by rating/date/title, with pagination
 - Server-side image URL resolution
@@ -46,9 +48,9 @@ It uses **Spring Boot (Java)** for the backend and **Angular** for the frontend,
 
 **Frontend**
 - Split home: cinematic guest landing with popular titles and CTAs; member home with weekly trends and unique recent activity
-- Media list pages (Movies / TV): popular, top-rated, upcoming, on-the-air
+- Browse Hub (`/films`, `/shows`) with server-side filters, accessible filter pills, weekly hero, recent reviews, and URL-driven pagination
 - Filter & sort controls with URL synchronisation
-- Search page with All / Movies / TV tabs and per-tab pagination
+- Search page with All / Films / TV tabs and per-tab pagination
 - Details page: backdrop hero, poster, tagline, overview, genres, rating, runtime/status, cast, video gallery with trailer modal, keyword chips, and a "More Like This" carousel
 - TV details season selector and episode guide (episode codes, air dates, runtimes, ratings)
 - Watchlist page (`/watchlist`) with type filter, sorting, pagination and removal; nav entry with saved count

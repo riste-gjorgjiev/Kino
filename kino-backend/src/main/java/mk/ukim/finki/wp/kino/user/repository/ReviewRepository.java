@@ -18,6 +18,9 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     Page<Review> findByUserId(Long userId, Pageable pageable);
 
+    /** Public recent feed source, newest review first with a deterministic id tie-break. */
+    Page<Review> findAllByOrderByCreatedAtDescIdDesc(Pageable pageable);
+
     /** Latest scored entry for one target, scoped to its author (home activity). */
     Optional<Review> findFirstByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumberAndScoreIsNotNullOrderByCreatedAtDescIdDesc(
             Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber, Integer episodeNumber);

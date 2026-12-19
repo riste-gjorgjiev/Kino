@@ -20,6 +20,7 @@ import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 @RestControllerAdvice
@@ -73,13 +74,30 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.BAD_GATEWAY, "Upstream media service is unavailable", request);
     }
 
+    @ExceptionHandler(InvalidBrowseRequestException.class)
+    public ResponseEntity<ApiErrorDto> handleInvalidBrowseRequest(InvalidBrowseRequestException ex,
+                                                                   HttpServletRequest request) {
+        List<FieldError> fieldErrors = ex.getField() == null
+                ? List.of()
+                : List.of(new FieldError(ex.getField(), ex.getMessage()));
+        ApiErrorDto body = new ApiErrorDto(
+                Instant.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                "Bad Request",
+                "Validation failed",
+                request.getRequestURI(),
+                fieldErrors);
+        return ResponseEntity.badRequest().body(body);
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorDto> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request){
-        List<FieldError> fieldErrors = ex.getBindingResult()
-                .getFieldErrors()
-                .stream()
-                .map(fe -> new FieldError(fe.getField(), fe.getDefaultMessage()))
-                .toList();
+        List<FieldError> fieldErrors = new ArrayList<>();
+        ex.getBindingResult().getFieldErrors().forEach(fe ->
+                fieldErrors.add(new FieldError(fe.getField(), fe.getDefaultMessage())));
+        // Class-level constraints are global errors rather than field errors.
+        ex.getBindingResult().getGlobalErrors().forEach(ge ->
+                fieldErrors.add(new FieldError(ge.getObjectName(), ge.getDefaultMessage())));
 
         ApiErrorDto body = new ApiErrorDto(
                 Instant.now(),

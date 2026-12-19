@@ -70,7 +70,7 @@ describe('SearchAutocompleteComponent', () => {
   it('groups movie, TV and person matches with images and metadata', () => {
     type('bat');
 
-    expect(component.groups().map(group => group.label)).toEqual(['Movies', 'Shows', 'People']);
+    expect(component.groups().map(group => group.label)).toEqual(['Films', 'Shows', 'People']);
     expect(component.results()).toEqual([movie, show, person]);
     const options = fixture.nativeElement.querySelectorAll('[role="option"]');
     expect(options).toHaveLength(3);
@@ -139,6 +139,26 @@ describe('SearchAutocompleteComponent', () => {
     expect(api.searchAll).not.toHaveBeenCalled();
     expect(component.groups().map(group => group.type)).toEqual(['MOVIE']);
   });
+
+  for (const scope of ['movie', 'tv'] as const) {
+    it(`hands Enter and See all to the Search page with tab=${scope}`, () => {
+      fixture.componentRef.setInput('scope', scope);
+      fixture.detectChanges();
+      component.query.setValue('bat');
+
+      component.onKeydown(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+      expect(router.navigate).toHaveBeenCalledWith(['/search'], {
+        queryParams: { q: 'bat', tab: scope },
+      });
+
+      component.query.setValue('batman');
+      component.submitAll();
+      expect(router.navigate).toHaveBeenLastCalledWith(['/search'], {
+        queryParams: { q: 'batman', tab: scope },
+      });
+    });
+  }
 
   it('cancels stale searches', () => {
     const first = new Subject<PagedResponseDto<MediaCardDto>>();

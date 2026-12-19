@@ -59,10 +59,11 @@ describe('Search', () => {
     expect(api.searchAll).not.toHaveBeenCalled();
   });
 
-  it('restores and runs a search from the q URL parameter', async () => {
+  it('restores and runs an all search from q while keeping the legacy URL compatible', async () => {
     await setup({ q: 'batman' });
 
     expect(component.q).toBe('batman');
+    expect(component.tab).toBe('all');
     expect(component.hasSearched).toBe(true);
     expect(api.searchAll).toHaveBeenCalledWith('batman', 1, component.filter);
     expect(component.allItems).toEqual(results.items);
@@ -85,8 +86,85 @@ describe('Search', () => {
     component.submit();
 
     expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({
-      queryParams: { q: 'new query' },
+      queryParams: { q: 'new query', page: null },
       queryParamsHandling: 'merge',
     }));
+  });
+
+  it('restores a scoped tab and its page from the URL', async () => {
+    await setup({ q: 'batman', tab: 'movie', page: '2' });
+
+    expect(component.tab).toBe('movie');
+    expect(component.currentPage).toBe(2);
+    expect(api.searchMovies).toHaveBeenCalledWith('batman', 2, component.filter);
+    expect(api.searchAll).not.toHaveBeenCalled();
+  });
+
+  it('writes tab buttons to the URL and resets pagination before fetching', async () => {
+    await setup({ q: 'batman', tab: 'movie', page: '2' });
+    api.searchTv.mockClear();
+
+    component.setTab('tv');
+
+    expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({
+      queryParams: { tab: 'tv', page: null },
+      queryParamsHandling: 'merge',
+    }));
+    expect(api.searchTv).not.toHaveBeenCalled();
+
+    queryParams.next(convertToParamMap({ q: 'batman', tab: 'tv' }));
+    expect(component.tab).toBe('tv');
+    expect(component.currentPage).toBe(1);
+    expect(api.searchTv).toHaveBeenCalledWith('batman', 1, component.filter);
+  });
+
+  it('restores tabs on back and forward navigation', async () => {
+    await setup({ q: 'batman', tab: 'movie' });
+
+    queryParams.next(convertToParamMap({ q: 'batman', tab: 'tv' }));
+    expect(component.tab).toBe('tv');
+    expect(api.searchTv).toHaveBeenCalledTimes(1);
+
+    queryParams.next(convertToParamMap({ q: 'batman', tab: 'movie' }));
+    expect(component.tab).toBe('movie');
+    expect(api.searchMovies).toHaveBeenCalledTimes(2);
+  });
+
+  it('writes catalog pagination to the URL instead of bypassing it', async () => {
+    await setup({ q: 'batman', tab: 'movie' });
+    api.searchMovies.mockReturnValue(of({ ...results, totalPages: 3 }));
+    component.movieTotalPages = 3;
+
+    component.next();
+
+    expect(router.navigate).toHaveBeenCalledWith([], expect.objectContaining({
+      queryParams: { page: 2 },
+      queryParamsHandling: 'merge',
+    }));
+
+    queryParams.next(convertToParamMap({ q: 'batman', tab: 'movie', page: '2' }));
+    expect(api.searchMovies).toHaveBeenLastCalledWith('batman', 2, component.filter);
+  });
+
+  it('resets pagination for a new query and for filter changes', async () => {
+    await setup({ q: 'batman', tab: 'movie', page: '3' });
+    component.q = 'superman';
+    component.submit();
+    expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({
+      queryParams: { q: 'superman', page: null },
+    }));
+
+    component.onFilterChanged({ yearFrom: 2020, yearTo: 2029, sortBy: null, sortOrder: 'asc' });
+    component.applyFilters();
+    expect(router.navigate).toHaveBeenLastCalledWith([], expect.objectContaining({
+      queryParams: expect.objectContaining({ page: null, yearFrom: 2020, yearTo: 2029 }),
+    }));
+  });
+
+  it('falls back safely to all search for an unknown tab', async () => {
+    await setup({ q: 'batman', tab: 'invalid' });
+
+    expect(component.tab).toBe('all');
+    expect(api.searchAll).toHaveBeenCalledWith('batman', 1, component.filter);
   });
 });

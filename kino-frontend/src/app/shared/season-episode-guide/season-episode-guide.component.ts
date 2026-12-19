@@ -21,6 +21,8 @@ import { AuthService } from '../../core/auth/auth.service';
 })
 export class SeasonEpisodeGuideComponent implements OnInit {
   @Input({ required: true }) tvId!: number;
+  @Input() initialSeasonNumber: number | null = null;
+  @Input() initialEpisodeNumber: number | null = null;
 
   seasons: SeasonDto[] = [];
   selectedSeasonNumber: number | null = null;
@@ -95,7 +97,9 @@ export class SeasonEpisodeGuideComponent implements OnInit {
           }
 
           const preferred =
-            this.seasons.find(season => season.seasonNumber > 0) ?? this.seasons[0];
+            this.seasons.find(season => season.seasonNumber === this.initialSeasonNumber)
+            ?? this.seasons.find(season => season.seasonNumber > 0)
+            ?? this.seasons[0];
           this.selectSeason(preferred.seasonNumber);
         },
         error: err => {
@@ -163,6 +167,16 @@ export class SeasonEpisodeGuideComponent implements OnInit {
       return `${base} · ${season.episodeCount} episodes`;
     }
     return base;
+  }
+
+  isInitialEpisode(episode: EpisodeDto): boolean {
+    return this.initialEpisodeNumber !== null
+      && (episode.seasonNumber ?? this.selectedSeasonNumber) === this.initialSeasonNumber
+      && episode.episodeNumber === this.initialEpisodeNumber;
+  }
+
+  episodeDomId(episode: EpisodeDto): string {
+    return `episode-${episode.seasonNumber ?? this.selectedSeasonNumber ?? 0}-${episode.episodeNumber}`;
   }
 
   episodeCode(episode: EpisodeDto): string {

@@ -85,6 +85,14 @@ export class Details implements OnInit, OnDestroy{
     return toHighResBackdropUrl(this.data?.backdropUrl);
   }
 
+  get initialSeasonNumber(): number | null {
+    return queryNumber(this.route.snapshot.queryParamMap?.get('seasonNumber') ?? null, 0);
+  }
+
+  get initialEpisodeNumber(): number | null {
+    return queryNumber(this.route.snapshot.queryParamMap?.get('episodeNumber') ?? null, 1);
+  }
+
   load() {
     const id = Number(this.route.snapshot.paramMap.get('id'))
     const isMovie = this.router.url.startsWith('/movies');
@@ -119,6 +127,12 @@ export class Details implements OnInit, OnDestroy{
       })
     );
   }
+}
+
+function queryNumber(value: string | null, minimum = 1): number | null {
+  if (value === null || value.trim() === '') return null;
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= minimum ? parsed : null;
 }
 
 

@@ -23,7 +23,7 @@ interface TypeTab {
 
 const TYPE_TABS: TypeTab[] = [
   { value: 'ALL', label: 'All' },
-  { value: 'MOVIE', label: 'Movies' },
+  { value: 'MOVIE', label: 'Films' },
   { value: 'TV', label: 'TV' },
   { value: 'EPISODE', label: 'Episodes' },
 ];

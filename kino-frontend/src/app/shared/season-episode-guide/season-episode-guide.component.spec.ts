@@ -127,6 +127,29 @@ describe('SeasonEpisodeGuideComponent', () => {
     expect(fixture.nativeElement.querySelector('.episode').textContent).toContain('Season 2 Pilot');
   });
 
+  it('selects and highlights a deep-linked episode even when its season number is null', async () => {
+    await setup();
+    api.tvSeasonDetails.mockImplementation((_id: number, seasonNumber: number) => {
+      const details = seasonDetails(seasonNumber);
+      return of({
+        ...details,
+        episodes: details.episodes.map(episode => ({ ...episode, seasonNumber: null })),
+      });
+    });
+    fixture.componentRef.setInput('initialSeasonNumber', 2);
+    fixture.componentRef.setInput('initialEpisodeNumber', 1);
+
+    component.loadSeasons();
+    await fixture.whenStable();
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+
+    expect(component.selectedSeasonNumber).toBe(2);
+    const target = fixture.nativeElement.querySelector('#episode-2-1');
+    expect(target.classList.contains('episode-target')).toBe(true);
+    expect(target.getAttribute('aria-current')).toBe('true');
+  });
+
   it('should show an error state with retry when seasons fail to load', async () => {
     await setup(throwError(() => new Error('nope')));
 

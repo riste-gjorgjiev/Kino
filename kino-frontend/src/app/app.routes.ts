@@ -19,12 +19,12 @@ export const routes: Routes = [
   },
   {
     path: 'films',
-    data: { media: 'movies', category: 'popular' },
+    data: { media: 'movies' },
     loadComponent: () => import('./pages/media-list-page/media-list-page').then(m => m.MediaListPage),
   },
   {
     path: 'shows',
-    data: { media: 'tv', category: 'popular' },
+    data: { media: 'tv' },
     loadComponent: () => import('./pages/media-list-page/media-list-page').then(m => m.MediaListPage),
   },
   {

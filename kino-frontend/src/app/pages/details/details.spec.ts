@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { of } from 'rxjs';
@@ -131,6 +131,19 @@ describe('Details', () => {
     expect(TokenStorage.accessToken).toBeNull();
     expect((fixture.nativeElement as HTMLElement).querySelector('.guest-actions')).not.toBeNull();
     expect((fixture.nativeElement as HTMLElement).querySelector('.actions app-watchlist-button')).toBeNull();
+  });
+
+  it('accepts specials season zero but rejects invalid episode numbers in recent links', async () => {
+    await setup();
+    const route = (component as unknown as { route: { snapshot: { queryParamMap: unknown } } }).route;
+
+    route.snapshot.queryParamMap = convertToParamMap({ seasonNumber: '0', episodeNumber: '0' });
+    expect(component.initialSeasonNumber).toBe(0);
+    expect(component.initialEpisodeNumber).toBeNull();
+
+    route.snapshot.queryParamMap = convertToParamMap({ seasonNumber: '2', episodeNumber: '3' });
+    expect(component.initialSeasonNumber).toBe(2);
+    expect(component.initialEpisodeNumber).toBe(3);
   });
 
   it('keeps save, favorite, rating and review controls for members', async () => {

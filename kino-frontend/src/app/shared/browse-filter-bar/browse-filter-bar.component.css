@@ -1,0 +1,88 @@
+:host {
+  display: block;
+}
+
+.filter-pill {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9999px;
+  background: #141923;
+  padding: 0.55rem 0.85rem;
+  color: #d1d5db;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: border-color 150ms, background 150ms;
+}
+
+.filter-pill:hover,
+.filter-pill.active {
+  border-color: rgba(139, 92, 246, 0.55);
+  background: rgba(139, 92, 246, 0.12);
+  color: #fff;
+}
+
+.filter-pill[aria-expanded='true'] {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 2px;
+}
+
+.pill-value {
+  max-width: 8rem;
+  overflow: hidden;
+  color: #c4b5fd;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.filter-panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 40;
+  width: min(22rem, calc(100vw - 2rem));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 0.85rem;
+  background: #141923;
+  padding: 1rem;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+}
+
+.panel-title {
+  margin-bottom: 0.85rem;
+  color: #f3f4f6;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.option-button {
+  display: flex;
+  min-height: 2.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 0.55rem;
+  padding: 0.55rem 0.7rem;
+  color: #d1d5db;
+  text-align: left;
+  font-size: 0.8rem;
+}
+
+.option-button:hover,
+.option-button.selected {
+  border-color: rgba(139, 92, 246, 0.55);
+  background: rgba(139, 92, 246, 0.14);
+  color: #ede9fe;
+}
+
+@media (max-width: 479px) {
+  .filter-pill {
+    padding-inline: 0.7rem;
+  }
+
+  .pill-value {
+    max-width: 5rem;
+  }
+}

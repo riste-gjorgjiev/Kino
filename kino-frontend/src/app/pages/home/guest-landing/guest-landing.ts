@@ -28,7 +28,7 @@ export class GuestLandingComponent implements OnInit {
     {
       icon: '✓',
       title: 'Keep a Watchlist',
-      description: 'Save movies, series, and individual episodes to watch next.',
+      description: 'Save films, series, and individual episodes to watch next.',
     },
     {
       icon: '◷',

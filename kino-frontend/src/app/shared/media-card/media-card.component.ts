@@ -65,7 +65,7 @@ export class MediaCardComponent {
     if (this.typeLabel) return this.typeLabel;
     switch (this.item.mediaType) {
       case 'MOVIE':
-        return 'Movie';
+        return 'Film';
       case 'TV':
         return 'TV';
       case 'PERSON':

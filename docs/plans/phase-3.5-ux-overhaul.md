@@ -26,7 +26,7 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
 |------|-------|----------------------|--------|
 | **S1** | Public Access, Auth Boundaries & Navbar Overhaul | Public read routes/endpoints, dual-state Letterboxd navbar (guest vs logged-in), inline autocomplete search bar, `/lists` placeholder, CORS config for `kino.riste-gjorgjiev.dev` | ✅ |
 | **S2** | Public Landing Page & Logged-In Home Split | Cinematic landing page at `/` for guests (live popular backdrop, CTA, 5–6 popular titles, feature showcase); streamlined logged-in Home with Phase 4 social slots marked | ✅ |
-| **S3** | Server-Side Browse Hub (`/films` & `/shows`) | TMDB `/discover` & `/trending` backend integration; single-page Letterboxd Browse hub with Year/Decade, Rating, Popular (week/month/all-time), Genre filters + inline search bar; ditch navbar dropdowns | ⬜ |
+| **S3** | Server-Side Browse Hub (`/films` & `/shows`) | TMDB `/discover` & `/trending` backend integration; single-page Letterboxd Browse hub with Year/Decade, Rating, Popular (week/month/all-time), Genre filters + inline search bar; ditch navbar dropdowns | ✅ |
 | **S4** | Watched Primitive & Unified `+ LOG` Modal | `V6` Flyway migration (`watched_items`), auto-watched/watchlist-removal rules, global `+ LOG` modal (search title, watched date, rewatch flag, half-star rating, like, review) | ⬜ |
 | **S5** | Letterboxd-Style Detail Pages & Ratings Histogram | Full-bleed backdrop, 3-column layout, compact right-hand Action Panel (guest CTA vs member controls), tabbed `Cast | Crew | Details | Genres`, community ratings histogram, poster hover quick-actions | ⬜ |
 | **S6** | Profile Overhaul, Diary View & Bug Fixes | `V7` Flyway migration (`profile_pinned_favorites` 4 slots), fix missing title/poster on Reviews tab, convert Ratings/Watched to dense poster grids, remove email from header, add Diary tab & profile histogram | ⬜ |
@@ -117,7 +117,7 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
 
 ---
 
-### Step 3 — Server-Side Browse Hub (`/films` & `/shows`) ⬜
+### Step 3 — Server-Side Browse Hub (`/films` & `/shows`) ✅
 
 **Goal:** Replace the old category tabs and current-page-only filters with a true Letterboxd Browse Hub powered by TMDB `/discover` and `/trending`.
 
@@ -137,6 +137,8 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
     - `week` (no extra filters) → TMDB `/trending/movie/week` (or `/discover` with `primary_release_date.gte` = today − 30 days for `month`, current year for `year`, and standard `popularity.desc` for `all_time`).
     - When `genreId`, `year`/`decade`, or `minRating` is combined with a window, route through TMDB `/discover/movie` (or `/discover/tv`) with the corresponding date bounds and `sort_by`.
   - Validate all query params with Bean Validation; cache by normalized parameter key in Caffeine.
+  - **Implemented precedence:** explicit year/decade overrides Popular window. Any other filter or explicit sort with no window uses all-time Discover; only an unfiltered request defaults to weekly trending. Legacy S1 category/range/sort aliases normalize onto the same Discover queries and cache keys.
+  - **Recent reviews:** public exact `GET /api/reviews/recent` returns six unique targets using sorted pages only as needed and metadata only for the final targets. `/mine`, `/count` and writes remain private.
 
 #### Frontend (`/films` and `/shows`)
 - **Top Letterboxd Filter Bar:**
@@ -145,15 +147,17 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
   - Sync all active filters and `page` to URL query parameters so back-button and shared links work.
 - **Default Landing State (no filters active):**
   - Hero row: **`POPULAR FILMS THIS WEEK`** (4–6 large posters with clean pagination/carousel or "More" toggle into full grid).
-  - Below: **`RECENTLY REVIEWED ON KINO`** strip (if local reviews exist in DB) + full paginated dense poster grid.
+  - Below: **`RECENTLY REVIEWED ON KINO`** strip (if local reviews exist in DB) + full paginated dense poster grid using the **same weekly response** as the hero (intentional overlap).
 - **Filtered State:**
   - Immediately renders the full server-filtered, paginated dense poster grid (5–6 columns on desktop, 2–3 on mobile) with active filter chips and total count.
   - Remove the old *"Filters and sorting apply to the current page of results"* disclaimer.
 
 #### Acceptance Criteria
-- [ ] Selecting `Genre: Sci-Fi` + `Year: 2020s` + `Sort: Highest Rated` queries the backend and returns paginated results across TMDB's catalog (not just reordering page 1).
-- [ ] Clicking `Films` in the navbar loads `/films` directly showing Popular Films This Week with zero dropdowns.
-- [ ] Reloading a filtered URL restores the exact filter state and results.
+- [x] Selecting `Genre: Sci-Fi` + `Year: 2020s` + `Sort: Highest Rated` queries the backend and returns paginated results across TMDB's catalog (not just reordering page 1).
+- [x] Clicking `Films` in the navbar loads `/films` directly showing Popular Films This Week with zero dropdowns.
+- [x] Reloading a filtered URL restores the exact filter state and results.
+
+**S3 verification (2026-12-19):** 372 backend tests, 286 frontend unit tests, 15 Playwright flows and the Angular production build all pass. Coverage includes canonical and legacy query normalization, UTC window precedence, movie/TV field mapping, normalized and 24-hour caches, structured 400s, public/private review security, paged recent-review deduplication, metadata limited to final targets, default/filtered presentations, stale-request protection, scoped search tabs, deep-linked episodes and 375px layouts. Visible terminology is consistently **Films/Film**. No Flyway migration was required for S3.
 
 ---
 

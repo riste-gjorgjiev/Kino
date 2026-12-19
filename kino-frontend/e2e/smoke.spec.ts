@@ -125,6 +125,54 @@ const homeActivity = [
   },
 ];
 
+const weeklyMovies = Array.from({ length: 6 }, (_, index) =>
+  movieCard(101 + index, `Weekly Film ${index + 1}`));
+const weeklyShows = Array.from({ length: 6 }, (_, index) =>
+  tvCard(201 + index, `Weekly Show ${index + 1}`));
+const sciFiMovies = Array.from({ length: 6 }, (_, index) =>
+  movieCard(301 + index, `Sci-Fi Film ${index + 1}`));
+
+const genres = [
+  { id: 878, name: 'Science Fiction' },
+  { id: 28, name: 'Action' },
+  { id: 18, name: 'Drama' },
+];
+
+const recentReviews = [
+  {
+    id: 901,
+    itemType: 'MOVIE',
+    mediaType: 'MOVIE',
+    tmdbId: 101,
+    detailId: 101,
+    title: 'Weekly Film 1',
+    subtitle: null,
+    posterUrl: null,
+    releaseDate: '2024-01-01',
+    authorDisplayName: 'Public Reviewer',
+    score: 9,
+    createdAt: '2026-12-18T10:00:00Z',
+    seasonNumber: null,
+    episodeNumber: null,
+  },
+  {
+    id: 902,
+    itemType: 'EPISODE',
+    mediaType: 'TV',
+    tmdbId: 201,
+    detailId: 201,
+    title: 'Weekly Show 1',
+    subtitle: 'The Crossing',
+    posterUrl: null,
+    releaseDate: '2024-02-01',
+    authorDisplayName: 'Episode Reviewer',
+    score: 7,
+    createdAt: '2026-12-17T10:00:00Z',
+    seasonNumber: 1,
+    episodeNumber: 2,
+  },
+];
+
 function fakeAccessToken(): string {
   const payload = Buffer.from(
     JSON.stringify({ sub: '1', exp: Math.floor(Date.now() / 1000) + 3600 }),
@@ -175,7 +223,39 @@ const savedEpisode = {
   episodeNumber: 2,
 };
 
-async function mockApi(page: Page, options: { activity?: unknown[] } = {}): Promise<void> {
+function browsePayload(url: URL, media: 'MOVIE' | 'TV') {
+  const params = url.searchParams;
+  const page = Number(params.get('page') ?? '1');
+  const movies = media === 'MOVIE';
+  let items = movies ? weeklyMovies : weeklyShows;
+
+  if (params.get('genreId') === '878') {
+    items = movies
+      ? sciFiMovies
+      : weeklyShows.map((item, index) => ({ ...item, title: `Sci-Fi Show ${index + 1}` }));
+  } else if (params.get('sortBy') === 'vote_average.desc' && !params.has('decade') && !params.has('year')) {
+    items = [movies ? movieCard(4, 'Top Rated Movie') : tvCard(4, 'Top Rated Show')];
+  } else if (params.get('category') === 'upcoming') {
+    items = [movieCard(5, 'Upcoming Movie')];
+  } else if (params.get('category') === 'on-the-air') {
+    items = [tvCard(5, 'On Air Show')];
+  }
+
+  if (page > 1) {
+    items = items.map((item, index) => ({
+      ...item,
+      id: item.id + (page - 1) * 100 + index,
+      title: `${item.title} · Page ${page}`,
+    }));
+  }
+
+  return { page, totalPages: 3, items, totalResults: 42 };
+}
+
+async function mockApi(page: Page, options: {
+  activity?: unknown[];
+  recent?: unknown[] | 'error';
+} = {}): Promise<void> {
   const watchlistRows = [savedMovie, savedEpisode];
 
   await page.route('**/api/**', async route => {
@@ -213,6 +293,18 @@ async function mockApi(page: Page, options: { activity?: unknown[] } = {}): Prom
     if (path === '/home/landing' && method === 'GET') return json(homeLanding);
     if (path === '/home/activity' && method === 'GET') {
       return json(options.activity ?? homeActivity);
+    }
+    if (path === '/reviews/recent' && method === 'GET') {
+      if (options.recent === 'error') return json({ message: 'Recent reviews unavailable' }, 500);
+      return json(options.recent ?? recentReviews);
+    }
+    if (path === '/movies/genres' && method === 'GET') return json(genres);
+    if (path === '/tv/genres' && method === 'GET') return json(genres);
+    if (path === '/movies/browse' && method === 'GET') {
+      return json(browsePayload(new URL(request.url()), 'MOVIE'));
+    }
+    if (path === '/tv/browse' && method === 'GET') {
+      return json(browsePayload(new URL(request.url()), 'TV'));
     }
 
     if (path === '/watchlist/count') return json({ count: watchlistRows.length });
@@ -323,12 +415,14 @@ test('guest public discovery, details, people, lists and legacy redirects', asyn
 
   await page.getByRole('link', { name: 'Films', exact: true }).click();
   await expect(page).toHaveURL(/\/films$/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Movies · Popular');
-  await expect(page.getByText('Popular Movie')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Browse Films');
+  await expect(page.getByRole('heading', { name: 'Popular Films This Week' })).toBeVisible();
+  await expect(page.locator('[data-testid="catalog-grid"]').getByText('Weekly Film 1')).toBeVisible();
 
-  await page.goto('/movies/top-rated?page=1&sortBy=rating');
-  await expect(page).toHaveURL(/\/films\?.*category=top-rated/);
-  await expect(page).toHaveURL(/[?&]sortBy=rating/);
+  await page.goto('/movies/top-rated?page=1');
+  await expect(page).toHaveURL(/\/films\?.*sortBy=vote_average.desc/);
+  await expect(page).not.toHaveURL(/category=/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Discover Films');
   await expect(page.getByText('Top Rated Movie')).toBeVisible();
 
   await page.goto('/movies/details/1');
@@ -440,16 +534,19 @@ test('create account preserves the originating browse URL', async ({ page }) => 
   await mockApi(page);
 
   await page.goto('/films?category=top-rated');
+  await expect(page).toHaveURL(/\/films\?sortBy=vote_average.desc$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Discover Films');
   await page.getByRole('link', { name: 'Create Account', exact: true }).click();
-  await expect(page).toHaveURL(/\/register\?returnUrl=%2Ffilms%3Fcategory%3Dtop-rated/);
+  await expect(page).toHaveURL(/\/register\?returnUrl=%2Ffilms%3FsortBy%3Dvote_average.desc$/);
 
   await page.getByLabel('Display name').fill('Test User');
   await page.getByLabel('Email').fill('test@example.com');
   await page.getByLabel('Password').fill('password123');
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
 
-  await expect(page).toHaveURL(/\/films\?category=top-rated/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Movies · Top Rated');
+  await expect(page).toHaveURL(/\/films\?sortBy=vote_average.desc$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Discover Films');
+  await expect(page.getByRole('button', { name: 'Remove filter Highest Rated' })).toBeVisible();
 });
 
 test('watchlist page filters, removes and keeps state in the URL', async ({ page }) => {
@@ -502,3 +599,251 @@ test('mobile guest header keeps inline search usable', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Christian Bale');
   expect(unauthorized).toEqual([]);
 });
+
+test('default Films browse omits implicit params and shares one weekly feed across hero and grid', async ({ page }) => {
+  const requests = recordRequests(page, '/api/movies/browse');
+  await mockApi(page);
+  const unauthorized = watch401s(page);
+
+  await page.goto('/films');
+
+  await expect(page.getByRole('heading', { name: 'Popular Films This Week' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Recently Reviewed on Kino' })).toBeVisible();
+  await expect(page.getByText('Public Reviewer', { exact: true })).toBeVisible();
+  const grid = page.locator('[data-testid="catalog-grid"]');
+  await expect(grid.locator('app-media-card')).toHaveCount(6);
+  await expect(page.locator('.hero-feature h3')).toHaveText('Weekly Film 1');
+  await expect(grid.locator('app-media-card').first()).toContainText('Weekly Film 1');
+  await expect(page.locator('.rating-pill')).toHaveCount(0);
+
+  expect(requests).toHaveLength(1);
+  const initial = new URL(requests[0]);
+  expect(Object.fromEntries(initial.searchParams.entries())).toEqual({ page: '1' });
+  expect(initial.searchParams.has('popularWindow')).toBe(false);
+  expect(initial.searchParams.has('sortBy')).toBe(false);
+  expect(unauthorized).toEqual([]);
+});
+
+test('Sci-Fi, 2020s and Highest Rated send canonical params, paginate and survive reload/back/forward', async ({ page }) => {
+  const requests = recordRequests(page, '/api/movies/browse');
+  await mockApi(page);
+  await page.goto('/films');
+  await expect(page.locator('[data-testid="weekly-hero"]')).toBeVisible();
+
+  await page.locator('#film-filters-genre-trigger').click();
+  await page.locator('#film-filters-genre-panel').getByRole('button', { name: 'Science Fiction', exact: true }).click();
+  await expect(page).toHaveURL(/[?&]genreId=878/);
+
+  await page.locator('#film-filters-date-trigger').click();
+  await page.locator('#film-filters-date-panel').getByRole('button', { name: '2020s', exact: true }).click();
+  await expect(page).toHaveURL(/[?&]decade=2020/);
+
+  const highestResponse = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/movies/browse'
+      && url.searchParams.get('genreId') === '878'
+      && url.searchParams.get('decade') === '2020'
+      && url.searchParams.get('sortBy') === 'vote_average.desc';
+  });
+  await page.locator('#film-filters-rating-trigger').click();
+  await page.locator('#film-filters-rating-panel').getByRole('button', { name: /Highest Rated/ }).click();
+  const highest = new URL((await highestResponse).request().url());
+
+  expect(highest.searchParams.get('genreId')).toBe('878');
+  expect(highest.searchParams.get('decade')).toBe('2020');
+  expect(highest.searchParams.get('sortBy')).toBe('vote_average.desc');
+  expect(highest.searchParams.get('page')).toBe('1');
+  expect(highest.searchParams.has('popularWindow')).toBe(false);
+  expect(highest.searchParams.has('minRating')).toBe(false);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Discover Films');
+  await expect(page.locator('.results-count')).toHaveText('42 films found');
+  await expect(page.getByRole('button', { name: 'Remove filter Science Fiction' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove filter 2020s' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove filter Highest Rated' })).toBeVisible();
+  await expect(page.locator('[data-testid="weekly-hero"]')).toHaveCount(0);
+  await expect(page.locator('[data-testid="recent-reviews"]')).toHaveCount(0);
+
+  const page2Response = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === '/api/movies/browse'
+      && url.searchParams.get('page') === '2'
+      && url.searchParams.get('genreId') === '878'
+      && url.searchParams.get('decade') === '2020'
+      && url.searchParams.get('sortBy') === 'vote_average.desc';
+  });
+  await page.locator('.pager').getByRole('button', { name: /Next/ }).click();
+  await page2Response;
+  await expect(page).toHaveURL(/[?&]page=2/);
+  await expect(page.locator('.pager')).toContainText('Page 2 / 3');
+  await expect(page.locator('[data-testid="catalog-grid"]')).toContainText('Page 2');
+
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Discover Films');
+  await expect(page.locator('.pager')).toContainText('Page 2 / 3');
+  await expect(page.getByRole('button', { name: 'Remove filter Science Fiction' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove filter 2020s' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remove filter Highest Rated' })).toBeVisible();
+
+  await page.goBack();
+  await expect(page).not.toHaveURL(/[?&]page=2/);
+  await expect(page.locator('.pager')).toContainText('Page 1 / 3');
+  await page.goForward();
+  await expect(page).toHaveURL(/[?&]page=2/);
+  await expect(page.locator('.pager')).toContainText('Page 2 / 3');
+
+  const restored = new URL(requests[requests.length - 1]);
+  expect(restored.searchParams.get('genreId')).toBe('878');
+  expect(restored.searchParams.get('decade')).toBe('2020');
+  expect(restored.searchParams.get('sortBy')).toBe('vote_average.desc');
+  expect(restored.searchParams.get('page')).toBe('2');
+});
+
+test('Shows uses the TV browse and genre endpoints with scoped quick search', async ({ page }) => {
+  const browseRequests = recordRequests(page, '/api/tv/browse');
+  const genreRequests = recordRequests(page, '/api/tv/genres');
+  await mockApi(page);
+
+  await page.goto('/shows');
+
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Browse Shows');
+  await expect(page.getByRole('heading', { name: 'Popular Shows This Week' })).toBeVisible();
+  await expect(page.locator('[data-testid="catalog-grid"] app-media-card')).toHaveCount(6);
+  await expect(page.locator('#browse-show-search')).toHaveAttribute('placeholder', 'Find a show');
+  expect(genreRequests.length).toBeGreaterThan(0);
+  expect(browseRequests).toHaveLength(1);
+  const initial = new URL(browseRequests[0]);
+  expect(Object.fromEntries(initial.searchParams.entries())).toEqual({ page: '1' });
+});
+
+test('legacy bookmarks normalize losslessly and conflicts never call browse', async ({ page }) => {
+  const movieRequests = recordRequests(page, '/api/movies/browse');
+  const tvRequests = recordRequests(page, '/api/tv/browse');
+  await mockApi(page);
+
+  await page.goto('/movies/trending?page=2&sortBy=date&sortOrder=desc&campaign=abc');
+  await expect(page).toHaveURL(/\/films\?.*popularWindow=week/);
+  await expect(page).toHaveURL(/[?&]sortBy=primary_release_date.desc/);
+  await expect(page).toHaveURL(/[?&]page=2/);
+  await expect(page).toHaveURL(/[?&]campaign=abc/);
+  await expect(page).not.toHaveURL(/category=|sortOrder=/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Discover Films');
+  const trending = new URL(movieRequests[movieRequests.length - 1]);
+  expect(trending.searchParams.get('popularWindow')).toBe('week');
+  expect(trending.searchParams.get('sortBy')).toBe('primary_release_date.desc');
+  expect(trending.searchParams.get('page')).toBe('2');
+  expect(trending.searchParams.has('campaign')).toBe(false);
+
+  await page.goto('/films?sortBy=rating&page=3');
+  await expect(page).toHaveURL(/[?&]sortBy=vote_average.asc/);
+  await expect(page).toHaveURL(/[?&]page=3/);
+  const rating = new URL(movieRequests[movieRequests.length - 1]);
+  expect(rating.searchParams.get('sortBy')).toBe('vote_average.asc');
+  expect(rating.searchParams.get('page')).toBe('3');
+
+  await page.goto('/films?yearFrom=2000&yearTo=2009&page=2');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Discover Films');
+  const range = new URL(movieRequests[movieRequests.length - 1]);
+  expect(range.searchParams.get('yearFrom')).toBe('2000');
+  expect(range.searchParams.get('yearTo')).toBe('2009');
+
+  await page.goto('/shows?category=on-the-air&page=2');
+  await expect(page).toHaveURL(/[?&]category=on-the-air/);
+  await expect(page.getByText('On Air Show · Page 2')).toBeVisible();
+  const onAir = new URL(tvRequests[tvRequests.length - 1]);
+  expect(onAir.searchParams.get('category')).toBe('on-the-air');
+  expect(onAir.searchParams.get('page')).toBe('2');
+
+  const requestCount = movieRequests.length;
+  await page.goto('/films?yearFrom=2000&yearTo=2009&decade=2020');
+  await expect(page.getByRole('alert')).toContainText('Check your browse URL');
+  expect(movieRequests).toHaveLength(requestCount);
+});
+
+test('scoped quick search hands off movie/tv tabs and Search restores them on back/forward', async ({ page }) => {
+  await mockApi(page);
+
+  await page.goto('/films');
+  const filmSearch = page.locator('#browse-film-search');
+  await filmSearch.fill('bat');
+  await expect(page.getByRole('option').filter({ hasText: 'Batman Begins' })).toBeVisible();
+  await filmSearch.press('Enter');
+  await expect(page).toHaveURL(/\/search\?q=bat&tab=movie$/);
+  await expect(page.getByRole('button', { name: 'Films', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('app-search').getByText('Batman Begins')).toBeVisible();
+  await expect(page.locator('app-search').getByText('Christian Bale')).toHaveCount(0);
+
+  await page.goto('/shows');
+  const showSearch = page.locator('#browse-show-search');
+  await showSearch.fill('bat');
+  await expect(page.getByRole('option').filter({ hasText: 'Batman: The Series' })).toBeVisible();
+  await page.getByRole('button', { name: /See all results for/ }).click();
+  await expect(page).toHaveURL(/\/search\?q=bat&tab=tv$/);
+  await expect(page.getByRole('button', { name: 'Shows', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('app-search').getByText('Batman: The Series')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Films', exact: true }).click();
+  await expect(page).toHaveURL(/[?&]tab=movie/);
+  await expect(page.locator('app-search').getByText('Batman Begins')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/[?&]tab=tv/);
+  await expect(page.getByRole('button', { name: 'Shows', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.goForward();
+  await expect(page).toHaveURL(/[?&]tab=movie/);
+  await expect(page.getByRole('button', { name: 'Films', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('recent review failure hides only the supplemental strip', async ({ page }) => {
+  await mockApi(page, { recent: 'error' });
+
+  await page.goto('/films');
+
+  await expect(page.locator('[data-testid="catalog-grid"] app-media-card')).toHaveCount(6);
+  await expect(page.locator('[data-testid="recent-reviews"]')).toHaveCount(0);
+  await expect(page.locator('.retry-btn')).toHaveCount(0);
+});
+
+test('375px browse layout has two columns, accessible panels and no page overflow', async ({ page }) => {
+  await mockApi(page);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/films');
+  await expect(page.locator('[data-testid="catalog-grid"]')).toBeVisible();
+
+  expect(await catalogColumns(page)).toBe(2);
+  const dimensions = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    innerWidth: window.innerWidth,
+  }));
+  expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.innerWidth);
+  await expect(page.locator('#browse-film-search')).toBeVisible();
+
+  const trigger = page.locator('#film-filters-date-trigger');
+  await trigger.click();
+  const panel = page.locator('#film-filters-date-panel');
+  await expect(panel).toBeVisible();
+  const box = await panel.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box!.x).toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width).toBeLessThanOrEqual(375);
+  await page.keyboard.press('Escape');
+  await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+  await page.setViewportSize({ width: 500, height: 812 });
+  await expect.poll(() => catalogColumns(page)).toBe(3);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect.poll(() => catalogColumns(page)).toBe(6);
+});
+
+function recordRequests(page: Page, path: string): string[] {
+  const requests: string[] = [];
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === path) requests.push(request.url());
+  });
+  return requests;
+}
+
+async function catalogColumns(page: Page): Promise<number> {
+  return page.locator('[data-testid="catalog-grid"]').evaluate(element => {
+    const columns = getComputedStyle(element).gridTemplateColumns;
+    return columns.split(' ').filter(Boolean).length;
+  });
+}

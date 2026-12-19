@@ -226,6 +226,46 @@ describe('authInterceptor', () => {
     expect(navigating[0]).toEqual([['/login'], { queryParams: { returnUrl: routerUrl } }]);
   });
 
+  it('keeps recent reviews public for an expired session without a refresh token', () => {
+    TokenStorage.save(token(-60), '', user);
+    let body: unknown;
+
+    client.get(`${environment.apiUrl}/reviews/recent`).subscribe(response => body = response);
+
+    const request = http.expectOne(`${environment.apiUrl}/reviews/recent`);
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush([]);
+    expect(body).toEqual([]);
+    expect(TokenStorage.accessToken).toBeNull();
+    expect(navigating).toHaveLength(0);
+  });
+
+  it('retries recent reviews anonymously after a stale-token 401 without redirecting', () => {
+    TokenStorage.save(token(3600), '', user);
+
+    client.get(`${environment.apiUrl}/reviews/recent`).subscribe();
+    http.expectOne(`${environment.apiUrl}/reviews/recent`)
+      .flush(null, { status: 401, statusText: 'Unauthorized' });
+
+    const retry = http.expectOne(`${environment.apiUrl}/reviews/recent`);
+    expect(retry.request.headers.has('Authorization')).toBe(false);
+    retry.flush([]);
+    expect(navigating).toHaveLength(0);
+  });
+
+  for (const path of ['mine', 'count']) {
+    it(`keeps reviews/${path} protected when an expired session has no refresh token`, () => {
+      TokenStorage.save(token(-60), '', user);
+      let status = 0;
+
+      client.get(`${environment.apiUrl}/reviews/${path}`).subscribe({ error: error => status = error.status });
+
+      expect(status).toBe(401);
+      http.expectNone(`${environment.apiUrl}/reviews/${path}`);
+      expect(navigating[0]).toEqual([['/login'], { queryParams: { returnUrl: routerUrl } }]);
+    });
+  }
+
   it('passes non-401 errors through untouched', () => {
     TokenStorage.save(token(3600), 'refresh-1', user);
     let status = 0;

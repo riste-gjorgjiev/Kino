@@ -1,1 +1,36 @@
-/* Browse page layout and controls use the shared Tailwind design system. */
+:host {
+  display: block;
+}
+
+.recent-card {
+  transition: border-color 150ms, transform 150ms;
+}
+
+.recent-card:hover {
+  border-color: rgba(139, 92, 246, 0.4);
+  transform: translateY(-2px);
+}
+
+.recent-star {
+  width: 0.9rem;
+  color: #4b5563;
+}
+
+.recent-star::before {
+  content: '★';
+  position: absolute;
+  inset: 0;
+  color: #f59e0b;
+  clip-path: inset(0 calc(100% - var(--fill, 0%)) 0 0);
+}
+
+.hero-feature img {
+  transition: transform 300ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recent-card,
+  .hero-feature img {
+    transition: none;
+  }
+}

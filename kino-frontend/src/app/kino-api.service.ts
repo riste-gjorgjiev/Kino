@@ -11,6 +11,11 @@ import {PersonDetailsDto} from './core/models/person-details-dto';
 import {FilterState} from './core/models/filter-state.model';
 import { environment } from '../environments/environment';
 import { HomeActivityDto, HomeLandingDto } from './core/models/home.models';
+import {
+  BrowseRequestParams,
+  GenreDto,
+  RecentReviewDto,
+} from './core/models/browse.models';
 
 export type WindowParam = 'day' | 'week';
 
@@ -27,6 +32,40 @@ export class KinoApiService {
     if (filter.sortBy) params = params.set('sortBy', String(filter.sortBy));
     if (filter.sortOrder) params = params.set('sortOrder', String(filter.sortOrder));
     return params; 
+  }
+
+  private addBrowseParams(params: BrowseRequestParams): HttpParams {
+    let httpParams = new HttpParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value !== undefined && value !== null) {
+        httpParams = httpParams.set(key, String(value));
+      }
+    }
+    return httpParams;
+  }
+
+  browseMovies(params: BrowseRequestParams = { page: 1 }): Observable<PagedResponseDto<MediaCardDto>> {
+    return this.http.get<PagedResponseDto<MediaCardDto>>(`${this.baseUrl}/movies/browse`, {
+      params: this.addBrowseParams(params),
+    });
+  }
+
+  browseTv(params: BrowseRequestParams = { page: 1 }): Observable<PagedResponseDto<MediaCardDto>> {
+    return this.http.get<PagedResponseDto<MediaCardDto>>(`${this.baseUrl}/tv/browse`, {
+      params: this.addBrowseParams(params),
+    });
+  }
+
+  movieGenres(): Observable<GenreDto[]> {
+    return this.http.get<GenreDto[]>(`${this.baseUrl}/movies/genres`);
+  }
+
+  tvGenres(): Observable<GenreDto[]> {
+    return this.http.get<GenreDto[]>(`${this.baseUrl}/tv/genres`);
+  }
+
+  recentReviews(): Observable<RecentReviewDto[]> {
+    return this.http.get<RecentReviewDto[]>(`${this.baseUrl}/reviews/recent`);
   }
 
   popularMovies(page: number = 1, filter?: FilterState): Observable<PagedResponseDto<MediaCardDto>> {

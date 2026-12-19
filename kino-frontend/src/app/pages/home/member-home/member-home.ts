@@ -77,7 +77,7 @@ export class MemberHomeComponent implements OnInit {
 
   activityTypeLabel(item: HomeActivityDto): string {
     if (item.itemType === 'EPISODE') return 'Episode';
-    return item.mediaType === 'MOVIE' ? 'Movie' : 'Show';
+    return item.mediaType === 'MOVIE' ? 'Film' : 'Show';
   }
 
   actionLabel(item: HomeActivityDto): string {

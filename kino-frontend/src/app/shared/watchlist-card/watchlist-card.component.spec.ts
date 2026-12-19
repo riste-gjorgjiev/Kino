@@ -71,7 +71,7 @@ describe('WatchlistCardComponent', () => {
     render(movie);
 
     expect(text()).toContain('Fight Club');
-    expect(text()).toContain('Movie');
+    expect(text()).toContain('Film');
     expect(text()).toContain('⭐ 8.4');
     expect(text()).toContain('1999');
     expect(text()).not.toContain('Released');

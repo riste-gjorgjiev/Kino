@@ -1,8 +1,11 @@
 package mk.ukim.finki.wp.kino.controller;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
+import mk.ukim.finki.wp.kino.dto.api.BrowseRequest;
+import mk.ukim.finki.wp.kino.dto.api.GenreDto;
 import mk.ukim.finki.wp.kino.dto.api.MediaCardDto;
 import mk.ukim.finki.wp.kino.dto.api.MediaFilterDto;
 import mk.ukim.finki.wp.kino.dto.api.PagedResponseDto;
@@ -10,10 +13,12 @@ import mk.ukim.finki.wp.kino.dto.api.MediaDetailsDto;
 import mk.ukim.finki.wp.kino.dto.api.EpisodeDto;
 import mk.ukim.finki.wp.kino.dto.api.SeasonDetailsDto;
 import mk.ukim.finki.wp.kino.dto.api.SeasonDto;
+import mk.ukim.finki.wp.kino.service.BrowseService;
 import mk.ukim.finki.wp.kino.service.MediaDetailsService;
 import mk.ukim.finki.wp.kino.service.TvSeasonService;
 import mk.ukim.finki.wp.kino.service.TvService;
 import mk.ukim.finki.wp.kino.user.security.KinoUserPrincipal;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
@@ -28,10 +33,24 @@ public class TvController {
     private final MediaDetailsService mediaDetailsService;
     private final TvSeasonService tvSeasonService;
 
+    /* Optional only to keep the original three-argument controller usable in isolation. */
+    @Autowired(required = false)
+    private BrowseService browseService;
+
     public TvController(TvService tvService, MediaDetailsService mediaDetailsService, TvSeasonService tvSeasonService) {
         this.tvService = tvService;
         this.mediaDetailsService = mediaDetailsService;
         this.tvSeasonService = tvSeasonService;
+    }
+
+    @GetMapping("/browse")
+    public PagedResponseDto<MediaCardDto> browse(@Valid @ModelAttribute BrowseRequest request) {
+        return browseService.browseTv(request);
+    }
+
+    @GetMapping("/genres")
+    public List<GenreDto> genres() {
+        return browseService.getTvGenres();
     }
 
     @GetMapping("/{id}")

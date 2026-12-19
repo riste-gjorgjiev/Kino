@@ -4,7 +4,7 @@ import { MediaCardDto } from '../../core/models/media-card.dto';
 import { MediaCardComponent } from '../media-card/media-card.component';
 
 const TYPE_LABELS: Record<MediaItemType, string> = {
-  MOVIE: 'Movie',
+  MOVIE: 'Film',
   TV: 'TV',
   EPISODE: 'Episode',
 };

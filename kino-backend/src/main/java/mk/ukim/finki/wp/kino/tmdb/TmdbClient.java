@@ -8,11 +8,13 @@ import mk.ukim.finki.wp.kino.dto.tmdb.details.TmdbMovieDetailsDto;
 import mk.ukim.finki.wp.kino.dto.tmdb.details.TmdbSeasonDetailsDto;
 import mk.ukim.finki.wp.kino.dto.tmdb.details.TmdbTvDetailsDto;
 import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbCreditsDto;
+import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbGenreListDto;
 import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbKeywordsDto;
 import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbVideoResponseDto;
 import mk.ukim.finki.wp.kino.dto.tmdb.person.TmdbPersonDetailsDto;
 import mk.ukim.finki.wp.kino.dto.tmdb.person.TmdbPersonMovieCreditDto;
 import mk.ukim.finki.wp.kino.dto.tmdb.person.TmdbPersonTvCreditDto;
+import mk.ukim.finki.wp.kino.service.BrowseQuery;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
@@ -47,6 +49,15 @@ public class TmdbClient {
 
     private static String normalizeWindow(String window) {
         return "week".equals(window) ? "week" : "day";
+    }
+
+    private static int normalizeDiscoverPage(int page) {
+        return Math.min(500, normalizePage(page));
+    }
+
+    private static Integer voteCountGuard(BrowseQuery query) {
+        return query.voteCountGte() != null ? query.voteCountGte()
+                : ("vote_average.desc".equals(query.sortBy()) ? 50 : null);
     }
 
     public TmdbPagedResponse<TmdbMovieDto> getTrendingMovies(String window, int page){
@@ -153,7 +164,101 @@ public class TmdbClient {
                 .body(TV_PAGE_TYPE);
     }
 
+    /** Server-side movie discover with an already normalized query. */
+    public TmdbPagedResponse<TmdbMovieDto> discoverMovies(BrowseQuery query) {
+        return restClient.get()
+                .uri(uriBuilder -> {
+                    uriBuilder.path("/discover/movie")
+                            .queryParam("api_key", apiKey)
+                            .queryParam("language", language)
+                            .queryParam("page", normalizeDiscoverPage(query.page()))
+                            .queryParam("sort_by", query.sortBy() == null ? "popularity.desc" : query.sortBy());
+                    if (query.genreId() != null) {
+                        uriBuilder.queryParam("with_genres", query.genreId());
+                    }
+                    if (query.minRating() != null) {
+                        uriBuilder.queryParam("vote_average.gte", query.minRating());
+                    }
+                    if (voteCountGuard(query) != null) {
+                        uriBuilder.queryParam("vote_count.gte", voteCountGuard(query));
+                    }
+                    if (query.dateFrom() != null) {
+                        uriBuilder.queryParam("primary_release_date.gte", query.dateFrom());
+                    }
+                    if (query.dateTo() != null) {
+                        uriBuilder.queryParam("primary_release_date.lte", query.dateTo());
+                    }
+                    return uriBuilder.build();
+                })
+                .retrieve()
+                .body(MOVIE_PAGE_TYPE);
+    }
 
+    /** Server-side TV discover; TV dates use first_air_date, except on-the-air. */
+    public TmdbPagedResponse<TmdbTvDto> discoverTvShows(BrowseQuery query) {
+        return restClient.get()
+                .uri(uriBuilder -> {
+                    uriBuilder.path("/discover/tv")
+                            .queryParam("api_key", apiKey)
+                            .queryParam("language", language)
+                            .queryParam("page", normalizeDiscoverPage(query.page()))
+                            .queryParam("sort_by", query.sortBy() == null ? "popularity.desc" : query.sortBy());
+                    if (query.genreId() != null) {
+                        uriBuilder.queryParam("with_genres", query.genreId());
+                    }
+                    if (query.minRating() != null) {
+                        uriBuilder.queryParam("vote_average.gte", query.minRating());
+                    }
+                    if (voteCountGuard(query) != null) {
+                        uriBuilder.queryParam("vote_count.gte", voteCountGuard(query));
+                    }
+                    if (query.dateFrom() != null) {
+                        uriBuilder.queryParam("first_air_date.gte", query.dateFrom());
+                    }
+                    if (query.dateTo() != null) {
+                        uriBuilder.queryParam("first_air_date.lte", query.dateTo());
+                    }
+                    if (query.airDateFrom() != null) {
+                        uriBuilder.queryParam("air_date.gte", query.airDateFrom());
+                    }
+                    if (query.airDateTo() != null) {
+                        uriBuilder.queryParam("air_date.lte", query.airDateTo());
+                    }
+                    return uriBuilder.build();
+                })
+                .retrieve()
+                .body(TV_PAGE_TYPE);
+    }
+
+    public TmdbPagedResponse<TmdbMovieDto> getDiscoverMovies(BrowseQuery query) {
+        return discoverMovies(query);
+    }
+
+    public TmdbPagedResponse<TmdbTvDto> getDiscoverTvShows(BrowseQuery query) {
+        return discoverTvShows(query);
+    }
+
+    public TmdbGenreListDto getMovieGenres() {
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/genre/movie/list")
+                        .queryParam("api_key", apiKey)
+                        .queryParam("language", language)
+                        .build())
+                .retrieve()
+                .body(TmdbGenreListDto.class);
+    }
+
+    public TmdbGenreListDto getTvGenres() {
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder
+                        .path("/genre/tv/list")
+                        .queryParam("api_key", apiKey)
+                        .queryParam("language", language)
+                        .build())
+                .retrieve()
+                .body(TmdbGenreListDto.class);
+    }
 
     public TmdbPagedResponse<TmdbMovieDto> searchMovies(String query, int page){
         int finalPage = normalizePage(page);

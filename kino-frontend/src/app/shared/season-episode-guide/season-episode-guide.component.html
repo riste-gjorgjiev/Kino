@@ -40,7 +40,12 @@
       @if (season.episodes.length > 0) {
         <ol class="episode-list space-y-4">
           @for (episode of season.episodes; track episode.episodeNumber) {
-            <li class="episode surface-card grid gap-4 overflow-hidden p-4 sm:grid-cols-[240px_1fr] md:grid-cols-[280px_1fr]">
+            <li
+              class="episode surface-card grid gap-4 overflow-hidden p-4 sm:grid-cols-[240px_1fr] md:grid-cols-[280px_1fr]"
+              [id]="episodeDomId(episode)"
+              [class.episode-target]="isInitialEpisode(episode)"
+              [attr.aria-current]="isInitialEpisode(episode) ? 'true' : null"
+            >
               <div class="still relative aspect-video overflow-hidden rounded-lg bg-[#1D2432]">
                 @if (episode.stillUrl) {
                   <img class="h-full w-full object-cover" [src]="episode.stillUrl" [alt]="episode.name || 'Episode still'" loading="lazy" />

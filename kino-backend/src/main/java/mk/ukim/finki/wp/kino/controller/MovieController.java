@@ -1,18 +1,25 @@
 package mk.ukim.finki.wp.kino.controller;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
+import mk.ukim.finki.wp.kino.dto.api.BrowseRequest;
+import mk.ukim.finki.wp.kino.dto.api.GenreDto;
 import mk.ukim.finki.wp.kino.dto.api.MediaCardDto;
 import mk.ukim.finki.wp.kino.dto.api.MediaFilterDto;
 import mk.ukim.finki.wp.kino.dto.api.PagedResponseDto;
 import mk.ukim.finki.wp.kino.dto.api.MediaDetailsDto;
+import mk.ukim.finki.wp.kino.service.BrowseService;
 import mk.ukim.finki.wp.kino.service.MediaDetailsService;
 import mk.ukim.finki.wp.kino.service.MovieService;
 import mk.ukim.finki.wp.kino.user.security.KinoUserPrincipal;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @Validated
 @RestController
@@ -21,9 +28,23 @@ public class MovieController {
     private final MovieService movieService;
     private final MediaDetailsService mediaDetailsService;
 
+    /* Optional only to keep the original two-argument controller usable in isolation. */
+    @Autowired(required = false)
+    private BrowseService browseService;
+
     public MovieController(MovieService movieService, MediaDetailsService mediaDetailsService) {
         this.movieService = movieService;
         this.mediaDetailsService = mediaDetailsService;
+    }
+
+    @GetMapping("/browse")
+    public PagedResponseDto<MediaCardDto> browse(@Valid @ModelAttribute BrowseRequest request) {
+        return browseService.browseMovies(request);
+    }
+
+    @GetMapping("/genres")
+    public List<GenreDto> genres() {
+        return browseService.getMovieGenres();
     }
 
     @GetMapping("/{id}")

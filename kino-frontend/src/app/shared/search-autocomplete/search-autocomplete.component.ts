@@ -30,13 +30,13 @@ interface SearchResult {
 }
 
 const GROUP_LABELS: Record<MediaType, string> = {
-  MOVIE: 'Movies',
+  MOVIE: 'Films',
   TV: 'Shows',
   PERSON: 'People',
 };
 
 const TYPE_LABELS: Record<MediaType, string> = {
-  MOVIE: 'Movie',
+  MOVIE: 'Film',
   TV: 'Show',
   PERSON: 'Person',
 };
@@ -221,7 +221,11 @@ export class SearchAutocompleteComponent {
     const query = this.queryText().trim();
     if (!query) return;
     this.close();
-    void this.router.navigate(['/search'], { queryParams: { q: query } });
+    const queryParams: { q: string; tab?: 'movie' | 'tv' } = { q: query };
+    if (this.scope === 'movie' || this.scope === 'tv') {
+      queryParams.tab = this.scope;
+    }
+    void this.router.navigate(['/search'], { queryParams });
   }
 
   openResults(): void {

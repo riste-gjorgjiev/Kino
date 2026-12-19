@@ -1,57 +1,168 @@
 <div class="container-page space-y-6 py-8 md:space-y-8 md:py-10">
-  <header class="space-y-3">
-    <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-400">Browse {{ media === 'movies' ? 'Movies' : 'TV Shows' }}</p>
-    <h1 class="text-2xl font-bold tracking-tight text-gray-100 md:text-3xl">{{ title }}</h1>
-    <p class="max-w-2xl text-sm leading-relaxed text-gray-400 md:text-base">Explore {{ media === 'movies' ? 'movies' : 'series' }} and find your next favorite. Sign in to save and rate what you watch.</p>
-  </header>
+  <div class="grid items-end gap-5 lg:grid-cols-[1fr_minmax(18rem,24rem)]">
+    <header class="space-y-3">
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-400">Kino Browse Hub</p>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-100 md:text-3xl">{{ pageTitle }}</h1>
+      <p class="max-w-2xl text-sm leading-relaxed text-gray-400 md:text-base">
+        Explore {{ media === 'movies' ? 'films' : 'shows' }} and find your next favorite. Sign in to save and rate what you watch.
+      </p>
+    </header>
+    <app-search-autocomplete
+      [scope]="searchScope"
+      [inputId]="searchInputId"
+      [placeholder]="searchPlaceholder"
+    />
+  </div>
 
-  <nav class="category-tabs scrollbar-none flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-white/8 bg-[#141923] p-1" [attr.aria-label]="(media === 'movies' ? 'Movie' : 'TV') + ' categories'">
-    @for (tab of categories; track tab.slug) {
-      <a
-        class="category-tab inline-flex min-h-11 shrink-0 items-center justify-center rounded-full border border-transparent px-4 py-2 text-sm font-medium text-gray-300 transition-colors duration-150 hover:bg-[#1D2432] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-        [routerLink]="['/', media === 'movies' ? 'films' : 'shows']"
-        [queryParams]="{ category: tab.slug }"
-        routerLinkActive="active border-violet-500 bg-violet-600! text-white!"
-        [routerLinkActiveOptions]="{ exact: true }"
-      >{{ tab.label }}</a>
-    }
-  </nav>
+  <app-browse-filter-bar
+    [state]="state"
+    [media]="media"
+    [filtered]="isFiltered"
+    [inputId]="media === 'movies' ? 'film-filters' : 'show-filters'"
+    (filterChange)="onFilterChange($event)"
+    (clearFilters)="clearFilters()"
+  />
 
-  <app-filter-controls [filter]="filter" (filterChanged)="onFilterChanged($event)" (apply)="applyFilters()" />
-
-  @if (loading) {
-    <div class="loading grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5" aria-label="Loading titles">
-      <app-skeleton-loader variant="card" [count]="10" />
-    </div>
-  } @else if (error) {
-    <div class="error">
-      <app-empty-state title="Unable to load this collection" [message]="error" actionLabel="Retry" actionClass="retry-btn" icon="error" (action)="load()" />
-    </div>
-  } @else if (items.length === 0) {
-    <div class="empty">
+  @if (validationError) {
+    <div role="alert">
       <app-empty-state
-        title="No results found"
-        message="Try adjusting your filters or browse a different category."
-        actionLabel="Browse Trending"
-        [actionLink]="['/']"
-        icon="search"
+        title="Check your browse URL"
+        [message]="validationError"
+        actionLabel="Clear filters"
+        icon="error"
+        (action)="clearFilters()"
       />
     </div>
   } @else {
-    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5">
-      @for (item of items; track item.mediaType + '-' + item.id) {
-        <app-media-card [item]="item" [dateFormat]="category === 'upcoming' ? 'monthYear' : 'year'" />
+    @if (showDefaultHero && !loading && !error) {
+      @if (featuredItem; as feature) {
+        <section class="browse-hero overflow-hidden rounded-2xl border border-violet-400/20 bg-[linear-gradient(135deg,rgba(139,92,246,0.13),rgba(20,25,35,0.96)_48%)] p-4 sm:p-6" data-testid="weekly-hero" aria-labelledby="weekly-hero-title">
+          <div class="mb-5">
+            <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-300">Weekly spotlight</p>
+            <h2 id="weekly-hero-title" class="mt-1 text-xl font-bold tracking-tight text-white md:text-2xl">{{ weeklyTitle }}</h2>
+          </div>
+          <div class="grid items-start gap-5 lg:grid-cols-[minmax(15rem,0.8fr)_minmax(0,2fr)]">
+            <article class="hero-feature overflow-hidden rounded-xl border border-white/10 bg-[#141923]">
+              <a [routerLink]="detailLink(feature)" class="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-400" [attr.aria-label]="'View ' + feature.title">
+                <img
+                  class="aspect-[4/3] w-full bg-[#1D2432] object-cover transition duration-300 group-hover:scale-[1.02] lg:aspect-[2/3]"
+                  [src]="feature.posterUrl || 'assets/no-poster.png'"
+                  [alt]="feature.title"
+                />
+                <div class="p-4">
+                  <p class="text-xs font-semibold uppercase tracking-wide text-violet-300">Featured {{ media === 'movies' ? 'film' : 'show' }}</p>
+                  <h3 class="mt-1 text-lg font-semibold text-gray-100">{{ feature.title }}</h3>
+                  @if (feature.date) {<time class="mt-2 block text-xs text-gray-500" [attr.datetime]="feature.date">{{ feature.date.slice(0, 4) }}</time>}
+                </div>
+              </a>
+            </article>
+            <div class="grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 lg:grid-cols-5">
+              @for (item of heroSideItems; track item.mediaType + '-' + item.id) {
+                <app-media-card [item]="item" [showRating]="false" />
+              }
+            </div>
+          </div>
+        </section>
       }
-    </div>
+    }
 
-    <div class="pager flex flex-wrap items-center justify-center gap-3 pt-2 sm:justify-end">
-      <button type="button" class="btn-secondary" (click)="prev()" [disabled]="page === 1 || loading">
-        <span aria-hidden="true">←</span> Prev
-      </button>
-      <span class="min-w-28 text-center text-sm font-medium text-gray-400">Page {{ page }} / {{ totalPages }}</span>
-      <button type="button" class="btn-secondary" (click)="next()" [disabled]="page >= totalPages || loading">
-        Next <span aria-hidden="true">→</span>
-      </button>
-    </div>
+    @if (showDefaultHero && recentLoading) {
+      <section aria-label="Loading recently reviewed titles">
+        <div class="mb-4 h-7 w-64 animate-pulse rounded bg-white/5"></div>
+        <div class="flex gap-4 overflow-hidden">
+          <app-skeleton-loader variant="card" [count]="6" />
+        </div>
+      </section>
+    }
+
+    @if (showDefaultHero && !recentLoading && !recentError && recentItems.length > 0) {
+      <section class="recent-section space-y-4" data-testid="recent-reviews" aria-labelledby="recent-reviews-title">
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-400">Public activity</p>
+          <h2 id="recent-reviews-title" class="mt-1 text-xl font-bold tracking-tight text-gray-100">Recently Reviewed on Kino</h2>
+        </div>
+        <div class="scrollbar-none -mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-3">
+          @for (item of recentItems; track item.id) {
+            <article class="recent-card w-40 min-w-40 snap-start overflow-hidden rounded-xl border border-white/8 bg-[#141923] sm:w-44 sm:min-w-44">
+              <a
+                class="block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-400"
+                [routerLink]="recentLink(item)"
+                [queryParams]="recentQueryParams(item)"
+                [attr.aria-label]="'Read ' + item.authorDisplayName + '\'s public review of ' + item.title"
+              >
+                <img class="aspect-[2/3] w-full bg-[#1D2432] object-cover" [src]="item.posterUrl || 'assets/no-poster.png'" [alt]="item.title" loading="lazy" />
+                <div class="p-3">
+                  <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wide text-violet-300">
+                    <span>{{ recentTypeLabel(item) }}</span>
+                    @if (episodeCode(item)) {<span class="rounded-full bg-violet-500/15 px-2 py-0.5">{{ episodeCode(item) }}</span>}
+                    @if (recentYear(item)) {<span class="text-gray-500">{{ recentYear(item) }}</span>}
+                  </div>
+                  <h3 class="mt-2 line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-gray-100">{{ item.title }}</h3>
+                  @if (item.subtitle) {<p class="mt-1 truncate text-xs text-gray-500" [title]="item.subtitle">{{ item.subtitle }}</p>}
+                  <p class="mt-2 truncate text-xs text-gray-400">Public review by <span class="recent-author font-medium text-gray-200">{{ item.authorDisplayName }}</span></p>
+                  @if (item.score !== null) {
+                    <div class="mt-2 flex items-center gap-2">
+                      <span class="recent-stars flex" role="img" [attr.aria-label]="'Personal rating: ' + scoreLabel(item)">
+                        @for (star of stars; track star) {
+                          <span class="recent-star relative inline-block text-sm leading-none" [style.--fill.%]="starFill(star, item.score) * 100" aria-hidden="true">★</span>
+                        }
+                      </span>
+                      <span class="text-[11px] font-semibold text-amber-400">{{ scoreValue(item) }}/5</span>
+                    </div>
+                  }
+                </div>
+              </a>
+            </article>
+          }
+        </div>
+      </section>
+    }
+
+    <section class="catalog-section space-y-4" aria-labelledby="catalog-title">
+      @if (!loading && !error && items.length > 0) {
+        <div class="flex flex-wrap items-end justify-between gap-2">
+          <h2 id="catalog-title" class="text-xl font-bold tracking-tight text-gray-100">{{ gridTitle }}</h2>
+          @if (isFiltered) {
+            <p class="results-count text-sm font-medium text-gray-400" aria-live="polite">{{ totalResults }} {{ resultNoun }} found</p>
+          }
+        </div>
+      } @else {
+        <h2 id="catalog-title" class="sr-only">{{ gridTitle }}</h2>
+      }
+
+      @if (loading) {
+        <div class="catalog-grid grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 sm:gap-4 lg:grid-cols-5 xl:grid-cols-6" aria-label="Loading catalog">
+          <app-skeleton-loader variant="card" [count]="12" />
+        </div>
+      } @else if (error) {
+        <app-empty-state title="Unable to load this catalog" [message]="error" actionLabel="Retry" actionClass="retry-btn" icon="error" (action)="load()" />
+      } @else if (items.length === 0) {
+        <app-empty-state
+          [title]="isFiltered ? 'No ' + (media === 'movies' ? 'films' : 'shows') + ' match these filters' : 'No titles found'"
+          [message]="isFiltered ? 'Try removing a filter or choosing a different year, genre, or rating.' : 'This feed is empty right now. Please try again.'"
+          [actionLabel]="isFiltered ? 'Clear filters' : 'Retry'"
+          icon="search"
+          (action)="emptyAction()"
+        />
+      } @else {
+        <div class="catalog-grid grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 sm:gap-4 lg:grid-cols-5 xl:grid-cols-6" data-testid="catalog-grid">
+          @for (item of items; track item.mediaType + '-' + item.id) {
+            <app-media-card [item]="item" [showRating]="false" [dateFormat]="state.category === 'upcoming' ? 'monthYear' : 'year'" />
+          }
+        </div>
+      }
+
+      @if (!loading && !error && totalPages > 1) {
+        <nav class="pager flex flex-wrap items-center justify-center gap-3 pt-2 sm:justify-end" aria-label="Catalog pagination">
+          <button type="button" class="btn-secondary" (click)="prev()" [disabled]="page === 1">
+            <span aria-hidden="true">←</span> Prev
+          </button>
+          <span class="min-w-28 text-center text-sm font-medium text-gray-400">Page {{ page }} / {{ totalPages }}</span>
+          <button type="button" class="btn-secondary" (click)="next()" [disabled]="page >= totalPages || page >= 500">
+            Next <span aria-hidden="true">→</span>
+          </button>
+        </nav>
+      }
+    </section>
   }
 </div>
