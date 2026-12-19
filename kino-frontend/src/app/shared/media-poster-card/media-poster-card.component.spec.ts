@@ -133,4 +133,23 @@ describe('MediaPosterCardComponent', () => {
     await create(true, { ...movie, mediaType: 'PERSON', title: 'A Person' });
     expect(fixture.nativeElement.querySelector('[data-poster-actions]')).toBeNull();
   });
+
+  it('renders a read-only watched indicator without hydrating personal state', async () => {
+    await create(false);
+    fixture.componentRef.setInput('quickActions', false);
+    fixture.componentRef.setInput('watched', true);
+    fixture.detectChanges();
+    const indicator = fixture.nativeElement.querySelector('.watched-indicator');
+    expect(indicator?.getAttribute('data-watched')).toBe('true');
+    expect(indicator?.getAttribute('aria-label')).toBe('Watched');
+    expect(fixture.nativeElement.querySelector('[data-poster-actions]')).toBeNull();
+    http.expectNone(`${environment.apiUrl}/personal/batch`);
+
+    fixture.componentRef.setInput('watched', null);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.watched-indicator')).toBeNull();
+    fixture.componentRef.setInput('watched', false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.watched-indicator')?.getAttribute('data-watched')).toBe('false');
+  });
 });

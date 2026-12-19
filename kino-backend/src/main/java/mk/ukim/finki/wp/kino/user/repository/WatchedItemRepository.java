@@ -30,6 +30,19 @@ public interface WatchedItemRepository extends JpaRepository<WatchedItem, Long> 
 
     long countByUserId(Long userId);
 
+    @Query("""
+            select distinct w.tmdbId from WatchedItem w
+            where w.user.id = :userId
+              and w.itemType = :itemType
+              and w.tmdbId in :tmdbIds
+              and w.seasonNumber is null
+              and w.episodeNumber is null
+            order by w.tmdbId asc
+            """)
+    List<Long> findWatchedTmdbIds(@Param("userId") Long userId,
+                                  @Param("itemType") MediaItemType itemType,
+                                  @Param("tmdbIds") Collection<Long> tmdbIds);
+
     @Query("select w from WatchedItem w where w.user.id = :userId " +
             "and w.lastWatchedOn >= :startDate and w.lastWatchedOn < :endDate")
     List<WatchedItem> findByUserIdAndLastWatchedOnRange(@Param("userId") Long userId,

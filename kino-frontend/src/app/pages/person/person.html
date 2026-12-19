@@ -11,168 +11,216 @@
       actionLabel="Retry"
       actionClass="retry-btn"
       icon="error"
-      (action)="load()"
+      (action)="load(true)"
     />
   </div>
 } @else if (data; as person) {
-  <div class="container-page space-y-12 py-8 md:space-y-16 md:py-12">
-    <section class="grid gap-8 md:grid-cols-[280px_1fr]" aria-labelledby="person-name">
-      <aside class="mx-auto w-full max-w-[280px] md:sticky md:top-24 md:mx-0 md:max-w-none md:self-start">
-        <div class="relative aspect-[2/3] overflow-hidden rounded-xl border border-white/10 bg-[#141923] shadow-2xl shadow-black/40">
-          @if (person.profileUrl) {
-            <img
-              class="h-full w-full rounded-xl object-cover"
-              [src]="person.profileUrl"
-              [alt]="person.name"
-            />
-          } @else {
-            <div class="flex h-full flex-col items-center justify-center gap-3 text-gray-400">
-              <svg class="h-12 w-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                <rect x="3" y="4" width="18" height="16" rx="3" />
-                <circle cx="12" cy="10" r="2.5" />
-                <path d="m7 18 3.5-3.5 2 2L15 14l2 2" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-              <span class="text-sm font-medium">No Image</span>
-            </div>
+  <div class="container-page py-6 md:py-10">
+    <div class="person-layout">
+      <aside class="identity-column min-w-0" aria-labelledby="person-name">
+        <div class="identity-card rounded-2xl border border-white/8 bg-[#141923]/70 p-4 shadow-xl shadow-black/10 sm:p-5">
+          <div class="relative mx-auto aspect-[2/3] w-full max-w-64 overflow-hidden rounded-xl border border-white/10 bg-[#1D2432] shadow-2xl shadow-black/40">
+            @if (person.profileUrl) {
+              <img class="h-full w-full rounded-xl object-cover" [src]="person.profileUrl" [alt]="person.name" />
+            } @else {
+              <div class="flex h-full flex-col items-center justify-center gap-3 text-gray-400">
+                <svg class="h-12 w-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                  <rect x="3" y="4" width="18" height="16" rx="3" />
+                  <circle cx="12" cy="10" r="2.5" />
+                  <path d="m7 18 3.5-3.5 2 2L15 14l2 2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span class="text-sm font-medium">No Image</span>
+              </div>
+            }
+            <div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/50 to-transparent" aria-hidden="true"></div>
+          </div>
+
+          <div class="mt-5 min-w-0">
+            <p class="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">Person profile</p>
+            <h1 id="person-name" class="mt-2 break-words text-3xl font-extrabold tracking-tight text-white sm:text-4xl">{{ person.name }}</h1>
+
+            <dl class="mt-5 grid gap-2" aria-label="Personal details">
+              @if (person.knownForDepartment) {
+                <div class="rounded-xl border border-violet-400/20 bg-violet-500/10 px-3 py-2.5">
+                  <dt class="text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-300">Known for</dt>
+                  <dd class="mt-1 text-sm font-semibold text-violet-100">{{ person.knownForDepartment }}</dd>
+                </div>
+              }
+              @if (person.birthday) {
+                <div class="rounded-xl border border-white/8 bg-white/5 px-3 py-2.5">
+                  <dt class="text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-400">Born</dt>
+                  <dd class="mt-1 text-sm font-medium text-gray-200">{{ formatDate(person.birthday) }}</dd>
+                </div>
+              }
+              @if (person.deathday) {
+                <div class="rounded-xl border border-white/8 bg-white/5 px-3 py-2.5">
+                  <dt class="text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-400">Died</dt>
+                  <dd class="mt-1 text-sm font-medium text-gray-200">{{ formatDate(person.deathday) }}</dd>
+                </div>
+              }
+              @if (calculateAge() !== null) {
+                <div class="rounded-xl border border-white/8 bg-white/5 px-3 py-2.5">
+                  <dt class="text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-400">{{ getAgeLabel() }}</dt>
+                  <dd class="mt-1 text-sm font-semibold text-gray-100">{{ calculateAge() }}</dd>
+                </div>
+              }
+              @if (person.placeOfBirth) {
+                <div class="rounded-xl border border-white/8 bg-white/5 px-3 py-2.5">
+                  <dt class="text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-400">Place of birth</dt>
+                  <dd class="mt-1 break-words text-sm font-medium text-gray-200">{{ person.placeOfBirth }}</dd>
+                </div>
+              }
+            </dl>
+          </div>
+
+          @if (person.biography) {
+            <section class="mt-6 border-t border-white/8 pt-5" aria-labelledby="biography-heading">
+              <h2 id="biography-heading" class="text-lg font-semibold tracking-tight text-gray-100">Biography</h2>
+              <p
+                id="person-biography"
+                class="mt-3 whitespace-pre-line break-words text-sm leading-7 text-gray-300"
+                [class.line-clamp-6]="hasLongBiography && !biographyExpanded"
+              >{{ person.biography }}</p>
+              @if (hasLongBiography) {
+                <button
+                  type="button"
+                  class="mt-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-violet-400 transition-colors hover:bg-violet-500/10 hover:text-violet-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
+                  aria-controls="person-biography"
+                  [attr.aria-expanded]="biographyExpanded"
+                  (click)="toggleBiography()"
+                >
+                  {{ biographyExpanded ? 'Show less' : 'Read more' }}
+                  <svg class="h-4 w-4 transition-transform duration-200" [class.rotate-180]="biographyExpanded" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path d="m5 7.5 5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
+                </button>
+              }
+            </section>
           }
-          <div class="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/50 to-transparent" aria-hidden="true"></div>
+
+          @if (person.alsoKnownAs.length) {
+            <section class="mt-6 border-t border-white/8 pt-5" aria-labelledby="alternate-names-heading">
+              <h2 id="alternate-names-heading" class="text-lg font-semibold tracking-tight text-gray-100">Also Known As</h2>
+              <p class="mt-3 break-words text-sm leading-7 text-gray-400">{{ person.alsoKnownAs.join(', ') }}</p>
+            </section>
+          }
+
+          <div class="mt-6 flex flex-wrap gap-2 border-t border-white/8 pt-5">
+            <a
+              class="btn-secondary min-w-0 flex-1 px-3 text-center"
+              [href]="'https://www.themoviedb.org/person/' + person.id"
+              target="_blank"
+              rel="noopener noreferrer"
+            >View on TMDB <span aria-hidden="true">↗</span></a>
+            <button type="button" class="btn-secondary min-w-0 flex-1 px-3" (click)="share()">Share</button>
+          </div>
+          @if (shareMessage()) {
+            <p
+              class="mt-3 rounded-lg px-3 py-2 text-xs"
+              [class.bg-emerald-500/10]="!shareError()"
+              [class.text-emerald-200]="!shareError()"
+              [class.bg-rose-500/10]="shareError()"
+              [class.text-rose-200]="shareError()"
+              [attr.role]="shareError() ? 'alert' : 'status'"
+            >{{ shareMessage() }}</p>
+          }
+
+          <section class="progress-panel mt-6 rounded-xl border border-white/8 bg-black/10 p-3" aria-label="Watched progress">
+            <h2 class="text-xs font-semibold uppercase tracking-[0.16em] text-gray-400">Your progress</h2>
+            @if (progressStatus === 'guest') {
+              <p class="mt-3 text-sm leading-6 text-gray-400">Sign in to see which of these titles you have watched.</p>
+              <a routerLink="/login" [queryParams]="{ returnUrl: canonicalUrl }" class="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-violet-300 underline decoration-violet-500/40 underline-offset-4">Sign In</a>
+            } @else if (progressStatus === 'loading' || progressStatus === 'idle') {
+              <p class="mt-3 text-sm text-gray-400" role="status">Loading watched progress…</p>
+            } @else if (progressStatus === 'error') {
+              <div class="mt-3 rounded-lg border border-rose-500/20 bg-rose-500/10 p-3 text-xs text-rose-200" role="alert">
+                <p>{{ progressError }}</p>
+                <button type="button" class="retry-progress mt-2 min-h-11 font-semibold text-white underline" (click)="retryProgress()">Retry progress</button>
+              </div>
+            } @else {
+              <p class="progress-text mt-3 text-sm font-medium text-gray-200">{{ progressText }}</p>
+              <div
+                class="progress-track mt-3 h-2 overflow-hidden rounded-full bg-white/10"
+                role="progressbar"
+                aria-label="Watched filmography progress"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-valuenow]="progressPercent"
+                [attr.aria-valuetext]="progressText"
+              >
+                <span class="block h-full rounded-full bg-violet-500 transition-[width]" [style.width.%]="progressPercent"></span>
+              </div>
+              @if (progressTotal === 0) {
+                <p class="mt-3 text-xs leading-5 text-gray-400">No titles match the current filters.</p>
+              }
+            }
+          </section>
         </div>
       </aside>
 
-      <div class="min-w-0">
-        <p class="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">Person profile</p>
-        <h1 id="person-name" class="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">{{ person.name }}</h1>
-
-        <dl class="mt-6 flex flex-wrap gap-3" aria-label="Personal details">
-          @if (person.knownForDepartment) {
-            <div class="rounded-xl border border-violet-400/20 bg-violet-500/10 px-4 py-3">
-              <dt class="text-[10px] font-semibold uppercase tracking-[0.16em] text-violet-300">Known for</dt>
-              <dd class="mt-1 text-sm font-semibold text-violet-100">{{ person.knownForDepartment }}</dd>
-            </div>
-          }
-
-          @if (person.birthday) {
-            <div class="rounded-xl border border-white/8 bg-white/5 px-4 py-3">
-              <dt class="text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-400">Born</dt>
-              <dd class="mt-1 text-sm font-medium text-gray-200">
-                {{ formatDate(person.birthday) }}
-                @if (person.placeOfBirth) {
-                  <span class="mt-1 block max-w-xs text-xs font-normal leading-5 text-gray-400">{{ person.placeOfBirth }}</span>
-                }
-              </dd>
-            </div>
-          }
-
-          @if (person.deathday) {
-            <div class="rounded-xl border border-white/8 bg-white/5 px-4 py-3">
-              <dt class="text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-400">Died</dt>
-              <dd class="mt-1 text-sm font-medium text-gray-200">{{ formatDate(person.deathday) }}</dd>
-            </div>
-          }
-
-          @if (calculateAge() !== null) {
-            <div class="rounded-xl border border-white/8 bg-white/5 px-4 py-3">
-              <dt class="text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-400">{{ getAgeLabel() }}</dt>
-              <dd class="mt-1 text-sm font-semibold text-gray-100">{{ calculateAge() }}</dd>
-            </div>
-          }
-        </dl>
-
-        @if (person.biography) {
-          <section class="mt-8 border-t border-white/8 pt-6" aria-labelledby="biography-heading">
-            <h2 id="biography-heading" class="text-lg font-semibold tracking-tight text-gray-100">Biography</h2>
-            <p
-              id="person-biography"
-              class="mt-3 whitespace-pre-line text-sm leading-7 text-gray-300 md:text-base"
-              [class.line-clamp-6]="hasLongBiography && !biographyExpanded"
-            >{{ person.biography }}</p>
-            @if (hasLongBiography) {
-              <button
-                type="button"
-                class="mt-2 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-violet-400 transition-colors hover:bg-violet-500/10 hover:text-violet-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-                aria-controls="person-biography"
-                [attr.aria-expanded]="biographyExpanded"
-                (click)="toggleBiography()"
-              >
-                {{ biographyExpanded ? 'Show less' : 'Read more' }}
-                <svg class="h-4 w-4 transition-transform duration-200" [class.rotate-180]="biographyExpanded" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                  <path d="m5 7.5 5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-              </button>
-            }
-          </section>
-        }
-
-        @if (person.alsoKnownAs.length) {
-          <section class="mt-8 border-t border-white/8 pt-6" aria-labelledby="alternate-names-heading">
-            <h2 id="alternate-names-heading" class="text-lg font-semibold tracking-tight text-gray-100">Also Known As</h2>
-            <p class="mt-3 text-sm leading-7 text-gray-400">{{ person.alsoKnownAs.join(', ') }}</p>
-          </section>
-        }
-      </div>
-    </section>
-
-    @if (person.credits.length) {
-      <section aria-labelledby="filmography-heading">
-        <div class="flex flex-wrap items-end justify-between gap-3 border-t border-white/8 pt-8 md:pt-10">
+      <section class="filmography-column min-w-0" aria-labelledby="filmography-heading">
+        <div class="flex flex-wrap items-end justify-between gap-3 border-b border-white/8 pb-5">
           <div>
             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">Credits</p>
             <h2 id="filmography-heading" class="mt-1 text-2xl font-bold tracking-tight text-gray-100 md:text-3xl">Filmography</h2>
           </div>
-          <p class="pb-1 text-sm text-gray-400">{{ person.credits.length }} titles</p>
+          <p class="filmography-count pb-1 text-sm text-gray-400" aria-live="polite">{{ filteredCount }} of {{ totalCreditCount }} titles</p>
         </div>
 
-        <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5 lg:grid-cols-4 xl:grid-cols-5">
-          @for (credit of person.credits; track credit.id + credit.mediaType) {
-            <a
-              [routerLink]="getCreditLink(credit)"
-              class="group flex h-full flex-col overflow-hidden rounded-xl border border-white/8 bg-[#141923] shadow-lg shadow-black/10 transition duration-300 hover:-translate-y-1 hover:scale-[1.02] hover:border-violet-500/40 hover:shadow-xl hover:shadow-black/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0E14]"
-            >
-              <div class="relative aspect-[2/3] overflow-hidden bg-[#1D2432]">
-                @if (credit.posterUrl) {
-                  <img
-                    class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    [src]="credit.posterUrl"
-                    [alt]="credit.title || 'Poster'"
-                    loading="lazy"
-                  />
-                } @else {
-                  <div class="flex h-full flex-col items-center justify-center gap-2 text-gray-400">
-                    <svg class="h-10 w-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                      <rect x="3" y="4" width="18" height="16" rx="3" />
-                      <path d="m3 15 5-5 4 4 3-3 6 6M8 4v16M16 4v16" stroke-linecap="round" stroke-linejoin="round" />
-                    </svg>
-                    <span class="text-xs font-medium">No Image</span>
-                  </div>
-                }
-                <span class="absolute left-3 top-3 rounded-full border border-white/15 bg-black/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-gray-200 backdrop-blur-md">
-                  {{ credit.mediaType === 'MOVIE' ? 'Film' : 'TV' }}
-                </span>
-                <div class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/60 to-transparent" aria-hidden="true"></div>
-              </div>
+        <div class="filters mt-5 grid gap-3 sm:grid-cols-3" aria-label="Filmography filters">
+          <div class="min-w-0">
+            <label for="person-role-filter" class="form-label">Role</label>
+            <select #roleFilterSelect id="person-role-filter" class="form-control" aria-label="Role" [value]="roleFilter" (change)="setRole(roleFilterSelect.value)">
+              <option value="all">All roles</option>
+              <option value="actor">Actor</option>
+              <option value="director">Director</option>
+            </select>
+          </div>
+          <div class="min-w-0">
+            <label for="person-media-filter" class="form-label">Media type</label>
+            <select #mediaFilterSelect id="person-media-filter" class="form-control" aria-label="Media type" [value]="mediaTypeFilter" (change)="setMediaType(mediaFilterSelect.value)">
+              <option value="ALL">All media</option>
+              <option value="MOVIE">Films</option>
+              <option value="TV">Shows</option>
+            </select>
+          </div>
+          <div class="min-w-0">
+            <label for="person-sort-filter" class="form-label">Sort by</label>
+            <select #sortFilterSelect id="person-sort-filter" class="form-control" aria-label="Sort by" [value]="sortBy" (change)="setSortBy(sortFilterSelect.value)">
+              <option value="popularity">Popularity</option>
+              <option value="releaseDate">Release date</option>
+            </select>
+          </div>
+        </div>
 
-              <div class="flex flex-1 flex-col p-3 sm:p-4">
-                <h3 class="line-clamp-2 text-sm font-semibold leading-5 text-gray-100 transition-colors group-hover:text-violet-300">{{ credit.title || 'Unknown Title' }}</h3>
-                @if (credit.character) {
-                  <p class="mt-1 line-clamp-2 text-xs italic leading-5 text-gray-400">as {{ credit.character }}</p>
-                }
-                <div class="mt-auto flex min-h-6 items-center justify-between gap-2 pt-3 text-xs">
-                  @if (getCreditYear(credit.date)) {
-                    <time class="font-medium text-gray-400" [attr.datetime]="credit.date">{{ getCreditYear(credit.date) }}</time>
-                  }
-                  @if (credit.rating != null) {
-                    <span class="ml-auto inline-flex items-center gap-1 font-semibold text-amber-400">
-                      <span aria-hidden="true">★</span>
-                      <span class="sr-only">Rating:</span>
-                      {{ credit.rating | number:'1.1-1' }}
-                    </span>
-                  }
-                </div>
-              </div>
-            </a>
+        @if (filteredCount === 0) {
+          <div class="empty-films mt-6 rounded-2xl border border-dashed border-white/15 bg-white/[0.02] px-5 py-12 text-center" role="status">
+            <h3 class="text-lg font-semibold text-gray-100">No credits found</h3>
+            <p class="mx-auto mt-2 max-w-md text-sm leading-6 text-gray-400">No titles match this combination of role and media type. Try a different filter.</p>
+            <button type="button" class="btn-secondary mt-5" (click)="clearFilters()">Clear filters</button>
+          </div>
+        } @else {
+          <div class="credit-grid mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4" data-testid="person-credit-grid">
+            @for (credit of visibleCredits; track credit.mediaType + ':' + credit.id) {
+              <app-media-card
+                [item]="creditItem(credit)"
+                [detailLink]="getCreditLink(credit)"
+                [subtitle]="creditSubtitle(credit)"
+                [quickActions]="false"
+                [showType]="true"
+                [watched]="watchedFor(credit)"
+              />
+            }
+          </div>
+          @if (hasMoreCredits) {
+            <div class="mt-6 text-center">
+              <button type="button" class="btn-secondary show-more" (click)="showMore()">
+                Show more <span class="text-gray-400">({{ filteredCount - visibleCredits.length }} remaining)</span>
+              </button>
+            </div>
           }
-        </div>
+        }
       </section>
-    }
+    </div>
   </div>
 }

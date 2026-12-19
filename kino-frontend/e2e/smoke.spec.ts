@@ -81,7 +81,48 @@ const personDetails = {
   placeOfBirth: 'Wales',
   alsoKnownAs: [],
   knownForDepartment: 'Acting',
-  credits: [],
+  credits: [
+    {
+      id: 3,
+      mediaType: 'MOVIE',
+      title: 'Batman Begins',
+      posterUrl: null,
+      rating: 8.2,
+      date: '2005-06-15',
+      character: 'Bruce Wayne',
+      popularity: 91.4,
+      roles: [
+        { creditId: '3-cast', type: 'CAST', character: 'Bruce Wayne', department: null, job: null },
+        { creditId: '3-crew', type: 'CREW', character: null, department: 'Directing', job: 'Director' },
+      ],
+    },
+    {
+      id: 3,
+      mediaType: 'TV',
+      title: 'Batman: The Series',
+      posterUrl: null,
+      rating: 8.1,
+      date: '2024-02-01',
+      character: 'Guest Voice',
+      popularity: 72.1,
+      roles: [
+        { creditId: '3-tv-cast', type: 'CAST', character: 'Guest Voice', department: null, job: null },
+      ],
+    },
+    {
+      id: 4,
+      mediaType: 'MOVIE',
+      title: 'Directed Film',
+      posterUrl: null,
+      rating: 7.4,
+      date: null,
+      character: null,
+      popularity: null,
+      roles: [
+        { creditId: '4-crew', type: 'CREW', character: null, department: 'Directing', job: 'director' },
+      ],
+    },
+  ],
 };
 
 const homeLanding = {
@@ -269,6 +310,16 @@ async function mockApi(page: Page, options: {
   recent?: unknown[] | 'error';
 } = {}): Promise<void> {
   const watchlistRows = [savedMovie, savedEpisode];
+  const watchedMarkers = new Set<string>();
+  const logCounts = new Map<string, number>();
+  const markerKey = (mediaType: unknown, tmdbId: unknown) => `${String(mediaType)}:${Number(tmdbId)}`;
+  const personalState = (mediaType: unknown, tmdbId: unknown) => ({
+    inWatchlist: watchlistRows.some(row => row.itemType === mediaType && row.tmdbId === Number(tmdbId)),
+    favorite: false,
+    rating: null,
+    watched: watchedMarkers.has(markerKey(mediaType, tmdbId)),
+    logCount: logCounts.get(markerKey(mediaType, tmdbId)) ?? 0,
+  });
 
   await page.route('**/api/**', async route => {
     const request = route.request();
@@ -323,7 +374,7 @@ async function mockApi(page: Page, options: {
       return json({
         items: targets.map((target: Record<string, unknown>) => ({
           target,
-          personal: { inWatchlist: false, favorite: false, rating: null, watched: false, logCount: 0 },
+          personal: personalState(target.mediaType, target.tmdbId),
           watchlistItemId: null,
           favoriteItemId: null,
           ratingId: null,
@@ -356,6 +407,62 @@ async function mockApi(page: Page, options: {
     if (profilePin && method === 'DELETE') return route.fulfill({ status: 204, body: '' });
     if (path === '/diary' && method === 'GET') return json(paged([]));
     if (path === '/reviews/mine' && method === 'GET') return json(paged([]));
+    if (path === '/watched/check' && method === 'POST') {
+      const body = JSON.parse(request.postData() ?? '{}');
+      const mediaType = String(body.mediaType ?? '');
+      const ids = [...new Set((Array.isArray(body.tmdbIds) ? body.tmdbIds : []).map(Number))];
+      if ((mediaType !== 'MOVIE' && mediaType !== 'TV') || ids.length > 500
+        || ids.some(id => !Number.isInteger(id) || id <= 0)) {
+        return json({ message: 'Invalid watched check request' }, 400);
+      }
+      return json({
+        mediaType,
+        watchedTmdbIds: ids.filter(id => watchedMarkers.has(markerKey(mediaType, id))),
+      });
+    }
+    if (path === '/watched' && method === 'PUT') {
+      const body = JSON.parse(request.postData() ?? '{}');
+      const key = markerKey(body.mediaType, body.tmdbId);
+      watchedMarkers.add(key);
+      const target = {
+        mediaType: body.mediaType,
+        tmdbId: Number(body.tmdbId),
+        seasonNumber: body.seasonNumber ?? null,
+        episodeNumber: body.episodeNumber ?? null,
+      };
+      return json({
+        target,
+        snapshot: { title: 'Trending Movie', subtitle: null, posterUrl: null, releaseDate: '2024-01-01', rating: 7.5 },
+        personal: personalState(body.mediaType, body.tmdbId),
+      }, 201);
+    }
+    const smokeWatchedDelete = path.match(/^\/watched\/([^/]+)\/(\d+)$/);
+    if (smokeWatchedDelete && method === 'DELETE') {
+      watchedMarkers.delete(markerKey(smokeWatchedDelete[1], smokeWatchedDelete[2]));
+      return route.fulfill({ status: 204, body: '' });
+    }
+    if (path === '/logs' && method === 'POST') {
+      const body = JSON.parse(request.postData() ?? '{}');
+      const key = markerKey(body.mediaType, body.tmdbId);
+      watchedMarkers.add(key);
+      if (body.watchedOn || String(body.reviewBody ?? '').trim()) {
+        logCounts.set(key, (logCounts.get(key) ?? 0) + 1);
+      }
+      const target = {
+        mediaType: body.mediaType,
+        tmdbId: Number(body.tmdbId),
+        seasonNumber: body.seasonNumber ?? null,
+        episodeNumber: body.episodeNumber ?? null,
+      };
+      return json({
+        target,
+        snapshot: { title: 'Trending Movie', subtitle: null, posterUrl: null, releaseDate: '2024-01-01', rating: 7.5 },
+        personal: personalState(body.mediaType, body.tmdbId),
+        diaryEntry: null,
+        diaryEntryType: null,
+        removedFromWatchlist: false,
+      });
+    }
     if (path === '/watched' && method === 'GET') return json(paged([]));
     if (path === '/favorites' && method === 'GET') return json(paged([]));
     if (path === '/home/landing' && method === 'GET') return json(homeLanding);
@@ -420,9 +527,7 @@ async function mockApi(page: Page, options: {
     const movieMatch = path.match(/^\/movies\/(\d+)$/);
     if (movieMatch) {
       const id = Number(movieMatch[1]);
-      const personal = authorised
-        ? { inWatchlist: false, favorite: false, rating: null, watched: false, logCount: 0 }
-        : null;
+      const personal = authorised ? personalState('MOVIE', id) : null;
       return json(details(id, id === 1 ? 'Trending Movie' : `Movie ${id}`, 'MOVIE', personal));
     }
 
@@ -434,9 +539,7 @@ async function mockApi(page: Page, options: {
     const tvMatch = path.match(/^\/tv\/(\d+)$/);
     if (tvMatch) {
       const id = Number(tvMatch[1]);
-      const personal = authorised
-        ? { inWatchlist: false, favorite: false, rating: null, watched: false, logCount: 0 }
-        : null;
+      const personal = authorised ? personalState('TV', id) : null;
       return json(details(id, `TV Show ${id}`, 'TV', personal));
     }
 
@@ -555,7 +658,7 @@ test('member sign in returns to details and retains member navigation', async ({
   await expect(account).toBeVisible();
   await expect(page.getByRole('button', { name: '+ LOG', exact: true })).toHaveCount(0);
 
-  await account.hover();
+  await account.click();
   await expect(page.getByRole('link', { name: 'Diary', exact: true })).toBeEnabled();
   await expect(page.getByRole('link', { name: 'Diary', exact: true })).toHaveAttribute('href', '/diary');
   await page.getByRole('button', { name: 'Sign Out', exact: true }).click();
@@ -586,7 +689,7 @@ test('member home shows trending and recent activity without the marketing grid'
   await expect(page.locator('[data-phase4-hook]')).toHaveCount(2);
 
   const account = page.getByRole('button', { name: /Test User/ });
-  await account.hover();
+  await account.click();
   await page.getByRole('button', { name: 'Sign Out', exact: true }).click();
   await expect(page.getByRole('heading', { name: "Track films & shows you've watched." })).toBeVisible();
 });

@@ -37,3 +37,15 @@ export interface WatchedListParams {
 }
 
 export type WatchedTarget = PersonalTarget;
+
+export type WatchedCheckMediaType = 'MOVIE' | 'TV';
+
+export interface WatchedCheckRequest {
+  mediaType: WatchedCheckMediaType;
+  tmdbIds: number[];
+}
+
+export interface WatchedCheckResponse {
+  mediaType: WatchedCheckMediaType;
+  watchedTmdbIds: number[];
+}

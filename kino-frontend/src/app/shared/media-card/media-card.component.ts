@@ -21,6 +21,10 @@ export class MediaCardComponent {
   @Input() target: PersonalTarget | null | undefined;
   @Input() snapshot: MediaSnapshot | null = null;
   @Input() quickActions = true;
+  /** Read-only marker; null deliberately means that the state is unknown. */
+  @Input() watched: boolean | null = null;
+  @Input() watchedIndicator: boolean | null = null;
+  @Input() isWatched: boolean | null = null;
   @Input() showPersonal = false;
   @Input() personalStars: number | null = null;
   @Input() stars: number | null | undefined = undefined;

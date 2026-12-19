@@ -68,6 +68,15 @@ describe('MediaCardComponent', () => {
     expect(component.getTypeLabel()).toBe('Person');
   });
 
+  it('passes the read-only watched state through to the shared poster', () => {
+    fixture.componentRef.setInput('quickActions', false);
+    fixture.componentRef.setInput('watched', true);
+    fixture.detectChanges();
+    const indicator = fixture.nativeElement.querySelector('app-media-poster-card .watched-indicator');
+    expect(indicator?.getAttribute('data-watched')).toBe('true');
+    expect(indicator?.textContent).toContain('Watched');
+  });
+
   it('should fall back when optional fields are missing', () => {
     fixture.componentRef.setInput('item', {
       ...movie,

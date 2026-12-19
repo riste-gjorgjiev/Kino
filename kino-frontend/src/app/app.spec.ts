@@ -154,4 +154,53 @@ describe('App navigation auth state', () => {
     fixture.detectChanges();
     expect((fixture.nativeElement.textContent as string)).toContain('Sign In');
   });
+
+  it('uses five guest bottom items and never adds a guest Watchlist item', () => {
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    const items = [...fixture.nativeElement.querySelectorAll('.bottom-nav-item')]
+      .map((item: HTMLElement) => item.textContent?.trim());
+    expect(items).toEqual(['Home', 'Films', 'Shows', 'Search', 'Sign In']);
+    expect(fixture.nativeElement.querySelector('.bottom-nav a[href="/watchlist"]')).toBeNull();
+  });
+
+  it('uses Profile instead of Watchlist as the fifth member bottom item', () => {
+    TokenStorage.save(validToken(), 'r', user);
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('http://localhost:8080/api/watchlist/count').flush({ count: 3 });
+    const items = [...fixture.nativeElement.querySelectorAll('.bottom-nav-item')]
+      .map((item: HTMLElement) => item.textContent?.trim());
+    expect(items).toEqual(['Home', 'Films', 'Shows', 'Search', 'Profile']);
+    expect(fixture.nativeElement.querySelector('.bottom-nav a[href="/watchlist"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.account-dropdown a[href="/watchlist"]')).not.toBeNull();
+  });
+
+  it('opens the account menu by click, closes on Escape/outside and restores focus', () => {
+    TokenStorage.save(validToken(), 'r', user);
+    const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('http://localhost:8080/api/watchlist/count').flush({ count: 0 });
+    const element = fixture.nativeElement as HTMLElement;
+    const trigger = element.querySelector<HTMLButtonElement>('.account-btn')!;
+    const menu = element.querySelector<HTMLElement>('#account-navigation-menu')!;
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(trigger.getAttribute('aria-controls')).toBe(menu.id);
+
+    trigger.click();
+    fixture.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(menu.getAttribute('aria-hidden')).toBe('false');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    fixture.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(trigger);
+
+    trigger.click();
+    fixture.detectChanges();
+    document.body.click();
+    fixture.detectChanges();
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    expect(menu.getAttribute('aria-hidden')).toBe('true');
+  });
 });

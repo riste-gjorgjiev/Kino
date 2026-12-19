@@ -15,6 +15,7 @@ public class TmdbPersonTvCastDto {
     private String firstAirDate;
     @JsonProperty("vote_average")
     private Double voteAverage;
+    private Double popularity;
     private String character;
     @JsonProperty("credit_id")
     private String creditId;

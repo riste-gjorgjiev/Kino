@@ -19,6 +19,8 @@ import mk.ukim.finki.wp.kino.user.repository.ReviewRepository;
 import mk.ukim.finki.wp.kino.user.repository.WatchedItemRepository;
 import mk.ukim.finki.wp.kino.watchlist.MediaSnapshotService;
 import mk.ukim.finki.wp.kino.watched.dto.MarkWatchedRequest;
+import mk.ukim.finki.wp.kino.watched.dto.WatchedCheckRequest;
+import mk.ukim.finki.wp.kino.watched.dto.WatchedCheckResponse;
 import mk.ukim.finki.wp.kino.watched.dto.WatchedEntryDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -41,6 +43,7 @@ import java.util.Set;
 public class WatchedService {
     static final int PAGE_SIZE = 20;
     static final int MAX_LEGACY_SNAPSHOT_RECONCILIATION = 3;
+    static final int MAX_CHECK_IDS = 500;
 
     private final WatchedItemRepository repository;
     private final UserMediaWriteService writes;
@@ -66,6 +69,35 @@ public class WatchedService {
         this.personalStateService = personalStateService;
         this.clock = clock;
         this.reviewRepository = reviewRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public WatchedCheckResponse check(Long userId, WatchedCheckRequest request) {
+        if (request == null || request.mediaType() == null
+                || (request.mediaType() != MediaItemType.MOVIE && request.mediaType() != MediaItemType.TV)) {
+            throw new BadRequestException("mediaType must be MOVIE or TV");
+        }
+        List<Long> tmdbIds = request.tmdbIds();
+        if (tmdbIds == null || tmdbIds.isEmpty()) {
+            throw new BadRequestException("tmdbIds must not be empty");
+        }
+        if (tmdbIds.size() > MAX_CHECK_IDS) {
+            throw new BadRequestException("tmdbIds must contain at most 500 ids");
+        }
+
+        Set<Long> distinctIds = new LinkedHashSet<>();
+        for (Long tmdbId : tmdbIds) {
+            if (tmdbId == null || tmdbId <= 0) {
+                throw new BadRequestException("tmdbIds must contain only positive ids");
+            }
+            if (!distinctIds.add(tmdbId)) {
+                throw new BadRequestException("tmdbIds must be distinct");
+            }
+        }
+
+        List<Long> watched = repository.findWatchedTmdbIds(userId, request.mediaType(), tmdbIds);
+        List<Long> sortedWatched = watched == null ? List.of() : watched.stream().distinct().sorted().toList();
+        return new WatchedCheckResponse(request.mediaType(), sortedWatched);
     }
 
     @Transactional

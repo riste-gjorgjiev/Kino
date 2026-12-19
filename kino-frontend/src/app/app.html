@@ -1,15 +1,19 @@
 <nav class="nav sticky top-0 z-50 border-b border-white/10 bg-[#0B0E14]/90 backdrop-blur-md" [class.nav-overlay]="overlayNav()" aria-label="Primary navigation">
-  <div class="container-page flex min-h-16 flex-wrap items-center gap-x-2 gap-y-2 py-2 lg:h-16 lg:flex-nowrap lg:py-0">
+  <div class="topbar container-page flex min-h-16 flex-wrap items-center gap-x-2 gap-y-2 py-2 lg:h-16 lg:flex-nowrap lg:py-0">
     <app-brand-logo class="order-1 shrink-0" />
 
-    <div class="account order-2 ml-auto flex items-center gap-1 lg:order-2 lg:ml-2">
+    <div class="account order-2 ml-auto flex min-w-0 items-center gap-1 lg:order-2 lg:ml-2">
       @if (activeUser(); as user) {
         <div class="dropdown account-dropdown group relative">
           <button
+            #accountTrigger
             type="button"
             class="dropbtn account-btn inline-flex min-h-11 max-w-40 items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-gray-200 transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500"
-            aria-haspopup="true"
-            [attr.aria-label]="'Open user menu for ' + user.displayName"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="accountOpen()"
+            [attr.aria-controls]="accountMenuId"
+            [attr.aria-label]="(accountOpen() ? 'Close' : 'Open') + ' user menu for ' + user.displayName"
+            (click)="toggleAccountMenu($event)"
           >
             <span class="avatar flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-violet-400/30 bg-violet-500/20 text-sm font-bold text-violet-200" aria-hidden="true">{{ user.displayName.charAt(0).toUpperCase() }}</span>
             <span class="hidden truncate sm:inline">{{ user.displayName }}</span>
@@ -17,28 +21,39 @@
               <path fill-rule="evenodd" d="M5.23 7.21a.75.75 0 0 1 1.06.02L10 11.17l3.71-3.94a.75.75 0 1 1 1.08 1.04l-4.25 4.5-4.25-4.5a.75.75 0 0 1-.04-1.06Z" clip-rule="evenodd" />
             </svg>
           </button>
-          <div class="menu invisible absolute right-0 top-full z-[70] w-56 translate-y-1 pt-2 opacity-0 transition-all duration-150 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
+          <div
+            class="menu absolute right-0 top-full z-[70] w-56 translate-y-1 pt-2 transition-all duration-150"
+            [id]="accountMenuId"
+            [class.invisible]="!accountOpen()"
+            [class.opacity-0]="!accountOpen()"
+            [class.pointer-events-none]="!accountOpen()"
+            [class.visible]="accountOpen()"
+            [class.translate-y-0]="accountOpen()"
+            [class.opacity-100]="accountOpen()"
+            [class.pointer-events-auto]="accountOpen()"
+            [attr.aria-hidden]="!accountOpen()"
+          >
             <div class="overflow-hidden rounded-xl border border-white/10 bg-[#141923] p-1.5 shadow-2xl shadow-black/40">
               <p class="truncate border-b border-white/8 px-3 py-2.5 text-sm font-semibold text-gray-100">{{ user.displayName }}</p>
-              <a routerLink="/profile" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="mt-1 flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Profile</a>
-              <a routerLink="/watchlist" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="watchlist-link flex min-h-11 items-center justify-between rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">
+              <a routerLink="/profile" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="mt-1 flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" (click)="closeAccountMenu(false)">Profile</a>
+              <a routerLink="/watchlist" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="watchlist-link flex min-h-11 items-center justify-between rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" (click)="closeAccountMenu(false)">
                 Watchlist
                 @if (watchlistCount() > 0) {
                   <span class="nav-count rounded-full bg-violet-500/15 px-2 py-0.5 text-[11px] font-semibold text-violet-300" [attr.aria-label]="watchlistCount() + ' saved titles'">{{ watchlistCount() }}</span>
                 }
               </a>
-              <a routerLink="/diary" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="diary-link flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Diary</a>
+              <a routerLink="/diary" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="diary-link flex min-h-11 items-center rounded-lg px-3 py-2.5 text-sm text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" (click)="closeAccountMenu(false)">Diary</a>
               <button type="button" class="menu-action block min-h-11 w-full rounded-lg px-3 py-2.5 text-left text-sm text-rose-300 transition-colors hover:bg-rose-500/10 hover:text-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" (click)="signOut()">Sign Out</button>
             </div>
           </div>
         </div>
       } @else {
         <a routerLink="/login" [queryParams]="authQueryParams()" routerLinkActive="active text-violet-300!" class="btn-ghost px-3">Sign In</a>
-        <a routerLink="/register" [queryParams]="authQueryParams()" class="signup btn-primary px-3">Create Account</a>
+        <a routerLink="/register" [queryParams]="authQueryParams()" class="signup btn-primary hidden px-3 sm:inline-flex">Create Account</a>
       }
     </div>
 
-    <div class="order-3 flex w-full items-center justify-center gap-1 lg:order-3 lg:w-auto lg:justify-start">
+    <div class="top-links order-3 flex w-full min-w-0 items-center justify-start gap-1 overflow-x-auto lg:order-3 lg:w-auto lg:justify-start lg:overflow-visible">
       <a routerLink="/films" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Films</a>
       <a routerLink="/shows" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Shows</a>
       <a routerLink="/lists" routerLinkActive="active bg-violet-500/15 text-violet-300!" class="rounded-lg px-3 py-2 text-sm font-medium text-gray-300 transition-colors hover:bg-white/5 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500">Lists</a>
@@ -51,7 +66,7 @@
   </div>
 </nav>
 
-<main class="main-content min-h-[60vh] pb-20 md:pb-12">
+<main class="main-content min-h-[60vh] pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-12">
   <router-outlet />
 </main>
 
@@ -75,13 +90,6 @@
     <span>Search</span>
   </a>
   @if (activeUser()) {
-    <a routerLink="/watchlist" routerLinkActive="active" class="bottom-nav-item relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#9CA3AF] transition-colors hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500">
-      <svg class="nav-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" /></svg>
-      <span>Watchlist</span>
-      @if (watchlistCount() > 0) {
-        <span class="nav-badge absolute right-[calc(50%-22px)] top-1 min-w-4 rounded-full bg-[#8B5CF6] px-1 text-center text-[10px] font-semibold leading-4 text-white">{{ watchlistCount() }}</span>
-      }
-    </a>
     <a routerLink="/profile" routerLinkActive="active" class="bottom-nav-item relative flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium text-[#9CA3AF] transition-colors hover:text-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500">
       <svg class="nav-icon h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>
       <span>Profile</span>

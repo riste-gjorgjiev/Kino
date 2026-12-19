@@ -1,7 +1,7 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, OnDestroy, ViewChild, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet, RouterLinkActive } from '@angular/router';
-import { filter, map } from 'rxjs';
+import { Subscription, filter, map } from 'rxjs';
 import { AuthService } from './core/auth/auth.service';
 import { returnUrlQuery } from './core/auth/return-url';
 import { WatchlistService } from './core/watchlist/watchlist.service';
@@ -20,8 +20,13 @@ import { LogModalService } from './core/logs/log-modal.service';
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class App {
+export class App implements OnDestroy {
   protected readonly title = signal('Kino');
+  protected readonly accountOpen = signal(false);
+  protected readonly accountMenuId = 'account-navigation-menu';
+  private readonly subscriptions = new Subscription();
+
+  @ViewChild('accountTrigger') private accountTrigger?: ElementRef<HTMLButtonElement>;
 
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
@@ -51,6 +56,10 @@ export class App {
   protected readonly inTv = computed(() => /^\/(shows|tv)(\/|$)/.test(this.currentUrl()));
 
   constructor() {
+    this.subscriptions.add(this.router.events.pipe(
+      filter(event => event instanceof NavigationEnd),
+    ).subscribe(() => this.closeAccountMenu(false)));
+
     // Saved titles belong to a user: forget them when the session ends.
     this.auth.sessionCleared.subscribe(() => {
       this.watchlist.reset();
@@ -72,7 +81,36 @@ export class App {
     }
   }
 
+  protected toggleAccountMenu(event?: Event): void {
+    event?.stopPropagation();
+    this.accountOpen.update(open => !open);
+  }
+
+  protected closeAccountMenu(restoreFocus = false): void {
+    const wasOpen = this.accountOpen();
+    this.accountOpen.set(false);
+    if (restoreFocus && wasOpen) this.accountTrigger?.nativeElement.focus();
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    if (this.accountOpen()) this.closeAccountMenu(true);
+  }
+
+  @HostListener('document:click', ['$event'])
+  protected onDocumentClick(event: MouseEvent): void {
+    if (!this.accountOpen()) return;
+    const target = event.target as Element | null;
+    if (target?.closest('.account-dropdown')) return;
+    this.closeAccountMenu(false);
+  }
+
+  ngOnDestroy(): void {
+    this.subscriptions.unsubscribe();
+  }
+
   protected signOut(): void {
+    this.closeAccountMenu(false);
     this.auth.logout();
     void this.router.navigate(['/']);
   }

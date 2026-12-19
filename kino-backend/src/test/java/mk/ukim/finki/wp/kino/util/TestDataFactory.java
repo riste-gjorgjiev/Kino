@@ -365,36 +365,106 @@ public final class TestDataFactory {
     }
 
     public static TmdbPersonMovieCastDto createPersonMovieCast(Long id, String title, String releaseDate, Double rating, String character) {
+        return createPersonMovieCast(id, title, releaseDate, rating, character, null, null);
+    }
+
+    public static TmdbPersonMovieCastDto createPersonMovieCast(Long id, String title, String releaseDate,
+                                                                Double rating, String character,
+                                                                Double popularity, String creditId) {
         TmdbPersonMovieCastDto cast = new TmdbPersonMovieCastDto();
         cast.setId(id);
         cast.setTitle(title);
         cast.setPosterPath("/movie-" + id + ".jpg");
         cast.setReleaseDate(releaseDate);
         cast.setVoteAverage(rating);
+        cast.setPopularity(popularity);
         cast.setCharacter(character);
+        cast.setCreditId(creditId);
         return cast;
     }
 
     public static TmdbPersonTvCastDto createPersonTvCast(Long id, String name, String firstAirDate, Double rating, String character) {
+        return createPersonTvCast(id, name, firstAirDate, rating, character, null, null);
+    }
+
+    public static TmdbPersonTvCastDto createPersonTvCast(Long id, String name, String firstAirDate,
+                                                          Double rating, String character,
+                                                          Double popularity, String creditId) {
         TmdbPersonTvCastDto cast = new TmdbPersonTvCastDto();
         cast.setId(id);
         cast.setName(name);
         cast.setPosterPath("/tv-" + id + ".jpg");
         cast.setFirstAirDate(firstAirDate);
         cast.setVoteAverage(rating);
+        cast.setPopularity(popularity);
         cast.setCharacter(character);
+        cast.setCreditId(creditId);
         return cast;
     }
 
+    public static TmdbPersonMovieCrewDto createPersonMovieCrew(Long id, String title, String releaseDate,
+                                                                Double rating, String department, String job) {
+        return createPersonMovieCrew(id, title, releaseDate, rating, department, job, null, null);
+    }
+
+    public static TmdbPersonMovieCrewDto createPersonMovieCrew(Long id, String title, String releaseDate,
+                                                                Double rating, String department, String job,
+                                                                Double popularity, String creditId) {
+        TmdbPersonMovieCrewDto crew = new TmdbPersonMovieCrewDto();
+        crew.setId(id);
+        crew.setTitle(title);
+        crew.setPosterPath("/movie-" + id + ".jpg");
+        crew.setReleaseDate(releaseDate);
+        crew.setVoteAverage(rating);
+        crew.setPopularity(popularity);
+        crew.setDepartment(department);
+        crew.setJob(job);
+        crew.setCreditId(creditId);
+        return crew;
+    }
+
+    public static TmdbPersonTvCrewDto createPersonTvCrew(Long id, String name, String firstAirDate,
+                                                          Double rating, String department, String job) {
+        return createPersonTvCrew(id, name, firstAirDate, rating, department, job, null, null);
+    }
+
+    public static TmdbPersonTvCrewDto createPersonTvCrew(Long id, String name, String firstAirDate,
+                                                          Double rating, String department, String job,
+                                                          Double popularity, String creditId) {
+        TmdbPersonTvCrewDto crew = new TmdbPersonTvCrewDto();
+        crew.setId(id);
+        crew.setName(name);
+        crew.setPosterPath("/tv-" + id + ".jpg");
+        crew.setFirstAirDate(firstAirDate);
+        crew.setVoteAverage(rating);
+        crew.setPopularity(popularity);
+        crew.setDepartment(department);
+        crew.setJob(job);
+        crew.setCreditId(creditId);
+        return crew;
+    }
+
     public static TmdbPersonMovieCreditDto createPersonMovieCredits(List<TmdbPersonMovieCastDto> cast) {
+        return createPersonMovieCredits(cast, List.of());
+    }
+
+    public static TmdbPersonMovieCreditDto createPersonMovieCredits(List<TmdbPersonMovieCastDto> cast,
+                                                                     List<TmdbPersonMovieCrewDto> crew) {
         TmdbPersonMovieCreditDto credits = new TmdbPersonMovieCreditDto();
         credits.setCast(cast);
+        credits.setCrew(crew);
         return credits;
     }
 
     public static TmdbPersonTvCreditDto createPersonTvCredits(List<TmdbPersonTvCastDto> cast) {
+        return createPersonTvCredits(cast, List.of());
+    }
+
+    public static TmdbPersonTvCreditDto createPersonTvCredits(List<TmdbPersonTvCastDto> cast,
+                                                               List<TmdbPersonTvCrewDto> crew) {
         TmdbPersonTvCreditDto credits = new TmdbPersonTvCreditDto();
         credits.setCast(cast);
+        credits.setCrew(crew);
         return credits;
     }
 }

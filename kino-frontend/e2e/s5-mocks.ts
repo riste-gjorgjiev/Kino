@@ -35,6 +35,11 @@ export type MediaCard = {
 export type S5MockOptions = {
   initialPersonal?: Partial<PersonalState>;
   initialAnotherPersonal?: Partial<PersonalState>;
+  initialTvPersonal?: Partial<PersonalState>;
+  initialThirdPersonal?: Partial<PersonalState>;
+  personCredits?: Array<Record<string, unknown>>;
+  failWatchedCheck?: boolean;
+  watchedCheckGate?: Promise<void>;
   recommendations?: MediaCard[];
   browseItems?: MediaCard[];
   searchItems?: MediaCard[];
@@ -59,6 +64,63 @@ export const thirdCard = (): MediaCard => ({
 export const personCard = (): MediaCard => ({
   id: 3, mediaType: 'PERSON', title: 'Christian Bale', posterUrl: null, rating: null, date: null,
 });
+
+export const personCredits = (): Array<Record<string, unknown>> => [
+  {
+    id: 550,
+    mediaType: 'MOVIE',
+    title: 'Fight Club',
+    posterUrl: null,
+    rating: 8.4,
+    date: '1999-10-15',
+    character: 'Narrator',
+    popularity: 96.5,
+    roles: [
+      { creditId: '550-cast', type: 'CAST', character: 'Narrator', department: null, job: null },
+      { creditId: '550-crew', type: 'CREW', character: null, department: 'Directing', job: 'Director' },
+    ],
+  },
+  {
+    id: 551,
+    mediaType: 'MOVIE',
+    title: 'Another Film',
+    posterUrl: null,
+    rating: 7.5,
+    date: '2024-01-01',
+    character: null,
+    popularity: 72,
+    roles: [
+      { creditId: '551-crew', type: 'CREW', character: null, department: 'Directing', job: 'director' },
+    ],
+  },
+  {
+    id: 1396,
+    mediaType: 'TV',
+    title: 'Breaking Bad',
+    posterUrl: null,
+    rating: 9.1,
+    date: '2008-01-20',
+    character: 'Guest Role',
+    popularity: 88,
+    roles: [
+      { creditId: '1396-cast', type: 'CAST', character: 'Guest Role', department: null, job: null },
+      { creditId: '1396-crew', type: 'CREW', character: null, department: 'Directing', job: 'Director' },
+    ],
+  },
+  {
+    id: 552,
+    mediaType: 'MOVIE',
+    title: 'Third Film',
+    posterUrl: null,
+    rating: 6.5,
+    date: null,
+    character: null,
+    popularity: null,
+    roles: [
+      { creditId: '552-crew', type: 'CREW', character: null, department: 'Production', job: 'Producer' },
+    ],
+  },
+];
 
 export const emptyPersonal = (): PersonalState => ({
   inWatchlist: false,
@@ -215,6 +277,10 @@ export async function mockS5Api(page: Page, options: S5MockOptions = {}) {
   remember(episodeTarget);
   personals[targetKey(movieTarget)] = { ...emptyPersonal(), ...options.initialPersonal };
   personals[targetKey(anotherTarget)] = { ...emptyPersonal(), ...options.initialAnotherPersonal };
+  personals[targetKey(tvTarget)] = { ...emptyPersonal(), ...options.initialTvPersonal };
+  personals[targetKey({ mediaType: 'MOVIE', tmdbId: 552 })] = {
+    ...emptyPersonal(), ...options.initialThirdPersonal,
+  };
 
   const initialMovieSummary = emptySummary();
   initialMovieSummary.distribution['6'] = 1;
@@ -255,6 +321,7 @@ export async function mockS5Api(page: Page, options: S5MockOptions = {}) {
     logRequests: [] as Array<Record<string, unknown>>,
     ratingRequests: [] as Array<Record<string, unknown>>,
     watchedRequests: [] as Array<Record<string, unknown>>,
+    watchedCheckRequests: [] as Array<{ mediaType: string; tmdbIds: number[] }>,
     favoriteRequests: [] as Array<Record<string, unknown>>,
     watchlistRequests: [] as Array<Record<string, unknown>>,
     watchlistCountRequests: 0,
@@ -518,6 +585,29 @@ export async function mockS5Api(page: Page, options: S5MockOptions = {}) {
         .map(target => entryFor(target, 'favorite'));
       return json(pageFor(items, url));
     }
+    if (path === '/watched/check' && method === 'POST') {
+      const mediaType = String(body['mediaType'] ?? '');
+      const rawIds = Array.isArray(body['tmdbIds']) ? body['tmdbIds'] : [];
+      const ids = [...new Set(rawIds.map(Number))];
+      if ((mediaType !== 'MOVIE' && mediaType !== 'TV')
+        || ids.some(id => !Number.isInteger(id) || id <= 0)
+        || ids.length > 500) {
+        return json({ message: 'Invalid watched check request' }, 400);
+      }
+      state.watchedCheckRequests.push({ mediaType, tmdbIds: ids });
+      if (options.watchedCheckGate) await options.watchedCheckGate;
+      if (options.failWatchedCheck) return json({ message: 'Watched check failed' }, 500);
+      const watchedTmdbIds = ids.filter(id => {
+        const target = remember({ mediaType, tmdbId: id });
+        // Deliberately read only the current parent marker. Diary rows,
+        // episode markers and rewatch totals never participate in this check.
+        return target.mediaType === mediaType
+          && target.seasonNumber == null
+          && target.episodeNumber == null
+          && personalFor(target).watched;
+      });
+      return json({ mediaType, watchedTmdbIds });
+    }
     if (path === '/watched' && method === 'GET') {
       let items = Array.from(knownTargets.values())
         .filter(target => personalFor(target).watched)
@@ -551,10 +641,25 @@ export async function mockS5Api(page: Page, options: S5MockOptions = {}) {
     }
     if (path === '/home/activity' && method === 'GET') return json([]);
     if (path === '/home/landing' && method === 'GET') {
-      return json({ hero: null, popular: [] });
+      return json({
+        hero: {
+          id: 550,
+          mediaType: 'MOVIE',
+          title: 'Fight Club',
+          releaseYear: 1999,
+          backdropUrl: null,
+          tagline: 'Mischief. Mayhem. Soap.',
+          directors: ['David Fincher'],
+        },
+        popular: [movieCard(550, 'Fight Club'), anotherCard(), thirdCard(), {
+          id: 1396, mediaType: 'TV', title: 'Breaking Bad', posterUrl: null, rating: 9.1, date: '2008-01-20',
+        }],
+      });
     }
     if (path === '/movies/trending' || path === '/tv/trending') return json(paged([]));
-    if (path === '/movies/genres' || path === '/tv/genres') return json([]);
+    if (path === '/movies/genres' || path === '/tv/genres') {
+      return json([{ id: 878, name: 'Science Fiction' }, { id: 28, name: 'Action' }]);
+    }
     if (path === '/movies/browse' && method === 'GET') return json(paged(browseItems));
     if (path === '/tv/browse' && method === 'GET') return json(paged([]));
     if (path === '/reviews/recent' && method === 'GET') return json([]);
@@ -574,10 +679,20 @@ export async function mockS5Api(page: Page, options: S5MockOptions = {}) {
       return json(detailsFor(target, titleFor(target), authorised ? personalFor(target) : null));
     }
     if (/^\/tv\/\d+\/seasons/.test(path) && method === 'GET') return json([]);
-    if (path === '/person/3' && method === 'GET') {
+    const personMatch = path.match(/^\/person\/(\d+)$/);
+    if (personMatch && method === 'GET') {
+      const id = Number(personMatch[1]);
       return json({
-        id: 3, name: 'Christian Bale', biography: '', profileUrl: null, birthday: null,
-        deathday: null, placeOfBirth: null, alsoKnownAs: [], knownForDepartment: 'Acting', credits: [],
+        id,
+        name: id === 3 ? 'Christian Bale' : `Person ${id}`,
+        biography: 'An actor and director with a full, aggregated filmography.',
+        profileUrl: null,
+        birthday: '1974-01-30',
+        deathday: null,
+        placeOfBirth: 'Wales',
+        alsoKnownAs: ['Chris Bale'],
+        knownForDepartment: 'Acting',
+        credits: options.personCredits ?? personCredits(),
       });
     }
 

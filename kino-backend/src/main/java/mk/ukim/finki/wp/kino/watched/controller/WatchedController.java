@@ -11,7 +11,10 @@ import mk.ukim.finki.wp.kino.dto.api.PersonalContextDto;
 import mk.ukim.finki.wp.kino.user.security.KinoUserPrincipal;
 import mk.ukim.finki.wp.kino.watched.WatchedService;
 import mk.ukim.finki.wp.kino.watched.dto.MarkWatchedRequest;
+import mk.ukim.finki.wp.kino.watched.dto.WatchedCheckRequest;
+import mk.ukim.finki.wp.kino.watched.dto.WatchedCheckResponse;
 import mk.ukim.finki.wp.kino.watched.dto.WatchedEntryDto;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -26,6 +29,14 @@ public class WatchedController {
 
     public WatchedController(WatchedService service) {
         this.service = service;
+    }
+
+    @PostMapping("/check")
+    public ResponseEntity<WatchedCheckResponse> check(@AuthenticationPrincipal KinoUserPrincipal principal,
+                                                       @RequestBody @Valid WatchedCheckRequest request) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(service.check(principal.getId(), request));
     }
 
     @PutMapping

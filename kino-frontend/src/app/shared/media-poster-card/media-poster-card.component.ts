@@ -46,6 +46,14 @@ export class MediaPosterCardComponent {
   @Input() target: PersonalTarget | null | undefined;
   @Input() snapshot: MediaSnapshot | null = null;
   @Input() quickActions = true;
+  /**
+   * Read-only watched marker supplied by a surface which already loaded it.
+   * null means unknown/loading/failed and must not be displayed as false.
+   * `watchedIndicator` is kept as a descriptive alias for template adapters.
+   */
+  @Input() watched: boolean | null = null;
+  @Input() watchedIndicator: boolean | null = null;
+  @Input() isWatched: boolean | null = null;
   /** Read-only personal footer inputs; stars are already display-ready. */
   @Input() showPersonal = false;
   @Input() personalStars: number | null = null;
@@ -88,6 +96,10 @@ export class MediaPosterCardComponent {
 
   get displayPersonalStars(): number | null {
     return this.displayStars ?? this.stars ?? this.personalStars;
+  }
+
+  get readOnlyWatched(): boolean | null {
+    return this.watchedIndicator ?? this.isWatched ?? this.watched;
   }
 
   get hasPersonalMeta(): boolean {

@@ -7,6 +7,29 @@ nav.nav-overlay {
   backdrop-filter: none;
 }
 
+.topbar,
+.top-links,
+.account {
+  min-width: 0;
+}
+
+.top-links {
+  scrollbar-width: none;
+}
+
+.top-links::-webkit-scrollbar {
+  display: none;
+}
+
+.account-dropdown .menu {
+  /* Keep the menu above the sticky bar and the mobile bottom navigation. */
+  z-index: 70;
+}
+
+.bottom-nav {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
 .bottom-nav-item.active {
   color: #8b5cf6;
 }
@@ -21,5 +44,23 @@ nav.nav-overlay {
   }
   to {
     opacity: 1;
+  }
+}
+
+@media (max-width: 400px) {
+  .topbar {
+    column-gap: 0.25rem;
+  }
+
+  .topbar .account .btn-ghost,
+  .topbar .account .btn-primary {
+    padding-left: 0.625rem;
+    padding-right: 0.625rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-content {
+    animation: none;
   }
 }

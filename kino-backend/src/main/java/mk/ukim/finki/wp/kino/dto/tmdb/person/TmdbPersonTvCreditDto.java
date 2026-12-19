@@ -9,4 +9,5 @@ import java.util.List;
 @Setter
 public class TmdbPersonTvCreditDto {
     private List<TmdbPersonTvCastDto> cast;
+    private List<TmdbPersonTvCrewDto> crew;
 }

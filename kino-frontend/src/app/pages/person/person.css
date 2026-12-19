@@ -1,1 +1,68 @@
-/* Person page styling is expressed with Tailwind utilities in person.html. */
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.person-layout {
+  display: grid;
+  min-width: 0;
+  grid-template-areas: "identity" "filmography";
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2rem;
+}
+
+.identity-column {
+  grid-area: identity;
+  min-width: 0;
+}
+
+.filmography-column {
+  grid-area: filmography;
+  min-width: 0;
+}
+
+.identity-card,
+.progress-panel,
+.filters,
+.credit-grid {
+  min-width: 0;
+}
+
+.form-control {
+  min-width: 0;
+}
+
+.form-control option {
+  color: #f3f4f6;
+  background: #141923;
+}
+
+.progress-track > span {
+  max-width: 100%;
+}
+
+@media (min-width: 768px) {
+  .person-layout {
+    grid-template-areas: "filmography identity";
+    grid-template-columns: minmax(0, 1fr) 17.5rem;
+    align-items: start;
+    gap: 2rem;
+  }
+
+  .identity-column {
+    align-self: start;
+  }
+}
+
+@media (min-width: 1280px) {
+  .person-layout {
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    gap: 2.5rem;
+  }
+}
+
+@media (max-width: 374px) {
+  .credit-grid {
+    gap: 0.625rem;
+  }
+}
