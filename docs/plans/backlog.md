@@ -27,6 +27,8 @@ Known issues, deferred work and follow-ups. Not a commitment — just so nothing
 - **Log POST retries.** `POST /api/logs` is intentionally non-idempotent because each successful diary request appends an entry. The UI blocks double-submit and never auto-retries; a client idempotency key is a future hardening option.
 - ✅ **Watched-list personal metadata.** `GET /api/watched` now uses one personal batch call per page and adds an exact-target, REVIEW-only `hasReview` flag. Legacy remote snapshot reconciliation is tightly capped; unavailable metadata retains an intentional UI fallback.
 - **Legacy review metadata is best-effort.** V7 stores snapshots on every new review/diary write and backfills existing rows from exact-target local data. Rows with no locally recoverable title may use bounded cached reconciliation; if the title is genuinely unavailable, the UI shows an Unknown title/poster placeholder rather than failing the feed.
+- **Full Person filmographies can be large.** S7 intentionally removed the 50-credit cap so progress denominators are complete. Angular limits the DOM to 50 cards per Show more step and watched checks use sequential 500-ID chunks, but unusually prolific people can still produce large JSON responses; consider server-side filmography pagination in Phase 5 if real data shows a problem.
+- **Initial bundle remains above the warning threshold.** Production is about 502 kB against the 500 kB warning budget, below the configured 1 MB error budget. Further route-level code splitting is Phase 5 work; do not hide this by raising the budget without analysis.
 
 ## Tooling / repo
 
@@ -34,4 +36,4 @@ Known issues, deferred work and follow-ups. Not a commitment — just so nothing
 
 ## Docs
 
-- [ROADMAP.md](../ROADMAP.md) and the [Phase 3.5 execution plan](phase-3.5-ux-overhaul.md) are current through S6. S7 remains open for Person page progress and final clean-database/E2E verification.
+- [ROADMAP.md](../ROADMAP.md) and the [Phase 3.5 execution plan](phase-3.5-ux-overhaul.md) are current through S7. Phase 3.5 is complete; Phase 4 (Follow System and public profiles) is next.

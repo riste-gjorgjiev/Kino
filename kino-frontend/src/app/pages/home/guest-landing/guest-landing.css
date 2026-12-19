@@ -2,6 +2,17 @@
   display: block;
 }
 
+.guest-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -20;
+  pointer-events: none;
+  background-image: var(--hero-backdrop, none);
+  background-position: center;
+  background-size: cover;
+}
+
 .hero-credit {
   text-shadow: 0 2px 12px rgb(0 0 0 / 0.85);
 }

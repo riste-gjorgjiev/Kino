@@ -140,6 +140,19 @@ describe('Person', () => {
     expect(watchedService.check).not.toHaveBeenCalled();
   });
 
+  it('retries a failed public load explicitly without changing the private error channel', () => {
+    apiService.personDetails
+      .mockReturnValueOnce(throwError(() => new Error('API error')))
+      .mockReturnValueOnce(of(mockPerson));
+    init();
+    expect(component.error).toBe('Failed to load person details');
+    component.load();
+    expect(apiService.personDetails).toHaveBeenCalledTimes(2);
+    expect(component.data).toEqual(mockPerson);
+    expect(component.error).toBe('');
+    expect(component.progressError).toBe('');
+  });
+
   it('should calculate age and format dates and credit links', () => {
     init();
     expect(component.calculateAge()).toBeGreaterThanOrEqual(44);

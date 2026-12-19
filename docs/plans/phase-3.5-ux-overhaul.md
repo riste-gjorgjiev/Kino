@@ -1,7 +1,7 @@
 
 # 🎬 Kino — Phase 3.5: Letterboxd UX & Public Discovery Overhaul
 
-> **Document version:** 1.2
+> **Document version:** 1.3
 > **Target domain:** `kino.riste-gjorgjiev.dev`
 > **Prerequisites:** Phase 1–3 complete (PostgreSQL + Flyway V1–V5, JWT auth, watchlist, favorites, 1–10 ratings, dated reviews, private profile)
 > **Status markers:** ✅ Done · 🚧 In progress · ⬜ Not started · ⏸️ Deferred to Phase 4+
@@ -30,7 +30,7 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
 | **S4** | Watched Primitive & Unified Log Modal | `V6` Flyway migration (`watched_items` + typed diary entries), auto-watched/watchlist-removal rules, root log modal with title search, watched date, rewatch flag, half-star rating, Like and optional review; details and episode entry points | ✅ |
 | **S5** | Letterboxd-Style Detail Pages & Ratings Histogram | Full-bleed backdrop, 3-column layout, compact right-hand Action Panel (guest CTA vs member controls), tabbed `Cast | Crew | Details | Genres`, community ratings histogram, poster hover quick-actions | ✅ |
 | **S6** | Profile Overhaul, Diary View & Bug Fixes | `V7` profile overhaul (four Like-backed pins + review snapshots), repaired review metadata and 5-star displays, Profile Overview, dense Watched grid, chronological Diary, personal histogram and Watchlist quick-add | ✅ |
-| **S7** | Person Page Progress & Final QA Pass | Watched completion widget (`You've watched X of Y · Z%`) + role/media filter on `/person/:id`, mobile nav alignment, clean `docker compose down -v` migration check & E2E pass | ⬜ |
+| **S7** | Person Page Progress & Final QA Pass | Full cast/crew filmography, independent role/media filters, exact-target watched progress, five-item mobile navigation, isolated clean-stack verification and mobile Lighthouse audit | ✅ |
 
 ---
 
@@ -309,23 +309,30 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
 
 ---
 
-### Step 7 — Person Page Progress Widget & End-to-End Verification ⬜
+### Step 7 — Person Page Progress Widget & End-to-End Verification ✅
 
-**Goal:** Bring the Person page up to Letterboxd parity and verify the full stack from a clean database.
+**Goal:** Bring the Person page up to Letterboxd parity and verify the full stack from a clean, isolated database.
 
 #### Backend
-- **Person Watched Progress:** On `GET /api/person/{id}` (when authenticated), include `watchedTmdbIds` (list of TMDB movie/TV IDs from this person's credits that exist in the user's `watched_items`), or expose `POST /api/watched/check` accepting `{ mediaType, tmdbIds[] }` so the frontend can compute progress cleanly without bloating TMDB cache entries. *(Using a lightweight `POST /api/watched/check` keeps `/api/person/{id}` 100% user-agnostic and cacheable!)*
+- **Full public filmography:** `GET /api/person/{id}` now returns all unique cast **and crew** credits rather than the former top 50 cast rows. Credits aggregate by `mediaType + TMDB ID`, merge `CAST`/`CREW` roles and popularity, preserve the first cast character, and use deterministic date/popularity/title/media/ID ordering. The endpoint remains completely user-agnostic.
+- **Private watched check:** `POST /api/watched/check` accepts `{mediaType: MOVIE|TV, tmdbIds[]}` with 1–500 distinct positive IDs and returns `{mediaType, watchedTmdbIds[]}`. It is authenticated, no-store, uses one exact user/type/ID query with null season/episode keys, and performs no TMDB or other personal-state lookups. Parent markers count; episode markers, Diary-only history, other users, and the other media type never leak into the result.
 
 #### Frontend — `/person/:id`
-- **2-Column Letterboxd Layout:**
-  - Left (main): Role/Media filter bar (`All`, `Actor`, `Director`, `Movies`, `TV`) + Sort (`Popularity`, `Release Date`) + dense poster grid (using the shared `MediaPosterCardComponent` with subtle watched indicator).
-  - Right (sidebar): Portrait, compact expandable Biography, birth info, TMDB link, Share button, and (when logged in) the **"You've watched X of Y (Z%)"** progress bar calculated against the active filter.
+- **Independent URL filters:** `role=all|actor|director`, `mediaType=ALL|MOVIE|TV`, and `sortBy=popularity|releaseDate`. Actor matches cast roles; Director matches only the exact Director job. Filters compose, restore through back/forward/reload, and never refetch public details.
+- **Full-set progress:** the initial grid renders 50 cards with Show more increments, while counts and progress use every filtered unique title. `POST /api/watched/check` runs once for the full filmography in sequential 500-ID chunks and is reused across filters. **You've watched X of Y · Z%** uses current parent markers only; unmarking decreases it, rewatches and Diary-only rows do not inflate it, and episodes never roll into a parent show. Guests make no private request, and loading/failure never becomes a false watched state.
+- **2-column layout:** filmography filters/grid on the left; portrait, identity, expandable biography, TMDB link, canonical filtered-URL Share, and accessible progress on the right. Mobile stacks identity first. Shared cards expose read-only watched indicators without per-card personal hydration.
+- **Mobile navigation:** both auth states use five bottom items—Home, Films, Shows, Search, Profile/Sign In. Watchlist remains in the account menu and Profile. The account menu now supports touch/click, `aria-expanded`/`aria-controls`, Escape, outside-close, focus restoration, and close-on-navigation.
+- **Cold-start optimization:** independent landing trending calls and hero metadata calls run concurrently. Meaningful landing headline/CTA/feature content renders before the API responds; only popular titles carry loading/error states, and the decorative backdrop uses a CSS pseudo-element rather than delaying meaningful content.
 
 #### Final Verification Checklist
-- [ ] Fresh DB wipe & boot: `docker compose down -v && docker compose up -d --build` applies `V1`–`V7` cleanly with zero Flyway errors.
-- [ ] Guest E2E flow (Playwright): `/` landing → click popular poster → view details read-only → use navbar inline search → browse `/films` with Genre + Year filter → click `Sign In` CTA.
-- [ ] Member E2E flow (Playwright): register/login → **Review or log...** a film → verify auto-watched + removed from watchlist → pin to Top 4 Favorites → verify Profile Overview, Watched grid, Diary, Reviews (with poster & title), and Person page `% watched`.
-- [ ] Mobile viewport check: navbar, inline search dropdown, 3-column detail page stacking cleanly, and **Review or log...** modal usability at `375px` width.
+- [x] Isolated clean Compose project and disposable volume applied V1–V7 with zero failures; a forced second backend boot passed without rerunning migrations. The development volume was not touched.
+- [x] Guest E2E flow: `/` landing → popular poster → read-only details → inline search → `/films` Genre + Year → Sign In CTA.
+- [x] Member E2E flow: register/login → **Review or log...** → auto-watched + Watchlist removal → Top 4 pin → Profile Overview/Watched/Diary/Reviews → Person progress and filters.
+- [x] Mobile checks at 375px: five-item navigation, account menu, inline search, Person stacking, detail columns, and **Review or log...** modal.
+- [x] Real PostgreSQL/API checks confirmed anonymous `401`, no-store, user and movie/TV isolation, parent-versus-episode behavior, Diary-only exclusion, and unmark updates.
+- [x] Mobile Lighthouse: **84 performance, 96 accessibility, 100 best practices, 92 SEO**, exceeding the ≥80 performance target.
+
+**S7 verification (2026-12-19):** 450 backend tests, 397 frontend unit tests and 38 Playwright flows pass, along with Angular production and Docker builds. Production is 501.77 kB and Docker is 501.73 kB; only the non-blocking 500 kB warning remains (the configured error budget is 1 MB). Real clean-stack registration and watched-check requests passed against PostgreSQL 18. The disposable QA containers and volume were removed after verification.
 
 ---
 

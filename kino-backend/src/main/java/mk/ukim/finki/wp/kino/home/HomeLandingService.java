@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Supplier;
+import java.util.concurrent.CompletableFuture;
 
 /** Builds the public, user-agnostic home page from the two daily trending feeds. */
 @Service
@@ -42,18 +43,28 @@ public class HomeLandingService {
 
     @Cacheable(cacheNames = "homeLanding", key = "'landing'")
     public HomeLandingDto getLanding() {
-        List<TmdbMovieDto> movies = results(tmdbClient.getTrendingMovies("day", 1));
-        List<TmdbTvDto> tvShows = results(tmdbClient.getTrendingTvShows("day", 1));
+        // Independent feeds can be fetched together; cold-start latency directly
+        // affects the public hero's LCP. Join only after both requests are started.
+        CompletableFuture<List<TmdbMovieDto>> moviesFuture = CompletableFuture.supplyAsync(
+                () -> results(tmdbClient.getTrendingMovies("day", 1)));
+        CompletableFuture<List<TmdbTvDto>> tvFuture = CompletableFuture.supplyAsync(
+                () -> results(tmdbClient.getTrendingTvShows("day", 1)));
+        List<TmdbMovieDto> movies = moviesFuture.join();
+        List<TmdbTvDto> tvShows = tvFuture.join();
 
         HomeHeroDto hero = movies.isEmpty() ? null : hero(movies.getFirst());
         return new HomeLandingDto(hero, popular(movies, tvShows));
     }
 
     private HomeHeroDto hero(TmdbMovieDto movie) {
-        // Hero enrichment is deliberately limited to these two lightweight calls.
-        // A details/credits failure must not discard the otherwise usable trending rows.
-        TmdbMovieDetailsDto details = safeCall(() -> tmdbClient.getMovieDetails(movie.getId()));
-        TmdbCreditsDto credits = safeCall(() -> tmdbClient.getMovieCredits(movie.getId()));
+        // Details and credits are independent and may also be resolved together.
+        // A failure in either one must not discard the otherwise usable trending rows.
+        CompletableFuture<TmdbMovieDetailsDto> detailsFuture = CompletableFuture.supplyAsync(
+                () -> safeCall(() -> tmdbClient.getMovieDetails(movie.getId())));
+        CompletableFuture<TmdbCreditsDto> creditsFuture = CompletableFuture.supplyAsync(
+                () -> safeCall(() -> tmdbClient.getMovieCredits(movie.getId())));
+        TmdbMovieDetailsDto details = detailsFuture.join();
+        TmdbCreditsDto credits = creditsFuture.join();
 
         return new HomeHeroDto(
                 movie.getId(),

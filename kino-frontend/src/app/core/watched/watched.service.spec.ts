@@ -99,6 +99,17 @@ describe('WatchedService', () => {
     http.expectNone(`${environment.apiUrl}/watched/check`);
   });
 
+  it('sends exactly 500 distinct ids in one request', async () => {
+    await authenticate();
+    const ids = Array.from({ length: 500 }, (_, index) => index + 1);
+    const done = firstValueFrom(service.check('TV', ids));
+    const request = http.expectOne(`${environment.apiUrl}/watched/check`);
+    expect(request.request.body.tmdbIds).toHaveLength(500);
+    request.flush({ mediaType: 'TV', watchedTmdbIds: [500] });
+    expect((await done).watchedTmdbIds).toEqual([500]);
+    http.expectNone(`${environment.apiUrl}/watched/check`);
+  });
+
   it('chunks 501 distinct ids sequentially into 500 and 1 and combines results', async () => {
     await authenticate();
     const ids = Array.from({ length: 501 }, (_, index) => index + 1);

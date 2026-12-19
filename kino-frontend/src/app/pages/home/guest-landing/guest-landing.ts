@@ -82,6 +82,11 @@ export class GuestLandingComponent implements OnInit {
     return toHighResBackdropUrl(this.landing?.hero?.backdropUrl);
   }
 
+  get heroBackdropStyle(): string | null {
+    const url = this.heroBackdropUrl;
+    return url ? `url("${url}")` : null;
+  }
+
   get heroLink(): unknown[] {
     const hero = this.landing?.hero;
     if (!hero) return ['/'];

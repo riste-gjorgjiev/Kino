@@ -96,8 +96,12 @@ second boot. S5 subsequently passed its eight summary/batch integration tests on
 PostgreSQL 18 database and a fresh V1–V6 Flyway boot with Hibernate validation. S6 verified a fresh V1–V7
 boot twice and a populated V6 → V7 upgrade on disposable PostgreSQL 18: exact-target review backfill had
 zero mismatches, episode/parent metadata stayed distinct, `watched_on` remained `NOT NULL`, and pin slot,
-uniqueness, and Like-delete cascade constraints passed. Use a separate disposable database for upgrade
-tests; do not wipe a development volume.
+uniqueness, and Like-delete cascade constraints passed. S7 subsequently used an isolated Compose project,
+ports, and disposable volume for a clean V1–V7 boot and forced second boot, then verified registration and
+`POST /api/watched/check` against real PostgreSQL 18 (authentication, no-store, user/media isolation,
+episode/Diary-only exclusion, and unmark behavior). Its mobile Lighthouse audit scored 84 performance,
+96 accessibility, 100 best practices, and 92 SEO. Use a separate disposable database for upgrade tests;
+do not wipe a development volume.
 
 Frontend:
 

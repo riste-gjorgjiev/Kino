@@ -113,10 +113,10 @@ W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11
 **Deadline:** End of Week 20 (approximately **5 months** from start).
 
 
-### Phase 3.5 — UX & Public Discovery Overhaul (Steps 3.5.1–3.5.7) 🚧 In progress
+### Phase 3.5 — UX & Public Discovery Overhaul (Steps 3.5.1–3.5.7) ✅ Complete
 **Goal:** Reframe Kino into a Letterboxd-style public-first discovery and logging platform on `kino.riste-gjorgjiev.dev` before starting social features.
 **Detailed Execution Plan:** See [plans/phase-3.5-ux-overhaul.md](plans/phase-3.5-ux-overhaul.md).
-**Progress:** S1 (public access, auth boundaries and navbar), S2 (public landing page and logged-in home split), S3 (server-side Browse Hub), S4 (watched primitive and unified log modal), S5 (Letterboxd-style detail pages, community ratings histogram and poster quick-actions), and S6 (Profile Overhaul, pinned Likes, review snapshots, dense Watched grid and chronological Diary) are complete; next is S7 (Person Page Progress & Final QA).
+**Progress:** S1–S7 are complete: public discovery and auth boundaries, landing/home, server-side Browse, watched/diary logging, rich details and poster actions, Profile Overhaul with pinned Likes and review snapshots, full cast/crew Person filmography with exact-target watched progress, five-item mobile navigation, and final clean-stack/Lighthouse verification. Phase 4 is next.
 
 ### Phase 4 — Social & Discovery Intelligence (Weeks 21–30) ⬜ Not started
 **Goal:** Add social features and smarter recommendations.
@@ -195,7 +195,7 @@ W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11
 | Phase 1 | Backend test coverage ≥60%; zero hardcoded dev URLs; all endpoints validated. |
 | Phase 2 | Trailer/season features shipped; Lighthouse score ≥80 on mobile. |
 | Phase 3 | ✅ Accounts, watchlist, favorites, ratings, reviews and a private profile; all restore after sign-out. |
-| Phase 3.5 | ✅ S1–S6 shipped: public discovery, watched/diary logging, rich detail pages, exact-target community histograms, batch-hydrated poster actions, Profile Overview, Like-backed pins, review snapshots, dense Watched grid and chronological Diary; S7 remains. |
+| Phase 3.5 | ✅ S1–S7 shipped and verified: public discovery, watched/diary logging, rich details, Profile Overhaul, full Person filmography and watched progress, responsive navigation, clean V1–V7 boots, 450 backend/397 frontend/38 E2E tests, and mobile Lighthouse performance 84. |
 | Phase 4 | Social graph functional; recommendation endpoint returning results. |
 | Phase 5 | CI/CD green; <200ms p95 API latency; 99% uptime target. |
 
@@ -203,10 +203,10 @@ W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11
 
 ## 8. Immediate Next Steps
 
-1. **Implement Phase 3.5 S7.** Add Person page watched-progress and role/media filters, then complete mobile navigation alignment and the final clean-database/E2E pass.
-2. **Preserve the S4–S6 data semantics in S7.** Community watch counts must use exact-target diary entries rather than current `watched_items` markers; Diary includes `REVIEW` + `WATCH`, while public review feeds include `REVIEW` only. Episode activity must not roll into parent TV summaries, and current ratings must remain distinct from historical diary scores.
-3. Add API documentation (OpenAPI/Swagger), including auth, watchlist, favorites, ratings, reviews, watched, personal-state, batch hydration, community-summary, profile/diary/pin and log endpoints.
-4. Run a manual Lighthouse audit to confirm the Phase 2 mobile score target (≥80) and investigate the non-blocking initial-bundle warning. S6 already verified fresh V1–V7 and populated V6 → V7 upgrades on disposable PostgreSQL 18; S7 retains the final clean-Compose verification.
+1. **Start Phase 4 (W21–W23): Follow System and public profiles.** Preserve the private-profile and public-read boundaries established in Phase 3.5; do not expose email or private Diary/WATCH activity.
+2. **Preserve S4–S7 data semantics in Phase 4.** Community watch counts use exact-target diary entries; Diary includes `REVIEW` + `WATCH`, public review feeds include `REVIEW` only, current ratings remain distinct from historical scores, and episode activity never rolls into parent TV summaries or Person progress.
+3. Add API documentation (OpenAPI/Swagger), including auth, watchlist, favorites, ratings, reviews, watched/check, personal-state, batch hydration, community-summary, profile/diary/pin, Person and log endpoints.
+4. **Continue performance monitoring.** S7's mobile Lighthouse audit passed at 84 performance / 96 accessibility / 100 best practices / 92 SEO. Investigate the remaining non-blocking ~502 kB initial-bundle warning and large full-filmography payloads during Phase 5 hardening rather than raising budgets silently.
 
 ---
 

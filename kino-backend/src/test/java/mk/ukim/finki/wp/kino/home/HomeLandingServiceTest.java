@@ -19,6 +19,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -164,6 +166,39 @@ class HomeLandingServiceTest {
         assertNull(result.hero().backdropUrl());
         assertTrue(result.hero().directors().isEmpty());
         assertEquals(2, result.popular().size());
+    }
+
+    @Test
+    void independentTrendingAndHeroMetadataCallsAreConcurrent() {
+        CountDownLatch trending = new CountDownLatch(2);
+        CountDownLatch metadata = new CountDownLatch(2);
+        when(tmdbClient.getTrendingMovies("day", 1)).thenAnswer(ignored ->
+                afterBoth(trending, page(List.of(movie(1L, "Hero", "2026-01-01")))));
+        when(tmdbClient.getTrendingTvShows("day", 1)).thenAnswer(ignored ->
+                afterBoth(trending, page(List.of())));
+        when(tmdbClient.getMovieDetails(1L)).thenAnswer(ignored ->
+                afterBoth(metadata, new TmdbMovieDetailsDto()));
+        when(tmdbClient.getMovieCredits(1L)).thenAnswer(ignored ->
+                afterBoth(metadata, new TmdbCreditsDto()));
+
+        HomeLandingDto result = service.getLanding();
+
+        assertNotNull(result.hero());
+        verify(tmdbClient).getTrendingMovies("day", 1);
+        verify(tmdbClient).getTrendingTvShows("day", 1);
+        verify(tmdbClient).getMovieDetails(1L);
+        verify(tmdbClient).getMovieCredits(1L);
+    }
+
+    private static <T> T afterBoth(CountDownLatch latch, T value) {
+        latch.countDown();
+        try {
+            assertTrue(latch.await(2, TimeUnit.SECONDS), "independent TMDB calls were not concurrent");
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            fail(ex);
+        }
+        return value;
     }
 
     private static TmdbMovieDto movie(long id, String title, String releaseDate) {

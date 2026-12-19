@@ -164,14 +164,19 @@
             <p class="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">Credits</p>
             <h2 id="filmography-heading" class="mt-1 text-2xl font-bold tracking-tight text-gray-100 md:text-3xl">Filmography</h2>
           </div>
-          <p class="filmography-count pb-1 text-sm text-gray-400" aria-live="polite">{{ filteredCount }} of {{ totalCreditCount }} titles</p>
+          <p class="filmography-count pb-1 text-sm text-gray-400" aria-live="polite">
+            {{ filteredCount }} titles
+            @if (filteredCount !== totalCreditCount) {
+              <span class="text-gray-500"> · {{ totalCreditCount }} total</span>
+            }
+          </p>
         </div>
 
         <div class="filters mt-5 grid gap-3 sm:grid-cols-3" aria-label="Filmography filters">
           <div class="min-w-0">
             <label for="person-role-filter" class="form-label">Role</label>
             <select #roleFilterSelect id="person-role-filter" class="form-control" aria-label="Role" [value]="roleFilter" (change)="setRole(roleFilterSelect.value)">
-              <option value="all">All roles</option>
+              <option value="all">All</option>
               <option value="actor">Actor</option>
               <option value="director">Director</option>
             </select>
@@ -179,16 +184,16 @@
           <div class="min-w-0">
             <label for="person-media-filter" class="form-label">Media type</label>
             <select #mediaFilterSelect id="person-media-filter" class="form-control" aria-label="Media type" [value]="mediaTypeFilter" (change)="setMediaType(mediaFilterSelect.value)">
-              <option value="ALL">All media</option>
-              <option value="MOVIE">Films</option>
-              <option value="TV">Shows</option>
+              <option value="ALL">All</option>
+              <option value="MOVIE">Movies</option>
+              <option value="TV">TV</option>
             </select>
           </div>
           <div class="min-w-0">
             <label for="person-sort-filter" class="form-label">Sort by</label>
             <select #sortFilterSelect id="person-sort-filter" class="form-control" aria-label="Sort by" [value]="sortBy" (change)="setSortBy(sortFilterSelect.value)">
               <option value="popularity">Popularity</option>
-              <option value="releaseDate">Release date</option>
+              <option value="releaseDate">Release Date</option>
             </select>
           </div>
         </div>

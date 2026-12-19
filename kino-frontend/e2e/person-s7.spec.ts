@@ -71,7 +71,7 @@ test('S7 Show more limits only the DOM and the 375px layout stacks identity firs
   await page.goto('/person/3');
   const grid = page.locator('[data-testid="person-credit-grid"]');
   await expect(grid.locator('app-media-card')).toHaveCount(50);
-  await expect(page.locator('.filmography-count')).toContainText('120 of 120 titles');
+  await expect(page.locator('.filmography-count')).toContainText('120 titles');
   await page.getByRole('button', { name: /Show more/ }).click();
   await expect(grid.locator('app-media-card')).toHaveCount(100);
   await page.getByRole('button', { name: /Show more/ }).click();

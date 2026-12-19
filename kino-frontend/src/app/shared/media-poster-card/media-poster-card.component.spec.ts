@@ -150,6 +150,7 @@ describe('MediaPosterCardComponent', () => {
     expect(fixture.nativeElement.querySelector('.watched-indicator')).toBeNull();
     fixture.componentRef.setInput('watched', false);
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.watched-indicator')?.getAttribute('data-watched')).toBe('false');
+    expect(fixture.nativeElement.querySelector('.watched-indicator')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-watched="false"]')?.textContent).toContain('Not watched');
   });
 });

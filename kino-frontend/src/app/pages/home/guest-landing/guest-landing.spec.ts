@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { By } from '@angular/platform-browser';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { GuestLandingComponent } from './guest-landing';
 import { KinoApiService } from '../../../kino-api.service';
 import { HomeLandingDto } from '../../../core/models/home.models';
@@ -50,7 +50,9 @@ describe('GuestLandingComponent', () => {
     create();
     const element = fixture.nativeElement as HTMLElement;
 
-    expect(element.querySelector('.guest-hero img')?.getAttribute('src')).toBe('https://image.tmdb.org/t/p/w1280/backdrop.jpg');
+    const hero = element.querySelector<HTMLElement>('.guest-hero')!;
+    expect(hero.style.getPropertyValue('--hero-backdrop')).toContain('https://image.tmdb.org/t/p/w1280/backdrop.jpg');
+    expect(element.querySelector('.guest-hero img')).toBeNull();
     expect(element.textContent).toContain('Featured: Featured Movie (2026)');
     expect(element.textContent).toContain('Directed by Director One, Director Two');
     expect(element.textContent).toContain('A featured tagline');
@@ -73,6 +75,18 @@ describe('GuestLandingComponent', () => {
     expect(element.querySelector('.guest-hero > img')).toBeNull();
     expect(element.querySelector('#guest-heading')).not.toBeNull();
     expect(element.textContent).toContain('No popular titles are available right now.');
+  });
+
+  it('renders meaningful hero and feature content while popular titles are still loading', () => {
+    const pending = new Subject<HomeLandingDto>();
+    api.homeLanding.mockReturnValue(pending.asObservable());
+    create();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('#guest-heading')?.textContent).toContain('Track films & shows');
+    expect(element.querySelector('a[href="/register"]')).not.toBeNull();
+    expect(element.querySelectorAll('.feature-card')).toHaveLength(6);
+    expect(element.querySelectorAll('app-skeleton-loader')).not.toHaveLength(0);
   });
 
   it('shows an error and retries loading', () => {

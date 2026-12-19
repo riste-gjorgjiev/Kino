@@ -17,27 +17,18 @@
       <ng-content />
     </a>
 
-    @if (readOnlyWatched !== null) {
+    @if (readOnlyWatched === true) {
       <span
-        class="watched-indicator pointer-events-none absolute bottom-2 left-2 z-20 inline-flex items-center gap-1 rounded-full border px-2 py-1 text-[10px] font-semibold shadow-lg backdrop-blur-md"
-        [class.border-emerald-400/40]="readOnlyWatched"
-        [class.bg-emerald-950/85]="readOnlyWatched"
-        [class.text-emerald-200]="readOnlyWatched"
-        [class.border-white/10]="!readOnlyWatched"
-        [class.bg-black/65]="!readOnlyWatched"
-        [class.text-gray-400]="!readOnlyWatched"
-        [class.sr-only]="!readOnlyWatched"
-        [attr.data-watched]="readOnlyWatched"
-        [attr.role]="readOnlyWatched ? 'img' : null"
-        [attr.aria-label]="readOnlyWatched ? 'Watched' : null"
+        class="watched-indicator pointer-events-none absolute bottom-2 left-2 z-20 inline-flex items-center gap-1 rounded-full border border-emerald-400/40 bg-emerald-950/85 px-2 py-1 text-[10px] font-semibold text-emerald-200 shadow-lg backdrop-blur-md"
+        data-watched="true"
+        role="img"
+        aria-label="Watched"
       >
-        @if (readOnlyWatched) {
-          <svg class="h-3 w-3" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 10 4 4 8-8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          <span>Watched</span>
-        } @else {
-          <span class="sr-only">Not watched</span>
-        }
+        <svg class="h-3 w-3" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 10 4 4 8-8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <span>Watched</span>
       </span>
+    } @else if (readOnlyWatched === false) {
+      <span class="watched-state sr-only" data-watched="false">Not watched</span>
     }
 
     @if (showActions()) {
