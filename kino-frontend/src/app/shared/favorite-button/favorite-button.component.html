@@ -15,7 +15,9 @@
   [attr.title]="error() || ariaLabel()"
   (click)="toggle()"
 >
-  <span class="icon text-lg leading-none" aria-hidden="true">{{ favorite() ? '♥' : '♡' }}</span>
+  <svg class="icon h-5 w-5 shrink-0" viewBox="0 0 24 24" [attr.fill]="favorite() ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z" />
+  </svg>
   @if (!compact) {
     <span class="label">{{ favorite() ? 'Favorited' : 'Favorite' }}</span>
   }

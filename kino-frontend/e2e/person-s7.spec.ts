@@ -248,7 +248,7 @@ test('S7 375px member navigation, account menu, search, details and log modal re
   await page.goto('/movies/details/550');
   const bottomItems = page.locator('.bottom-nav-item');
   await expect(bottomItems).toHaveCount(5);
-  expect(await bottomItems.allTextContents()).toEqual(['Home', 'Films', 'Shows', 'Search', 'Profile']);
+  expect(await bottomItems.allTextContents()).toEqual(['Home', 'Search', 'Log', 'Activity', 'Profile']);
   await expect(page.locator('.bottom-nav a[href="/watchlist"]')).toHaveCount(0);
 
   const account = page.locator('.account-btn');
@@ -259,10 +259,12 @@ test('S7 375px member navigation, account menu, search, details and log modal re
   await expect(account).toHaveAttribute('aria-expanded', 'false');
   await expect(account).toBeFocused();
 
-  const search = page.getByRole('combobox');
-  await expect(search).toBeVisible();
-  await search.fill('Another');
-  await page.getByRole('option').filter({ hasText: 'Another Film' }).click();
+  await page.locator('.bottom-nav a[href="/search"]').click();
+  await expect(page).toHaveURL(/\/search$/);
+  await page.locator('#search-query').fill('Another');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page).toHaveURL(/\/search\?q=Another/);
+  await page.getByRole('link', { name: 'Another Film', exact: true }).first().click();
   await expect(page).toHaveURL(/\/movies\/details\/551$/);
   await page.goto('/movies/details/550');
   const panel = page.locator('app-detail-action-panel');

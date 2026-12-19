@@ -42,10 +42,10 @@
             <h2 id="weekly-hero-title" class="mt-1 text-xl font-bold tracking-tight text-white md:text-2xl">{{ weeklyTitle }}</h2>
           </div>
           <div class="grid items-start gap-5 lg:grid-cols-[minmax(15rem,0.8fr)_minmax(0,2fr)]">
-            <article class="hero-feature overflow-hidden rounded-xl border border-white/10 bg-[#141923]">
+            <article class="hero-feature mx-auto w-full max-w-xs overflow-hidden rounded-xl border border-white/10 bg-[#141923] lg:mx-0 lg:max-w-none">
               <a [routerLink]="detailLink(feature)" class="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-400" [attr.aria-label]="'View ' + feature.title">
                 <img
-                  class="aspect-[4/3] w-full bg-[#1D2432] object-cover transition duration-300 group-hover:scale-[1.02] lg:aspect-[2/3]"
+                  class="aspect-[2/3] w-full bg-[#1D2432] object-cover transition duration-300 group-hover:scale-[1.02]"
                   [src]="feature.posterUrl || 'assets/no-poster.png'"
                   [alt]="feature.title"
                 />
@@ -56,9 +56,9 @@
                 </div>
               </a>
             </article>
-            <div class="grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 lg:grid-cols-5">
+            <div class="hero-side-grid grid grid-cols-2 gap-3 min-[480px]:grid-cols-3 lg:grid-cols-5">
               @for (item of heroSideItems; track item.mediaType + '-' + item.id) {
-                <app-media-card [item]="item" [showRating]="false" (retryHydration)="retryHydration($event)" />
+                <app-media-card class="min-w-0" [item]="item" [showRating]="false" (retryHydration)="retryHydration($event)" />
               }
             </div>
           </div>

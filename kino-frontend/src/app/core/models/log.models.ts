@@ -36,8 +36,9 @@ export interface LogResponseDto extends PersonalResponseDto {
 }
 
 export interface LogModalRequest {
-  target: PersonalTarget;
-  snapshot: MediaSnapshot;
+  /** Null for the global "log a film or show" flow, where the title is picked first. */
+  target: PersonalTarget | null;
+  snapshot: MediaSnapshot | null;
   personal: PersonalState | null;
 }
 

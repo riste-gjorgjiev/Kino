@@ -2,9 +2,16 @@
   display: block;
 }
 
-.icon-trio > * {
+.icon-trio .action-cell > app-watched-button,
+.icon-trio .action-cell > app-favorite-button,
+.icon-trio .action-cell > app-watchlist-button {
   display: flex;
   justify-content: center;
+}
+
+.action-label {
+  line-height: 1.1;
+  text-align: center;
 }
 
 .panel-action {

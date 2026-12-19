@@ -9,14 +9,16 @@ describe('App routes', () => {
   });
 
   it('keeps discovery routes public and private routes guarded', () => {
-    const publicPaths = ['', 'films', 'shows', 'search', 'lists', 'person/:id', 'movies/details/:id', 'tv/details/:id'];
+    const publicPaths = ['', 'films', 'shows', 'search', 'lists', 'reviews', 'person/:id', 'movies/details/:id', 'tv/details/:id'];
     for (const path of publicPaths) {
       expect(routes.find(route => route.path === path)?.canActivate, path).toBeUndefined();
     }
 
     expect(routes.find(route => route.path === 'profile')?.canActivate).toEqual([authGuard]);
     expect(routes.find(route => route.path === 'watchlist')?.canActivate).toEqual([authGuard]);
+    expect(routes.find(route => route.path === 'activity')?.canActivate).toEqual([authGuard]);
     expect(routes.find(route => route.path === 'diary')?.canActivate?.[0]).toBe(authGuard);
+    expect(routes.find(route => route.path === 'journal')?.canActivate?.[0]).toBe(authGuard);
     expect(routes.find(route => route.path === 'favorites')?.canActivate?.[0]).toBe(authGuard);
     expect(routes.find(route => route.path === 'ratings')?.canActivate?.[0]).toBe(authGuard);
   });

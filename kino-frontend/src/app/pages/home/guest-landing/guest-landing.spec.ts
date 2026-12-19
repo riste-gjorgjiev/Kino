@@ -46,7 +46,7 @@ describe('GuestLandingComponent', () => {
     fixture.detectChanges();
   }
 
-  it('renders the cinematic hero, CTAs, six posters and six feature cards', () => {
+  it('renders the cinematic hero, CTAs, six posters and five feature cards', () => {
     create();
     const element = fixture.nativeElement as HTMLElement;
 
@@ -59,7 +59,7 @@ describe('GuestLandingComponent', () => {
     expect(element.querySelector('a[href="/register"]')?.textContent).toContain('Get Started — Create Account');
     expect(element.querySelector('a[href="/login"]')?.textContent).toContain('Sign In');
     expect(element.querySelectorAll('app-media-card')).toHaveLength(6);
-    expect(element.querySelectorAll('.feature-card')).toHaveLength(6);
+    expect(element.querySelectorAll('.feature-card')).toHaveLength(5);
     expect(element.querySelectorAll('.rating-pill')).toHaveLength(0);
     expect(element.querySelector('.hero-credit')?.getAttribute('href')).toBe('/movies/details/99');
   });
@@ -85,7 +85,7 @@ describe('GuestLandingComponent', () => {
 
     expect(element.querySelector('#guest-heading')?.textContent).toContain('Track films & shows');
     expect(element.querySelector('a[href="/register"]')).not.toBeNull();
-    expect(element.querySelectorAll('.feature-card')).toHaveLength(6);
+    expect(element.querySelectorAll('.feature-card')).toHaveLength(5);
     expect(element.querySelectorAll('app-skeleton-loader')).not.toHaveLength(0);
   });
 

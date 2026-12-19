@@ -1,4 +1,4 @@
-import { Component, Input, OnInit } from '@angular/core';
+import { Component, Input, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { KinoApiService } from '../../../kino-api.service';
@@ -6,6 +6,7 @@ import { UserDto } from '../../../core/models/auth.models';
 import { HomeActivityDto } from '../../../core/models/home.models';
 import { MediaCardDto } from '../../../core/models/media-card.dto';
 import { toStars } from '../../../core/models/personal.models';
+import { LogModalService } from '../../../core/logs/log-modal.service';
 import { MediaCarouselComponent } from '../../../shared/media-carousel/media-carousel.component';
 import { SkeletonLoaderComponent } from '../../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
@@ -18,6 +19,8 @@ import { EmptyStateComponent } from '../../../shared/components/empty-state/empt
 })
 export class MemberHomeComponent implements OnInit {
   @Input({ required: true }) user!: UserDto;
+
+  private readonly logModal = inject(LogModalService);
 
   movies: MediaCardDto[] = [];
   shows: MediaCardDto[] = [];
@@ -33,6 +36,10 @@ export class MemberHomeComponent implements OnInit {
   ngOnInit(): void {
     this.loadTrending();
     this.loadActivity();
+  }
+
+  openLog(): void {
+    this.logModal.openBlank();
   }
 
   loadTrending(): void {

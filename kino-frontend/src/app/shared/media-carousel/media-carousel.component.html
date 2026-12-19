@@ -17,14 +17,11 @@
     </button>
 
     <div
-      class="carousel-container scrollbar-none flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth px-1 py-2"
+      class="carousel-container scrollbar-none flex snap-x snap-mandatory gap-4 overflow-x-auto px-1 py-2"
       #carouselContainer
       tabindex="0"
       role="region"
       [attr.aria-label]="title + ' carousel'"
-      (touchstart)="onTouchStart($event)"
-      (touchmove)="onTouchMove($event)"
-      (touchend)="onTouchEnd()"
     >
       @for (item of items; track item.mediaType + '-' + item.id) {
         <app-media-card class="w-40 min-w-40 snap-start sm:w-44 sm:min-w-44 md:w-48 md:min-w-48" [item]="item" [showRating]="showRating" (retryHydration)="retryHydration($event)" />

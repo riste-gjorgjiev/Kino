@@ -21,10 +21,6 @@ export class MediaCarouselComponent implements OnChanges {
 
   private readonly personal = inject(PersonalService);
   private readonly destroyRef = inject(DestroyRef);
-  private touchStartX = 0;
-  private touchEndX = 0;
-  private touchAction = false;
-  private readonly swipeThreshold = 50;
 
   ngOnChanges(): void {
     const targets = this.items
@@ -58,34 +54,6 @@ export class MediaCarouselComponent implements OnChanges {
         left: 300,
         behavior: 'smooth'
       });
-    }
-  }
-
-  onTouchStart(event: TouchEvent) {
-    this.touchAction = (event.target as Element | null)?.closest('[data-poster-actions]') != null;
-    if (this.touchAction) return;
-    this.touchStartX = event.touches[0].clientX;
-    this.touchEndX = this.touchStartX;
-  }
-
-  onTouchMove(event: TouchEvent) {
-    if (this.touchAction) return;
-    this.touchEndX = event.touches[0].clientX;
-  }
-
-  onTouchEnd() {
-    if (this.touchAction) {
-      this.touchAction = false;
-      return;
-    }
-    const swipeDistance = this.touchStartX - this.touchEndX;
-
-    if (Math.abs(swipeDistance) > this.swipeThreshold) {
-      if (swipeDistance > 0) {
-        this.scrollRight();
-      } else {
-        this.scrollLeft();
-      }
     }
   }
 

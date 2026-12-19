@@ -16,31 +16,37 @@
     }
 
     <div class="icon-trio mt-4 grid grid-cols-3 gap-2" role="group" aria-label="Watched, Like and Watchlist">
-      <app-watched-button
-        [target]="target"
-        [initialWatched]="state().watched"
-        [initialLogCount]="state().logCount"
-        [compact]="true"
-        [disabled]="disabled()"
-        (changed)="emitChanged()"
-      />
-      <app-favorite-button
-        [target]="target"
-        [initialFavorite]="state().favorite"
-        [compact]="true"
-        [disabled]="disabled()"
-        (changed)="emitChanged()"
-      />
-      <app-watchlist-button
-        [target]="target"
-        [initialSaved]="state().inWatchlist"
-        [compact]="true"
-        [disabled]="disabled()"
-        (changed)="emitChanged()"
-      />
-    </div>
-    <div class="mt-1 grid grid-cols-3 text-center text-[10px] uppercase tracking-wide text-gray-500" aria-hidden="true">
-      <span>Watch</span><span>Like</span><span>Watchlist</span>
+      <div class="action-cell flex min-w-0 flex-col items-center gap-1.5">
+        <app-watched-button
+          [target]="target"
+          [initialWatched]="state().watched"
+          [initialLogCount]="state().logCount"
+          [compact]="true"
+          [disabled]="disabled()"
+          (changed)="emitChanged()"
+        />
+        <span class="action-label text-[10px] uppercase tracking-wide" [class.text-emerald-300]="state().watched" [class.text-gray-500]="!state().watched">{{ state().watched ? 'Watched' : 'Watch' }}</span>
+      </div>
+      <div class="action-cell flex min-w-0 flex-col items-center gap-1.5">
+        <app-favorite-button
+          [target]="target"
+          [initialFavorite]="state().favorite"
+          [compact]="true"
+          [disabled]="disabled()"
+          (changed)="emitChanged()"
+        />
+        <span class="action-label text-[10px] uppercase tracking-wide" [class.text-rose-300]="state().favorite" [class.text-gray-500]="!state().favorite">{{ state().favorite ? 'Liked' : 'Like' }}</span>
+      </div>
+      <div class="action-cell flex min-w-0 flex-col items-center gap-1.5">
+        <app-watchlist-button
+          [target]="target"
+          [initialSaved]="state().inWatchlist"
+          [compact]="true"
+          [disabled]="disabled()"
+          (changed)="emitChanged()"
+        />
+        <span class="action-label text-[10px] uppercase tracking-wide" [class.text-violet-300]="state().inWatchlist" [class.text-gray-500]="!state().inWatchlist">{{ state().inWatchlist ? 'In watchlist' : 'Watchlist' }}</span>
+      </div>
     </div>
 
     <div class="rate-block mt-4 border-t border-white/8 pt-4">
@@ -49,6 +55,7 @@
         [target]="target"
         [initialScore]="state().rating"
         [disabled]="disabled()"
+        [compact]="true"
         (ratingChanged)="emitChanged()"
       />
     </div>

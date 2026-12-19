@@ -1,8 +1,14 @@
 <div class="container-page space-y-10 py-8 md:space-y-12 md:py-12">
-  <header>
-    <p class="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">Your Kino home</p>
-    <h1 class="mt-2 text-3xl font-bold tracking-tight text-white">Welcome back, {{ user.displayName }}.</h1>
-    <p class="mt-2 text-sm text-gray-400 md:text-base">Here's what's trending this week.</p>
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-[0.2em] text-violet-400">Your Kino home</p>
+      <h1 class="mt-2 text-3xl font-bold tracking-tight text-white">Welcome back, {{ user.displayName }}.</h1>
+      <p class="mt-2 text-sm text-gray-400 md:text-base">Here's what's trending this week.</p>
+    </div>
+    <button type="button" class="btn-primary shrink-0" (click)="openLog()">
+      <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+      Log a film or show
+    </button>
   </header>
 
   <section class="grid gap-4 md:grid-cols-2" aria-label="Phase 4 previews">

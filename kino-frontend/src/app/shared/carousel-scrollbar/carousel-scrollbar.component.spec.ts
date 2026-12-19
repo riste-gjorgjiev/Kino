@@ -31,7 +31,7 @@ describe('CarouselScrollbarComponent', () => {
     fixture.detectChanges();
   }
 
-  it('shows a proportional thumb and synchronizes scrolling and keyboard controls', () => {
+  it('shows a proportional thumb and synchronizes scrolling and keyboard controls', async () => {
     size(1000, 400);
 
     const track = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.carousel-scrollbar')!;
@@ -44,6 +44,7 @@ describe('CarouselScrollbarComponent', () => {
 
     target.scrollLeft = 300;
     target.dispatchEvent(new Event('scroll'));
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     fixture.detectChanges();
     expect(thumb.style.transform).toBe('translateX(120px)');
     expect(track.getAttribute('aria-valuenow')).toBe('300');

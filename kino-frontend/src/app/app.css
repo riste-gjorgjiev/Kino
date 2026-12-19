@@ -1,8 +1,13 @@
 /* App shell layout and colors are expressed with Tailwind utilities. */
 
+.nav-gradient {
+  background: linear-gradient(180deg, #171c28 0%, #0b0e14 100%);
+}
+
 nav.nav-overlay {
   position: absolute;
-  border-bottom-color: transparent;
+  inset: 0 0 auto;
+  width: 100%;
   background: linear-gradient(to bottom, rgb(11 14 20 / 0.92), rgb(11 14 20 / 0));
   backdrop-filter: none;
 }

@@ -1,0 +1,57 @@
+<div class="container-page space-y-6 py-8 md:space-y-8 md:py-10">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-2">
+      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-400">Your history</p>
+      <h1 class="text-2xl font-bold tracking-tight text-gray-100 md:text-3xl">Activity</h1>
+      <p class="max-w-2xl text-sm leading-relaxed text-gray-400 md:text-base">Your latest ratings and reviews across Kino, newest first.</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <a routerLink="/journal" class="btn-secondary">Open Journal</a>
+      <button type="button" class="btn-primary" (click)="openLog()">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        Log a film or show
+      </button>
+    </div>
+  </header>
+
+  @if (loading) {
+    <div class="space-y-3" aria-label="Loading your activity">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <div class="h-28 animate-pulse rounded-xl border border-white/8 bg-white/[0.03]"></div>
+      }
+    </div>
+  } @else if (error) {
+    <app-empty-state title="Unable to load activity" [message]="error" actionLabel="Retry" icon="error" (action)="load()" />
+  } @else if (items.length === 0) {
+    <app-empty-state
+      title="No activity yet"
+      message="Rate or review a film and it will show up here."
+      actionLabel="Log a film or show"
+      (action)="openLog()"
+    />
+  } @else {
+    <ol class="space-y-3">
+      @for (item of items; track item.itemType + '-' + item.tmdbId + '-' + item.seasonNumber + '-' + item.episodeNumber + '-' + item.activityAt) {
+        <li class="activity-row flex min-w-0 gap-3 rounded-xl border border-white/8 bg-[#141923] p-3 sm:items-center sm:gap-4 sm:p-4">
+          <a [routerLink]="link(item)" [queryParams]="queryParams(item)" class="shrink-0">
+            <img class="h-24 w-16 rounded object-cover sm:h-20 sm:w-14" [src]="item.posterUrl || 'assets/no-poster.png'" [alt]="item.title" loading="lazy" />
+          </a>
+          <div class="min-w-0 flex-1">
+            <div class="flex flex-wrap items-baseline gap-x-2">
+              <a [routerLink]="link(item)" [queryParams]="queryParams(item)" class="break-words font-semibold text-gray-100 hover:text-violet-300">{{ title(item) }}</a>
+              @if (year(item)) {<span class="text-xs text-gray-500">{{ year(item) }}</span>}
+            </div>
+            <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-400">
+              <span class="rounded-full bg-violet-500/15 px-2 py-0.5 font-semibold uppercase tracking-wide text-violet-300">{{ typeLabel(item) }}</span>
+              <span>{{ actionLabel(item) }}</span>
+              @if (scoreLabel(item); as score) {
+                <span class="font-semibold text-amber-400">{{ score }}</span>
+              }
+              <time [attr.datetime]="item.activityAt">{{ activityDate(item) }}</time>
+            </div>
+          </div>
+        </li>
+      }
+    </ol>
+  }
+</div>

@@ -109,7 +109,8 @@ export class MediaListPage {
   }
 
   get heroSideItems(): MediaCardDto[] {
-    return this.items.slice(1, 6);
+    // Six side cards pair with the featured poster: two full rows on phones and tablets.
+    return this.items.slice(1, 7);
   }
 
   get searchScope(): 'movie' | 'tv' {

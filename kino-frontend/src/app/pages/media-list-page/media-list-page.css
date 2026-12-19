@@ -34,3 +34,10 @@
     transition: none;
   }
 }
+
+/* Phones get a sixth side tile to complete the two-row spotlight; desktops keep five across. */
+@media (min-width: 1024px) {
+  .hero-side-grid app-media-card:nth-child(6) {
+    display: none;
+  }
+}

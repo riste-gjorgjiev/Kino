@@ -10,7 +10,13 @@
     >
       <button #closeButton type="button" class="absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-2xl text-gray-300 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400" (click)="close()" [disabled]="saving()" aria-label="Close log dialog">×</button>
       <h2 id="log-dialog-title" class="pr-12 text-2xl font-bold text-gray-100">Review or log</h2>
-      <p class="mt-1 text-sm text-gray-400">Track a watch, a rewatch, or just your current rating and Like.</p>
+      <p class="mt-1 text-sm text-gray-400">
+        @if (target && snapshot) {
+          Track a watch, a rewatch, or just your current rating and Like.
+        } @else {
+          Find a film or show, then track a watch, a rewatch, or your rating and Like.
+        }
+      </p>
 
       @if (target && snapshot) {
         <div class="selected-title mt-5 flex items-center gap-4 rounded-xl border border-white/8 bg-white/[0.03] p-3">
@@ -22,21 +28,22 @@
             @if (personal.logCount > 0) { <p class="mt-1 text-xs text-gray-400">{{ personal.logCount }} previous diary {{ personal.logCount === 1 ? 'entry' : 'entries' }}</p> }
           </div>
         </div>
+      } @else {
+        <div class="mt-5">
+          <label class="form-label" for="log-title-search">Title</label>
+          <app-search-autocomplete
+            inputId="log-title-search"
+            placeholder="Search films and shows…"
+            [navigateOnSelect]="false"
+            [includePeople]="false"
+            [showSeeAll]="false"
+            [allowSubmitAll]="false"
+            (selected)="onTitleSelected($event)"
+          />
+        </div>
       }
 
-      <div class="mt-5">
-        <label class="form-label" for="log-title-search">Change title</label>
-        <app-search-autocomplete
-          inputId="log-title-search"
-          placeholder="Search films and shows…"
-          [navigateOnSelect]="false"
-          [includePeople]="false"
-          [showSeeAll]="false"
-          [allowSubmitAll]="false"
-          (selected)="onTitleSelected($event)"
-        />
-        @if (hydrating()) { <p class="mt-2 text-xs text-gray-400" role="status">Loading your state for this title…</p> }
-      </div>
+      @if (hydrating()) { <p class="mt-2 text-xs text-gray-400" role="status">Loading your state for this title…</p> }
 
       <form class="mt-5 space-y-5" (ngSubmit)="save()">
         <div class="flex flex-wrap items-center gap-3">

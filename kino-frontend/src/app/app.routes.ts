@@ -65,6 +65,15 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/lists/lists').then(m => m.Lists),
   },
   {
+    path: 'reviews',
+    loadComponent: () => import('./pages/reviews/reviews').then(m => m.Reviews),
+  },
+  {
+    path: 'activity',
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/activity/activity').then(m => m.Activity),
+  },
+  {
     path: 'login',
     canActivate: [guestGuard],
     loadComponent: () => import('./pages/auth/login/login').then(m => m.Login),
@@ -81,6 +90,11 @@ export const routes: Routes = [
   },
   {
     path: 'diary',
+    canActivate: [authGuard, profileTabRedirect('diary')],
+    children: [],
+  },
+  {
+    path: 'journal',
     canActivate: [authGuard, profileTabRedirect('diary')],
     children: [],
   },

@@ -68,8 +68,8 @@ export class LogModalComponent {
     this.previousFocus = document.activeElement as HTMLElement | null;
     this.previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    this.target = { ...request.target };
-    this.snapshot = { ...request.snapshot };
+    this.target = request.target ? { ...request.target } : null;
+    this.snapshot = request.snapshot ? { ...request.snapshot } : null;
     this.personal = normalizePersonal(request.personal);
     this.watchedOnEnabled = true;
     this.watchedOn = today();
@@ -77,6 +77,7 @@ export class LogModalComponent {
     this.error.set('');
     this.saving.set(false);
     this.hydrating.set(false);
+    this.hydrationGeneration++;
     this.applyPersonal(this.personal);
     setTimeout(() => this.closeButton?.nativeElement.focus());
   }

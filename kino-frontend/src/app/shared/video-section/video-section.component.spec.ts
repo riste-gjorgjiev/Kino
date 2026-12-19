@@ -82,4 +82,20 @@ describe('VideoSectionComponent', () => {
     const style = getComputedStyle(gallery);
     expect(style.overflowX).toBe('auto');
   });
+
+  it('renders left and right buttons that scroll the gallery', () => {
+    fixture.componentRef.setInput('videos', threeMockVideos);
+    fixture.detectChanges();
+    const gallery = fixture.nativeElement.querySelector('.video-gallery') as HTMLDivElement;
+    const scrollBy = vi.fn();
+    gallery.scrollBy = scrollBy;
+
+    expect(fixture.nativeElement.querySelector('.prev-btn')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.next-btn')).not.toBeNull();
+
+    fixture.nativeElement.querySelector('.prev-btn').click();
+    expect(scrollBy).toHaveBeenCalledWith({ left: -320, behavior: 'smooth' });
+    fixture.nativeElement.querySelector('.next-btn').click();
+    expect(scrollBy).toHaveBeenCalledWith({ left: 320, behavior: 'smooth' });
+  });
 });

@@ -32,3 +32,21 @@
 .star .hit.right {
   right: 0;
 }
+
+.rating.compact .star {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 2rem;
+}
+
+.rating.compact .clear-rating {
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-left: 0.125rem;
+}
+
+.rating.compact .label {
+  min-width: 0;
+  margin-left: 0.25rem;
+  font-size: 0.75rem;
+}

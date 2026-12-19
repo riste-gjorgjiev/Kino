@@ -1,4 +1,4 @@
-<div class="rating flex flex-wrap items-center" role="group" [attr.aria-label]="'Your rating: ' + label()" [attr.aria-disabled]="disabled || busy()" (mouseleave)="leave()">
+<div class="rating flex flex-wrap items-center" [class.compact]="compact" role="group" [attr.aria-label]="'Your rating: ' + label()" [attr.aria-disabled]="disabled || busy()" (mouseleave)="leave()">
   @for (star of stars; track star) {
     <span class="star relative inline-block h-12 w-12 text-4xl leading-none" [style.--fill.%]="starFill(star) * 100">
       <span class="glyph absolute inset-0 flex items-center justify-center" aria-hidden="true">★</span>

@@ -108,7 +108,24 @@ describe('LogModalComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('Could not save');
   });
 
-  it('hydrates a changed title before applying its current personal state', async () => {
+  it('keeps the current title fixed and hides the title search for a target', async () => {
+    await open();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('#log-title-search')).toBeNull();
+    expect(element.textContent).toContain('Fight Club');
+  });
+
+  it('opens the title-first search flow for a new log', async () => {
+    modal.openBlank();
+    fixture = TestBed.createComponent(LogModalComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('#log-title-search')).not.toBeNull();
+    expect(fixture.componentInstance.target).toBeNull();
+  });
+
+  it('hydrates a title picked in the global log flow before applying its state', async () => {
     await open();
     const component = fixture.componentInstance;
     component.onTitleSelected({

@@ -23,6 +23,8 @@ export class StarRatingComponent {
   @Input({ required: true }) target!: PersonalTarget;
   @Input() initialScore: number | null = null;
   @Input() disabled = false;
+  /** Tighter stars for narrow right-hand action rails. */
+  @Input() compact = false;
   @Output() ratingChanged = new EventEmitter<number | null>();
 
   readonly stars = [1, 2, 3, 4, 5];

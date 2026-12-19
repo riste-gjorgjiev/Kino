@@ -5,6 +5,8 @@
 .video-gallery {
   overflow-x: auto;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
 }
 
 .video-gallery::-webkit-scrollbar {

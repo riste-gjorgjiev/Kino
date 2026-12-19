@@ -2,3 +2,21 @@
   display: block;
   min-width: 0;
 }
+
+.carousel-container {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-behavior: smooth;
+}
+
+@media (pointer: coarse) {
+  .carousel-container {
+    scroll-behavior: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carousel-container {
+    scroll-behavior: auto;
+  }
+}

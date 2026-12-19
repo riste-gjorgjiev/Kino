@@ -93,7 +93,7 @@
                     aria-hidden="true"
                   ></span>
                 </div>
-                <span class="rating-label" aria-hidden="true">{{ bucket.label }}</span>
+                <span class="rating-label" [class.is-half]="bucket.score % 2 === 1" aria-hidden="true">{{ bucket.label }}</span>
                 <span class="sr-only">{{ bucketDescription(bucket) }}</span>
               </div>
             }

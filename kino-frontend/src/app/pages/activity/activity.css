@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+.activity-row {
+  transition: border-color 150ms;
+}
+
+.activity-row:hover {
+  border-color: rgb(139 92 246 / 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity-row {
+    transition: none;
+  }
+}

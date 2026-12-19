@@ -33,6 +33,7 @@ export class CarouselScrollbarComponent implements AfterViewInit, OnDestroy {
   private dragStartX = 0;
   private dragStartScroll = 0;
   private destroyed = false;
+  private scrollFrame: number | null = null;
 
   readonly visible = signal(false);
   readonly dragging = signal(false);
@@ -68,15 +69,21 @@ export class CarouselScrollbarComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.destroyed = true;
+    if (this.scrollFrame !== null) cancelAnimationFrame(this.scrollFrame);
     this.target?.removeEventListener('scroll', this.onScroll);
     window.removeEventListener('resize', this.refresh);
     this.resizeObserver?.disconnect();
     this.mutationObserver?.disconnect();
   }
 
+  /** Keep touch scrolling smooth by repainting the thumb at most once per frame. */
   private readonly onScroll = (): void => {
-    if (this.destroyed) return;
-    this.zone.run(() => this.updateThumb());
+    if (this.destroyed || this.scrollFrame !== null) return;
+    this.scrollFrame = requestAnimationFrame(() => {
+      this.scrollFrame = null;
+      if (this.destroyed) return;
+      this.zone.run(() => this.updateThumb());
+    });
   };
 
   /** Recalculate after content or viewport size changes. */

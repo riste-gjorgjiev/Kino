@@ -88,23 +88,34 @@
         <app-detail-metadata-tabs [media]="media" />
 
         @if (media.mediaType === 'TV') {
+          @if (media.videos.length) {
+            <app-video-section [videos]="media.videos" (playVideo)="onPlayVideo($event)" />
+          }
+
+          <app-review-section
+            [target]="targetForMedia(media)"
+            [snapshot]="snapshotForMedia(media)"
+            [personal]="media.personal ?? null"
+            (mutated)="onReviewsMutated()"
+          />
+
           <app-season-episode-guide
             [tvId]="media.id"
             [showTitle]="media.title"
             [initialSeasonNumber]="initialSeasonNumber"
             [initialEpisodeNumber]="initialEpisodeNumber"
           />
-        }
+        } @else {
+          <app-review-section
+            [target]="targetForMedia(media)"
+            [snapshot]="snapshotForMedia(media)"
+            [personal]="media.personal ?? null"
+            (mutated)="onReviewsMutated()"
+          />
 
-        <app-review-section
-          [target]="targetForMedia(media)"
-          [snapshot]="snapshotForMedia(media)"
-          [personal]="media.personal ?? null"
-          (mutated)="onReviewsMutated()"
-        />
-
-        @if (media.videos.length) {
-          <app-video-section [videos]="media.videos" (playVideo)="onPlayVideo($event)" />
+          @if (media.videos.length) {
+            <app-video-section [videos]="media.videos" (playVideo)="onPlayVideo($event)" />
+          }
         }
 
         @if (media.recommendations.length) {
@@ -114,7 +125,7 @@
         }
       </main>
 
-      <div class="action-column min-w-0">
+      <div class="action-column min-w-0 space-y-4">
         <app-detail-action-panel
           [target]="targetForMedia(media)"
           [snapshot]="snapshotForMedia(media)"
@@ -124,18 +135,18 @@
           (changed)="onPersonalChanged($event)"
           (retryHydration)="retryHydration($event)"
         />
-      </div>
 
-      <div class="histogram-column min-w-0">
-        <app-ratings-histogram
-          [summary]="summaryState().data"
-          [loading]="summaryState().loading"
-          [error]="summaryState().error"
-          (retry)="retrySummary()"
-        />
-        @if (media.mediaType === 'TV') {
-          <p class="mt-2 text-[11px] leading-relaxed text-gray-500">Show-level activity only. Episode ratings, Likes and diary entries are tracked separately.</p>
-        }
+        <div class="histogram-column min-w-0">
+          <app-ratings-histogram
+            [summary]="summaryState().data"
+            [loading]="summaryState().loading"
+            [error]="summaryState().error"
+            (retry)="retrySummary()"
+          />
+          @if (media.mediaType === 'TV') {
+            <p class="mt-2 text-[11px] leading-relaxed text-gray-500">Show-level activity only. Episode ratings, Likes and diary entries are tracked separately.</p>
+          }
+        </div>
       </div>
     </div>
   </section>

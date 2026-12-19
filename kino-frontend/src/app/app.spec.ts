@@ -155,23 +155,23 @@ describe('App navigation auth state', () => {
     expect((fixture.nativeElement.textContent as string)).toContain('Sign In');
   });
 
-  it('uses five guest bottom items and never adds a guest Watchlist item', () => {
+  it('uses Home, Search, Log, Reviews and Sign In as guest bottom items', () => {
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     const items = [...fixture.nativeElement.querySelectorAll('.bottom-nav-item')]
       .map((item: HTMLElement) => item.textContent?.trim());
-    expect(items).toEqual(['Home', 'Films', 'Shows', 'Search', 'Sign In']);
+    expect(items).toEqual(['Home', 'Search', 'Log', 'Reviews', 'Sign In']);
     expect(fixture.nativeElement.querySelector('.bottom-nav a[href="/watchlist"]')).toBeNull();
   });
 
-  it('uses Profile instead of Watchlist as the fifth member bottom item', () => {
+  it('uses Home, Search, Log, Activity and Profile as member bottom items', () => {
     TokenStorage.save(validToken(), 'r', user);
     const fixture = TestBed.createComponent(App);
     fixture.detectChanges();
     TestBed.inject(HttpTestingController).expectOne('http://localhost:8080/api/watchlist/count').flush({ count: 3 });
     const items = [...fixture.nativeElement.querySelectorAll('.bottom-nav-item')]
       .map((item: HTMLElement) => item.textContent?.trim());
-    expect(items).toEqual(['Home', 'Films', 'Shows', 'Search', 'Profile']);
+    expect(items).toEqual(['Home', 'Search', 'Log', 'Activity', 'Profile']);
     expect(fixture.nativeElement.querySelector('.bottom-nav a[href="/watchlist"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('.account-dropdown a[href="/watchlist"]')).not.toBeNull();
   });

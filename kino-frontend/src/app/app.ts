@@ -52,13 +52,21 @@ export class App implements OnDestroy {
 
   protected readonly authQueryParams = computed(() => returnUrlQuery(this.currentUrl()));
   protected readonly overlayNav = computed(() => this.currentUrl() === '/' && !this.activeUser());
-  protected readonly inMovies = computed(() => /^\/(films|movies)(\/|$)/.test(this.currentUrl()));
-  protected readonly inTv = computed(() => /^\/(shows|tv)(\/|$)/.test(this.currentUrl()));
+  protected readonly currentYear = new Date().getFullYear();
 
   constructor() {
+    let lastPath = this.router.url.split('?')[0];
     this.subscriptions.add(this.router.events.pipe(
       filter(event => event instanceof NavigationEnd),
-    ).subscribe(() => this.closeAccountMenu(false)));
+    ).subscribe(event => {
+      this.closeAccountMenu(false);
+      // New pages start at the top; in-page filter and pagination query changes keep their place.
+      const path = event.urlAfterRedirects.split('?')[0];
+      if (path !== lastPath) {
+        lastPath = path;
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+      }
+    }));
 
     // Saved titles belong to a user: forget them when the session ends.
     this.auth.sessionCleared.subscribe(() => {
@@ -113,5 +121,13 @@ export class App implements OnDestroy {
     this.closeAccountMenu(false);
     this.auth.logout();
     void this.router.navigate(['/']);
+  }
+
+  protected openLog(): void {
+    if (!this.auth.isAuthenticated()) {
+      void this.router.navigate(['/login'], { queryParams: returnUrlQuery(this.currentUrl()) });
+      return;
+    }
+    this.logModal.openBlank();
   }
 }

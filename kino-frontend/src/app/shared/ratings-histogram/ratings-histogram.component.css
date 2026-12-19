@@ -4,16 +4,27 @@
   min-width: 0;
 }
 
+.ratings-histogram {
+  container-type: inline-size;
+}
+
 .ratings-histogram,
 .ratings-content,
 .rating-chart {
   min-width: 0;
 }
 
+/* A narrow right rail cannot fit ten bucket labels; keep whole stars readable. */
+@container (max-width: 26rem) {
+  .rating-label.is-half {
+    visibility: hidden;
+  }
+}
+
 .rating-buckets {
   display: flex;
   align-items: stretch;
-  gap: 4px;
+  gap: 2px;
   width: 100%;
   height: 7rem;
 }
@@ -65,8 +76,9 @@
 .rating-label {
   margin-top: 6px;
   color: #9ca3af;
-  font-size: 9px;
+  font-size: 8px;
   line-height: 1.2;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
 

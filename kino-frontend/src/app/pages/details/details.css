@@ -48,11 +48,10 @@
 .detail-grid {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(190px, 220px) minmax(0, 1fr) minmax(270px, 300px);
+  grid-template-columns: minmax(190px, 220px) minmax(0, 1fr) minmax(280px, 340px);
   grid-template-areas:
     'left header action'
-    'left center action'
-    'left center histogram';
+    'left center action';
   align-items: start;
   gap: 2rem;
   padding-top: clamp(5rem, 10vw, 9rem);
@@ -76,10 +75,12 @@
 
 .action-column {
   grid-area: action;
+  display: flex;
+  flex-direction: column;
 }
 
 .histogram-column {
-  grid-area: histogram;
+  min-width: 0;
 }
 
 .community-stats .stat {
@@ -130,15 +131,8 @@
     grid-template-areas:
       'left header'
       'left action'
-      'left center'
-      'histogram histogram';
+      'left center';
     gap: 1.5rem;
-  }
-
-  .histogram-column {
-    width: 100%;
-    max-width: 42rem;
-    justify-self: center;
   }
 }
 
@@ -154,8 +148,7 @@
       'left'
       'header'
       'action'
-      'center'
-      'histogram';
+      'center';
     gap: 1.75rem;
     padding-top: 3rem;
     padding-bottom: 6rem;
@@ -181,10 +174,6 @@
 
   .center-header .compact-meta {
     justify-content: center;
-  }
-
-  .histogram-column {
-    max-width: none;
   }
 }
 

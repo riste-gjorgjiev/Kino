@@ -125,7 +125,7 @@ describe('MediaPosterCardComponent', () => {
     logButton?.click();
     const request = TestBed.inject(LogModalService).request();
     expect(request?.target).toEqual(target);
-    expect(request?.snapshot.title).toBe('Fight Club');
+    expect(request?.snapshot?.title).toBe('Fight Club');
     expect(component.fallbackOpen()).toBe(false);
   });
 

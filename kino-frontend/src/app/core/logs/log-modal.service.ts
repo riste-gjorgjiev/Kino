@@ -12,10 +12,15 @@ export class LogModalService {
 
   open(request: LogModalRequest): void {
     this.requestState.set({
-      target: { ...request.target },
-      snapshot: { ...request.snapshot },
-      personal: normalizePersonal(request.personal),
+      target: request.target ? { ...request.target } : null,
+      snapshot: request.snapshot ? { ...request.snapshot } : null,
+      personal: request.personal ? normalizePersonal(request.personal) : null,
     });
+  }
+
+  /** Opens the title-first log flow used by the home page and the mobile Log button. */
+  openBlank(): void {
+    this.requestState.set({ target: null, snapshot: null, personal: null });
   }
 
   close(): void {

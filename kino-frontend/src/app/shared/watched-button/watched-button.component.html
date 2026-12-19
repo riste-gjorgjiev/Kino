@@ -13,10 +13,10 @@
   [attr.title]="error() || ariaLabel() + (logCount() ? ' · ' + logCount() + ' diary entries' : '')"
   (click)="toggle()"
 >
-  <svg class="icon h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-    <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" stroke-linecap="round" stroke-linejoin="round" />
+  <svg class="icon h-5 w-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
     <circle cx="12" cy="12" r="2.75" />
-    @if (!isWatched()) {<path d="m4 4 16 16" stroke-linecap="round" />}
+    @if (!isWatched()) {<path d="m4 4 16 16" />}
   </svg>
   @if (!compact) { <span>{{ label() }}</span> }
 </button>

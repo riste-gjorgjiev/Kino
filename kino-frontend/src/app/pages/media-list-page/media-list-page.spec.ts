@@ -45,7 +45,7 @@ const recentEpisode: RecentReviewDto = {
 };
 
 function cards(media: BrowseMedia): MediaCardDto[] {
-  return Array.from({ length: 6 }, (_, index) => ({
+  return Array.from({ length: 7 }, (_, index) => ({
     id: index + 1,
     mediaType: media === 'movies' ? 'MOVIE' : 'TV',
     title: `Weekly ${media === 'movies' ? 'Film' : 'Show'} ${index + 1}`,
@@ -164,8 +164,8 @@ describe('MediaListPage', () => {
 
     expect(api['browseMovies']).toHaveBeenCalledTimes(1);
     expect(fixture.nativeElement.querySelector('[data-testid="weekly-hero"]')).not.toBeNull();
-    expect(fixture.nativeElement.querySelectorAll('.browse-hero app-media-card')).toHaveLength(5);
-    expect(fixture.nativeElement.querySelectorAll('[data-testid="catalog-grid"] app-media-card')).toHaveLength(6);
+    expect(fixture.nativeElement.querySelectorAll('.browse-hero app-media-card')).toHaveLength(6);
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="catalog-grid"] app-media-card')).toHaveLength(7);
     expect(fixture.nativeElement.querySelector('.hero-feature h3').textContent).toBe('Weekly Film 1');
     expect(fixture.nativeElement.querySelector('[data-testid="catalog-grid"] app-media-card').textContent).toContain('Weekly Film 1');
     expect(fixture.nativeElement.querySelectorAll('.rating-pill')).toHaveLength(0);
@@ -190,7 +190,7 @@ describe('MediaListPage', () => {
     await setup({ recent: 'empty' });
 
     expect(fixture.nativeElement.querySelector('[data-testid="recent-reviews"]')).toBeNull();
-    expect(fixture.nativeElement.querySelectorAll('[data-testid="catalog-grid"] app-media-card')).toHaveLength(6);
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="catalog-grid"] app-media-card')).toHaveLength(7);
     expect(component.error).toBe('');
   });
 
@@ -199,7 +199,7 @@ describe('MediaListPage', () => {
 
     expect(component.recentError).not.toBe('');
     expect(fixture.nativeElement.querySelector('[data-testid="recent-reviews"]')).toBeNull();
-    expect(fixture.nativeElement.querySelectorAll('[data-testid="catalog-grid"] app-media-card')).toHaveLength(6);
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="catalog-grid"] app-media-card')).toHaveLength(7);
     expect(component.error).toBe('');
   });
 
@@ -392,7 +392,7 @@ describe('MediaListPage', () => {
     detectChanges();
 
     expect(component.error).toBe('');
-    expect(fixture.nativeElement.querySelectorAll('[data-testid="catalog-grid"] app-media-card')).toHaveLength(6);
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="catalog-grid"] app-media-card')).toHaveLength(7);
     expect(fixture.nativeElement.querySelector('[data-testid="recent-reviews"]')).toBeNull();
   });
 

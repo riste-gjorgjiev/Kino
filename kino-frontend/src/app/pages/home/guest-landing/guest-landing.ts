@@ -36,11 +36,6 @@ export class GuestLandingComponent implements OnInit {
       description: 'Record every watch and rewatch with exact dates.',
     },
     {
-      icon: '★',
-      title: 'Rate with Half-Stars',
-      description: 'Build a personal 0.5–5.0 star archive and see your rating spread.',
-    },
-    {
       icon: '♥',
       title: 'Favorite & Showcase',
       description: 'Heart the titles you love and pin your Top 4 to your profile.',

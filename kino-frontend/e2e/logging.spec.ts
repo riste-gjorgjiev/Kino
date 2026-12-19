@@ -482,15 +482,13 @@ test('watch-only rewatch stays out of public reviews and unmark preserves histor
   await expect(dialog.getByLabel("I've watched this before")).toBeChecked();
 });
 
-test('modal title search hydrates current state and episode actions keep identity without parent summary refreshes', async ({ page }) => {
+test('log modal keeps the current title and episode actions keep identity without parent summary refreshes', async ({ page }) => {
   const state = await mockApi(page);
   await signIn(page);
   await openMovieLog(page);
   let dialog = page.getByRole('dialog');
-  await dialog.getByRole('combobox').fill('Another');
-  await dialog.getByRole('option').filter({ hasText: 'Another Film' }).click();
-  await expect(dialog.getByText('Another Film', { exact: true })).toBeVisible();
-  await expect(dialog.getByText('2 previous diary entries')).toBeVisible();
+  await expect(dialog.getByText('Fight Club', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('combobox')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
 
   await page.goto('/tv/details/1396');

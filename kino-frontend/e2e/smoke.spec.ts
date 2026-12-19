@@ -584,11 +584,11 @@ test('guest public discovery, details, people, lists and legacy redirects', asyn
   await expect(page.locator('.hero-credit')).toContainText('Featured: Trending Movie (2024)');
   await expect(page.locator('.hero-credit')).toContainText('Directed by Test Director');
   await expect(page.locator('app-guest-landing app-media-card')).toHaveCount(6);
-  await expect(page.locator('.feature-card')).toHaveCount(6);
+  await expect(page.locator('.feature-card')).toHaveCount(5);
   await expect(page.locator('app-guest-landing .rating-pill')).toHaveCount(0);
   await expect(page.getByRole('link', { name: /Get Started — Create Account/ })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Films', exact: true }).click();
+  await page.locator('.top-links').getByRole('link', { name: 'Films', exact: true }).click();
   await expect(page).toHaveURL(/\/films$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Browse Films');
   await expect(page.getByRole('heading', { name: 'Popular Films This Week' })).toBeVisible();
@@ -659,8 +659,8 @@ test('member sign in returns to details and retains member navigation', async ({
   await expect(page.getByRole('button', { name: '+ LOG', exact: true })).toHaveCount(0);
 
   await account.click();
-  await expect(page.getByRole('link', { name: 'Diary', exact: true })).toBeEnabled();
-  await expect(page.getByRole('link', { name: 'Diary', exact: true })).toHaveAttribute('href', '/diary');
+  await expect(page.locator('.diary-link')).toBeEnabled();
+  await expect(page.locator('.diary-link')).toHaveAttribute('href', '/diary');
   await page.getByRole('button', { name: 'Sign Out', exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole('link', { name: 'Sign In', exact: true }).first()).toBeVisible();
@@ -760,7 +760,7 @@ test('watchlist page filters, removes and keeps state in the URL', async ({ page
   await expect(page.locator('.watchlist-link .nav-count')).toHaveText('1');
 });
 
-test('mobile guest header keeps inline search usable', async ({ page }) => {
+test('mobile guest header keeps search reachable from the bottom bar', async ({ page }) => {
   await mockApi(page);
   const unauthorized = watch401s(page);
   await page.setViewportSize({ width: 375, height: 812 });
@@ -768,11 +768,14 @@ test('mobile guest header keeps inline search usable', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: "Track films & shows you've watched." })).toBeVisible();
   await expect(page.getByRole('link', { name: /Get Started — Create Account/ })).toBeVisible();
-  const search = page.getByRole('combobox');
-  await expect(search).toBeVisible();
-  await search.fill('bat');
-  await expect(page.getByRole('option').filter({ hasText: 'Christian Bale' })).toBeVisible();
-  await page.getByRole('option').filter({ hasText: 'Christian Bale' }).click();
+  await expect(page.locator('.top-links').getByRole('link', { name: 'Reviews', exact: true })).toBeVisible();
+  await expect(page.locator('.top-links').getByRole('link', { name: 'Journal', exact: true })).toBeVisible();
+  await page.locator('.bottom-nav a[href="/search"]').click();
+  await expect(page).toHaveURL(/\/search$/);
+  await page.locator('#search-query').fill('bat');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByRole('link', { name: /Christian Bale/ }).first()).toBeVisible();
+  await page.getByRole('link', { name: /Christian Bale/ }).first().click();
   await expect(page).toHaveURL(/\/person\/3$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Christian Bale');
   expect(unauthorized).toEqual([]);

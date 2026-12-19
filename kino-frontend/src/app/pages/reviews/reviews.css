@@ -1,0 +1,17 @@
+:host {
+  display: block;
+}
+
+.review-card {
+  transition: border-color 150ms, transform 150ms;
+}
+
+.review-card:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .review-card {
+    transition: none;
+  }
+}

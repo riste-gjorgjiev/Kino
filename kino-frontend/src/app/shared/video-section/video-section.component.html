@@ -1,12 +1,35 @@
 @if (videos.length) {
   <section class="video-section space-y-4">
     <h2 class="text-lg font-semibold tracking-tight text-gray-100 md:text-xl">Videos</h2>
-    <div #videoGallery class="video-gallery scrollbar-none flex snap-x gap-4 overflow-x-auto pb-2" role="list" aria-label="Video gallery">
-      @for (video of videos; track video.id) {
-        <div class="video-gallery-item w-72 min-w-72 snap-start sm:w-80 sm:min-w-80" role="listitem">
-          <app-video-card [video]="video" (playVideo)="onPlayVideo($event)" />
-        </div>
-      }
+    <div class="carousel-wrapper group relative">
+      <div class="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-[#0B0E14] to-transparent" aria-hidden="true"></div>
+      <div class="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-[#0B0E14] to-transparent" aria-hidden="true"></div>
+
+      <button
+        type="button"
+        class="video-carousel-btn prev-btn absolute -left-2 top-[38%] z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/65 text-2xl text-white shadow-xl backdrop-blur-md transition-all duration-150 hover:border-violet-400/50 hover:bg-violet-600 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 md:flex"
+        (click)="scrollLeft()"
+        aria-label="Scroll videos left"
+      >
+        <span aria-hidden="true">‹</span>
+      </button>
+
+      <div #videoGallery class="video-gallery scrollbar-none flex snap-x gap-4 overflow-x-auto px-1 py-2" role="list" aria-label="Video gallery">
+        @for (video of videos; track video.id) {
+          <div class="video-gallery-item w-72 min-w-72 snap-start sm:w-80 sm:min-w-80" role="listitem">
+            <app-video-card [video]="video" (playVideo)="onPlayVideo($event)" />
+          </div>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="video-carousel-btn next-btn absolute -right-2 top-[38%] z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/15 bg-black/65 text-2xl text-white shadow-xl backdrop-blur-md transition-all duration-150 hover:border-violet-400/50 hover:bg-violet-600 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 md:flex"
+        (click)="scrollRight()"
+        aria-label="Scroll videos right"
+      >
+        <span aria-hidden="true">›</span>
+      </button>
     </div>
     <app-carousel-scrollbar [target]="videoGallery" label="Videos" />
   </section>
