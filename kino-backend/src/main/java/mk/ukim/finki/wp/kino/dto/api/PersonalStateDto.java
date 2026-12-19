@@ -17,6 +17,13 @@ public class PersonalStateDto {
     private boolean inWatchlist;
     private boolean favorite;
     private Integer rating;
+    private boolean watched;
+    private long logCount;
+
+    /** Backwards-compatible constructor for callers which only know the original three flags. */
+    public PersonalStateDto(boolean inWatchlist, boolean favorite, Integer rating) {
+        this(inWatchlist, favorite, rating, false, 0);
+    }
 
     public boolean isInWatchlist() {
         return inWatchlist;
@@ -24,5 +31,9 @@ public class PersonalStateDto {
 
     public boolean isFavorite() {
         return favorite;
+    }
+
+    public boolean isWatched() {
+        return watched;
     }
 }

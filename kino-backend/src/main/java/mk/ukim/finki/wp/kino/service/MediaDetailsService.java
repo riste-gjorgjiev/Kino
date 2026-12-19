@@ -24,6 +24,9 @@ import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbVideoResponseDto;
 import mk.ukim.finki.wp.kino.tmdb.TmdbClient;
 import mk.ukim.finki.wp.kino.util.ImageUrlBuilder;
 import mk.ukim.finki.wp.kino.watchlist.WatchlistService;
+import mk.ukim.finki.wp.kino.media.MediaTarget;
+import mk.ukim.finki.wp.kino.personal.PersonalStateService;
+import org.springframework.beans.factory.annotation.Autowired;
 import mk.ukim.finki.wp.kino.favorites.FavoriteService;
 import mk.ukim.finki.wp.kino.ratings.RatingService;
 import org.springframework.stereotype.Service;
@@ -47,6 +50,9 @@ public class MediaDetailsService {
     private final WatchlistService watchlistService;
     private final FavoriteService favoriteService;
     private final RatingService ratingService;
+
+    @Autowired(required = false)
+    private PersonalStateService personalStateService;
 
     public MediaDetailsService(TmdbClient tmdbClient, ImageUrlBuilder imageUrlBuilder,
                                WatchlistService watchlistService, FavoriteService favoriteService,
@@ -154,6 +160,9 @@ public class MediaDetailsService {
     private PersonalStateDto personalState(Long viewerId, MediaItemType type, long tmdbId) {
         if (viewerId == null) {
             return null;
+        }
+        if (personalStateService != null) {
+            return personalStateService.get(viewerId, MediaTarget.of(type, tmdbId, null, null));
         }
         return new PersonalStateDto(
                 watchlistService.isSaved(viewerId, type, tmdbId),

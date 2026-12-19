@@ -38,6 +38,11 @@ public class GlobalExceptionHandler {
         return error(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
+    @ExceptionHandler(BadRequestException.class)
+    public ResponseEntity<ApiErrorDto> handleBadRequest(BadRequestException ex, HttpServletRequest request){
+        return error(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
     @ExceptionHandler(ForbiddenException.class)
     public ResponseEntity<ApiErrorDto> handleForbidden(ForbiddenException ex, HttpServletRequest request){
         return error(HttpStatus.FORBIDDEN, ex.getMessage(), request);

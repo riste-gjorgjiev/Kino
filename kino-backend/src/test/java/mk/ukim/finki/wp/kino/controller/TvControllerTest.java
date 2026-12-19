@@ -204,14 +204,14 @@ class TvControllerTest {
                 1,
                 List.of(TestDataFactory.createEpisodeDto(1, 1, "Pilot"))
         );
-        when(tvSeasonService.getSeasonDetails(1399L, 1)).thenReturn(details);
+        when(tvSeasonService.getSeasonDetailsForViewer(1399L, 1, null)).thenReturn(details);
 
         mockMvc.perform(get("/api/tv/1399/seasons/1"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.seasonNumber").value(1))
             .andExpect(jsonPath("$.episodes[0].name").value("Pilot"));
 
-        verify(tvSeasonService).getSeasonDetails(1399L, 1);
+        verify(tvSeasonService).getSeasonDetailsForViewer(1399L, 1, null);
     }
 
     @Test
@@ -220,14 +220,14 @@ class TvControllerTest {
                 TestDataFactory.createEpisodeDto(1, 1, "Pilot"),
                 TestDataFactory.createEpisodeDto(1, 2, "Second")
         );
-        when(tvSeasonService.getEpisodes(1399L, 1)).thenReturn(episodes);
+        when(tvSeasonService.getEpisodesForViewer(1399L, 1, null)).thenReturn(episodes);
 
         mockMvc.perform(get("/api/tv/1399/seasons/1/episodes"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].episodeNumber").value(1))
             .andExpect(jsonPath("$[1].name").value("Second"));
 
-        verify(tvSeasonService).getEpisodes(1399L, 1);
+        verify(tvSeasonService).getEpisodesForViewer(1399L, 1, null);
     }
 
     @Test

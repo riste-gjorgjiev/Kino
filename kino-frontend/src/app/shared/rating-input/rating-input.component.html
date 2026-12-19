@@ -1,0 +1,21 @@
+<div class="rating flex max-w-full flex-wrap items-center" role="group" [attr.aria-label]="label + ': ' + labelText()" (mouseleave)="hover.set(null)">
+  @for (star of stars; track star) {
+    <span class="star relative inline-block h-11 w-11 text-4xl leading-none" [style.--fill.%]="starFill(star) * 100">
+      <span class="glyph absolute inset-0 flex items-center justify-center" aria-hidden="true">★</span>
+      @for (half of halves; track half.value) {
+        @if (half.star === star) {
+          <button
+            type="button"
+            class="hit {{ half.side }} absolute top-0 bottom-0 z-20 w-1/2 cursor-pointer border-0 bg-transparent p-0 focus-visible:z-30 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+            [attr.aria-label]="'Rate ' + (half.value / 2) + ' stars'"
+            [attr.aria-pressed]="score === half.value"
+            (mouseenter)="hover.set(half.value)"
+            (focus)="hover.set(half.value)"
+            (click)="select(half.value)"
+          ></button>
+        }
+      }
+    </span>
+  }
+  <span class="ml-2 min-w-24 text-sm font-medium text-gray-300">{{ labelText() }}</span>
+</div>

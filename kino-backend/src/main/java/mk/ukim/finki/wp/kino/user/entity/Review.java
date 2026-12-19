@@ -60,7 +60,11 @@ public class Review {
     @Column(nullable = false, length = 5000)
     private String body;
 
-    /** Optional 1–10 score, mirroring the ratings scale. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "entry_type", nullable = false, length = 10)
+    private ReviewEntryType entryType = ReviewEntryType.REVIEW;
+
+    /** Optional historical 1–10 score, mirroring the ratings scale. */
     private Integer score;
 
     @Column(name = "watched_on", nullable = false)

@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { RatingService } from '../../core/ratings/rating.service';
@@ -25,6 +25,7 @@ interface StarHalf {
 export class StarRatingComponent implements OnInit {
   @Input({ required: true }) target!: PersonalTarget;
   @Input() initialScore: number | null = null;
+  @Output() ratingChanged = new EventEmitter<number | null>();
 
   /** Five stars; each exposes its lower and upper half as separate buttons. */
   readonly stars = [1, 2, 3, 4, 5];
@@ -87,6 +88,7 @@ export class StarRatingComponent implements OnInit {
     this.score.set(value);
 
     this.ratings.rate(this.target, value).subscribe({
+      next: () => this.ratingChanged.emit(value),
       error: (err: unknown) => {
         this.score.set(previous);
         this.error.set(describeError(err, 'Could not save your rating. Please try again.'));
@@ -99,6 +101,7 @@ export class StarRatingComponent implements OnInit {
     this.error.set('');
     this.score.set(null);
     this.ratings.clear(this.target).subscribe({
+      next: () => this.ratingChanged.emit(null),
       error: (err: unknown) => {
         this.score.set(previous);
         this.error.set(describeError(err, 'Could not clear your rating. Please try again.'));

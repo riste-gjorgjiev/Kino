@@ -5,6 +5,8 @@ import { environment } from '../../../environments/environment';
 import { RatingEntryDto, PersonalTarget, personalKey } from '../models/personal.models';
 import { targetBody, targetOfEntry } from '../favorites/favorite.service';
 import { PagedResponseDto } from '../models/paged-response.dto';
+import { WatchedService } from '../watched/watched.service';
+import { WatchlistService } from '../watchlist/watchlist.service';
 
 /**
  * The signed-in user's scores, keyed like the favorites so a star control on the
@@ -13,6 +15,8 @@ import { PagedResponseDto } from '../models/paged-response.dto';
 @Injectable({ providedIn: 'root' })
 export class RatingService {
   private readonly http = inject(HttpClient);
+  private readonly watched = inject(WatchedService);
+  private readonly watchlist = inject(WatchlistService);
 
   private readonly scores = signal<ReadonlyMap<string, number>>(new Map());
   private readonly ids = signal<ReadonlyMap<string, number>>(new Map());
@@ -47,7 +51,12 @@ export class RatingService {
     const body = { ...targetBody(target), score };
     return this.http
       .put<RatingEntryDto>(`${environment.apiUrl}/ratings`, body)
-      .pipe(tap(entry => this.seed(target, entry.score, entry.id)));
+      .pipe(tap(entry => {
+        this.seed(target, entry.score, entry.id);
+        // PUT /api/ratings guarantees these side effects in the same backend transaction.
+        this.watched.seed(target, true, this.watched.logCount(target));
+        this.watchlist.seed(target, false);
+      }));
   }
 
   /**

@@ -57,7 +57,7 @@ cd kino-backend
 # http://localhost:8080  (API under /api, health at /actuator/health)
 ```
 
-First start logs Flyway applying `V1`/`V2`, then `Started KinoApplication`.
+First start logs Flyway applying `V1` through `V6`, then `Started KinoApplication`.
 
 Frontend (separate terminal):
 
@@ -80,17 +80,19 @@ cd kino-backend
 ```
 
 Tests use an in-memory H2 database in PostgreSQL mode (`ddl-auto=create-drop`, Flyway disabled) and
-cover the full auth flow through the real security chain (`AuthFlowIntegrationTest`). Because of that,
-**the Flyway migrations themselves are not exercised by `./mvnw test`**. To verify them against real
-PostgreSQL, start the dev database and boot the app once:
+cover the real security chain and user flows. Because of that, **the Flyway migrations themselves are
+not exercised by `./mvnw test`**. CI boots against real PostgreSQL, and local migration verification uses
+a disposable database:
 
 ```bash
 docker compose up -d db
 cd kino-backend && KINO_JWT_SECRET=$(openssl rand -base64 48) ./mvnw spring-boot:run
-# look for "Successfully applied 2 migrations" and a clean startup (Hibernate validates the schema)
+# look for "Successfully applied 6 migrations" and a clean startup (Hibernate validates the schema)
 ```
 
-A Testcontainers-backed `-Pit` profile is planned so this check runs in CI as well.
+CI performs the empty-database boot twice. S4 also verified a populated V1–V5 → V6 upgrade on PostgreSQL
+18, including backfill deduplication, metadata fallback, legacy `REVIEW` rows, null-key uniqueness, and a
+second boot. Use a separate disposable database for upgrade tests; do not wipe a development volume.
 
 Frontend:
 

@@ -21,6 +21,7 @@ export interface ReviewDto {
   detailId: number;
   seasonNumber: number | null;
   episodeNumber: number | null;
+  entryType?: 'REVIEW' | 'WATCH';
 }
 
 export interface ReviewSummary {

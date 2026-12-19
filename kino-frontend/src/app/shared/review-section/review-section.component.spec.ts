@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { ReviewSectionComponent } from './review-section.component';
 import { TokenStorage } from '../../core/auth/token-storage';
 import { environment } from '../../../environments/environment';
+import { LogModalService } from '../../core/logs/log-modal.service';
 
 const review = (overrides: Partial<Record<string, unknown>> = {}) => ({
   id: 1, itemType: 'MOVIE', mediaType: 'MOVIE', tmdbId: 550, authorId: 7, authorDisplayName: 'Riste',
@@ -94,7 +95,7 @@ describe('ReviewSectionComponent', () => {
     expect(readOnlyStars[0].style.getPropertyValue('--fill')).toBe('100%');
     expect(readOnlyStars[4].style.getPropertyValue('--fill')).toBe('50%');
 
-    el(fixture).querySelector<HTMLButtonElement>('.write-btn')!.click();
+    el(fixture).querySelector<HTMLButtonElement>('.review-actions .ghost')!.click();
     fixture.detectChanges();
     el(fixture).querySelectorAll<HTMLButtonElement>('.pick-half')[6].click();
     fixture.detectChanges();
@@ -114,33 +115,26 @@ describe('ReviewSectionComponent', () => {
     expect(theirs.querySelector('.review-actions')).toBeNull();
   });
 
-  it('writes a new entry (watched date and rewatch included)', () => {
+  it('opens the unified log modal instead of creating a separate inline review', () => {
     signIn();
     const fixture = create([]);
-    el(fixture).querySelector<HTMLButtonElement>('.write-btn')!.click();
-    fixture.detectChanges();
-
-    // ngModel does not observe synthetic input events in this harness, so drive the
-    // bound fields directly (what typing and clicking the checkbox ultimately do).
     const section = fixture.componentInstance.section();
-    section.body = 'Rewatched it';
-    section.rewatch = true;
-    // Pick 7 (3.5 stars): the seventh half-star hit area.
-    el(fixture).querySelectorAll<HTMLButtonElement>('.pick-half')[6].click();
-    fixture.detectChanges();
+    section.snapshot = {
+      title: 'Fight Club', subtitle: null, posterUrl: null, releaseDate: '1999-10-15', rating: 8.4,
+    };
+    section.personal = { inWatchlist: false, favorite: false, rating: null, watched: false, logCount: 0 };
+    const modal = TestBed.inject(LogModalService);
+    const open = vi.spyOn(modal, 'open');
 
-    fixture.componentInstance.section().save();
+    el(fixture).querySelector<HTMLButtonElement>('.write-btn')!.click();
 
-    const request = http.expectOne(req => req.url === LIST_URL && req.method === 'POST');
-    expect(request.request.body).toMatchObject({
-      mediaType: 'MOVIE', tmdbId: 550, body: 'Rewatched it', score: 7, rewatch: true,
+    expect(open).toHaveBeenCalledWith({
+      target: { mediaType: 'MOVIE', tmdbId: 550 },
+      snapshot: section.snapshot,
+      personal: section.personal,
     });
-    expect(request.request.body.watchedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-    request.flush(review());
-    http.expectOne(req => req.url === LIST_URL).flush(page([review()]));
-    fixture.detectChanges();
-
-    expect(el(fixture).querySelector('.review-form')).toBeNull();
+    expect(section.writing()).toBe(false);
+    http.expectNone(req => req.method === 'POST');
   });
 
   it('editing an entry PUTs to its id and keeps the watched date', () => {
@@ -182,15 +176,15 @@ describe('ReviewSectionComponent', () => {
     expect(section.canSave()).toBe(true);
   });
 
-  it('shows an inline error when saving fails', () => {
+  it('shows an inline error when editing fails', () => {
     signIn();
-    const fixture = create([]);
-    el(fixture).querySelector<HTMLButtonElement>('.write-btn')!.click();
+    const fixture = create([review()]);
+    el(fixture).querySelector<HTMLButtonElement>('.review-actions .ghost')!.click();
     textareaSet(fixture, 'Text');
     fixture.detectChanges();
 
     fixture.componentInstance.section().save();
-    http.expectOne(req => req.url === LIST_URL && req.method === 'POST').flush(
+    http.expectOne(`${LIST_URL}/1`).flush(
       { status: 400, message: 'Validation failed' },
       { status: 400, statusText: 'Bad Request' },
     );

@@ -13,8 +13,9 @@ Angular SPA  ──HTTP──▶  Spring Boot API  ──RestClient──▶  TM
 
 - The backend is the **only** thing that talks to TMDB. It hides the API key and normalises the data.
 - The frontend never sees a raw TMDB payload; it consumes Kino's own API DTOs.
-- Kino's own (user-owned) data — accounts, sessions; later watchlists, ratings, reviews — lives in
-  PostgreSQL. TMDB content is never copied into the database for the public catalogue.
+- Kino's own (user-owned) data — accounts, sessions, watchlists, favorites, ratings, reviews/diary
+  entries and current watched markers — lives in PostgreSQL. TMDB content is never copied into the
+  database for the public catalogue; only user-action snapshots are stored.
 
 ## Backend layering
 
@@ -35,6 +36,10 @@ controller  →  service  →  tmdb/TmdbClient  →  TMDB REST API
 | `user` | Accounts: `entity/User`, `entity/RefreshToken`, `Role`; repositories; `security/KinoUserPrincipal` + `KinoUserDetailsService`. |
 | `auth` | Identity: `AuthController`, `AuthService`, `JwtService`, `RefreshTokenService`, `JwtAuthenticationFilter`, `JsonSecurityErrorHandler`, auth DTOs. |
 | `watchlist` | User-owned saved titles: `WatchlistController`, `WatchlistService`, `MediaSnapshotService` (TMDB → display snapshot), request/entry DTOs. |
+| `watched` | Current watched markers, idempotent mark/unmark and paged/filterable history. |
+| `logs` | Atomic unified logging across watched, watchlist, ratings, favorites and diary entries. |
+| `personal` | Full-target personal state, lightweight hydration and batch episode enrichment. |
+| `media` | Shared `MediaTarget` validation and target-aware write coordination. |
 | `config` | CORS (`CorsConfigurationSource`), caching, REST client, request logging, `SecurityConfig`, `JwtProperties`, `AuthConfig`. |
 | `util` | Small stateless helpers (e.g. `ImageUrlBuilder`). |
 | `exception` | `GlobalExceptionHandler` + `ApiErrorDto`; `NotFoundException` (404), `ConflictException` (409). |
@@ -51,6 +56,8 @@ controller  →  service  →  tmdb/TmdbClient  →  TMDB REST API
 7. Watchlist rows store a **snapshot** (`MediaSnapshotDto`) captured when the title is saved, so lists never need TMDB to render. The snapshot is refreshed when the title is saved again.
 8. Entities (`user.entity.*`) are **persistence** models. Never return an entity from a controller; map it to a `dto/api` model (see `AuthResponse`, `UserDto`).
 9. Auth request DTOs (`auth.dto.*Request`) carry Bean Validation annotations so failures flow into the same `fieldErrors` shape as every other endpoint.
+10. `PersonalStateDto` contains `inWatchlist`, `favorite`, `rating`, `watched`, and `logCount`. It is viewer-specific and must never be inserted into public TMDB cache entries.
+11. `reviews.entry_type` distinguishes public `REVIEW` rows from private, review-less `WATCH` diary rows. `logCount` includes both; public review feeds and review counts include only `REVIEW`.
 
 ### Filtering, sorting, pagination
 
@@ -94,8 +101,13 @@ controller  →  service  →  tmdb/TmdbClient  →  TMDB REST API
 | PUT | `/api/watchlist` | Bearer. `{mediaType, tmdbId, seasonNumber?, episodeNumber?}` → 201 new / 200 existing entry (idempotent) |
 | DELETE | `/api/watchlist/{id}` | Bearer. 204; 404 when the item is not yours |
 | GET | `/api/watchlist` | Bearer. `page` (20/page), `sortBy=added\|title\|releaseDate\|rating`, `sortOrder`, `itemType` |
+| PUT | `/api/watched` | Bearer. Idempotent current marker; optional `removeFromWatchlist` (default true); 201 new / 200 existing |
+| DELETE | `/api/watched/{mediaType}/{tmdbId}` | Bearer. Removes only the current marker; episode season/episode query params required; history preserved |
+| GET | `/api/watched` | Bearer. Paged history with `mediaType`, personal `minRating`, `decade`, `sortBy`, `sortOrder`, `page` |
+| GET | `/api/personal` | Bearer. Lightweight `{target, snapshot, personal}` hydration for a full media target |
+| POST | `/api/logs` | Bearer. Atomic watched/watchlist/rating/favorite/diary write; returns authoritative personal state |
 
-Legacy media list endpoints accept `page`, `yearFrom`, `yearTo`, `sortBy`, `sortOrder`. Browse endpoints accept the canonical `BrowseRequest` parameters plus deprecated bookmark aliases, normalized before caching and TMDB mapping.
+Legacy media list endpoints accept `page`, `yearFrom`, `yearTo`, `sortBy`, `sortOrder`. Browse endpoints accept the canonical `BrowseRequest` parameters plus deprecated bookmark aliases, normalized before caching and TMDB mapping. Direct `PUT /api/ratings` also marks watched and removes the target from Watchlist in the same transaction; clearing a rating has no watched/watchlist side effect.
 
 Actuator: `GET /actuator/health`, `GET /actuator/mappings`.
 
@@ -112,7 +124,7 @@ Actuator: `GET /actuator/health`, `GET /actuator/mappings`.
   login. Rotation revokes the previous token; presenting a revoked token revokes the whole family.
 - 401/403 are rendered as `ApiErrorDto` JSON by `JsonSecurityErrorHandler`.
 - Every account is `USER`; registration cannot choose a role.
-- Details responses carry the viewer's `personal` state for signed-in callers and `null` for anonymous ones; the viewer id always comes from the JWT, never from a request parameter.
+- Details responses carry the viewer's `personal` state for signed-in callers and `null` for anonymous ones; the viewer id always comes from the JWT, never from a request parameter. Movie/TV details and season/episode payloads include `watched` and `logCount`; episode enrichment uses copied DTOs and batch queries outside the public cache. `/api/watched`, `/api/logs`, and `/api/personal` are private.
 
 ## Frontend structure
 
@@ -124,10 +136,14 @@ src/app/
 ├── core/watchlist/       # WatchlistService: saved-key signals + list/add/remove
 ├── core/forms/           # describeError (ApiErrorDto → user message)
 ├── pages/                # routed pages: home (guest/member split), media-list-page, search, details, person,
-│                         # auth/login, auth/register, profile (guarded placeholder)
+│                         # auth/login, auth/register, profile (guarded)
+├── core/watched/         # current watched state and APIs
+├── core/logs/            # atomic log API and root modal state/events
+├── core/personal/        # shared personal-state hydration/synchronization
 ├── shared/               # reusable components: media-card, media-carousel,
 │                         # filter-controls, video-*, keyword-section,
-│                         # trailer-modal, season-episode-guide, watchlist-button
+│                         # trailer-modal, log-modal, rating-input,
+│                         # season-episode-guide, watchlist/watched/favorite buttons
 └── app.routes.ts         # route table
 ```
 
@@ -136,11 +152,11 @@ src/app/
 - Routes are **lazy-loaded** via `loadComponent` in `app.routes.ts`.
 - Route conventions: `/movies/:category`, `/tv/:category`, `/movies/details/:id`, `/tv/details/:id`, `/person/:id`, `/search`, `/login`, `/register`, `/profile` (guarded).
 - Auth: `core/auth/` holds `AuthService` (signals), `authInterceptor`, `authGuard`/`guestGuard` and `TokenStorage`. The interceptor attaches the bearer token, refreshes once on a 401 (single-flight, shared by concurrent requests) and replays the request; a failed refresh clears the session and redirects to `/login?returnUrl=…`. The session lives in `localStorage` under `kino.auth.*`.
-- Navigation shows Sign in / Sign up or an account menu on desktop, and a Profile (or Sign in) tab on mobile.
-- Navigation: a top bar with Movies/TV dropdowns on desktop (≥769px); a fixed **bottom tab bar** (Home, Movies, TV, Search) on mobile (≤768px).
+- Navigation shows Sign in / Create Account or an account menu, with Films, Shows, Lists and inline autocomplete search. A root **Review or log...** modal is hosted outside routed pages; there is no navbar LOG button.
+- Mobile uses a fixed bottom tab bar. Poster hover quick-actions belong to S5, not the current S4 UI.
 - The API base URL comes from `environment.apiUrl`:
   - dev (`environment.ts`): `http://localhost:8080/api`
-  - prod (`environment.prod.ts`): `/api` (relative — resolved by nginx in Docker and by `vercel.json` on Vercel)
+  - prod (`environment.prod.ts`): `https://api-kino.riste-gjorgjiev.dev/api`; the Docker build rewrites it to relative `/api` behind nginx
 
 ## Configuration
 
@@ -153,14 +169,14 @@ src/app/
 ## Caching
 
 - Caffeine cache names: list endpoints (`trendingMovies`, `popularMovies`, …), normalized `movieBrowse`/`tvBrowse`, search, TV seasons (`tvSeasons`, `tvSeasonDetails`, `tvSeasonEpisodes`), media snapshots, and the public `homeLanding` response. `movieGenres` and `tvGenres` use a 24-hour policy. User-specific `/api/home/activity` and the public `/api/reviews/recent` endpoint are never cached; their snapshot metadata is cached.
-- Entries expire 10 minutes after write unless a cache specifies otherwise; cache statistics are recorded.
+- Entries expire 10 minutes after write unless a cache specifies otherwise; cache statistics are recorded. Season/episode personal state is added to copied DTOs after the shared TMDB cache, never stored in that cache.
 
 ## Testing
 
 - **Backend:** JUnit 5 + Mockito. Service tests are plain unit tests; controller tests use `@WebMvcTest`; `TmdbClient` is tested against `MockRestServiceServer`. Tests are hermetic — they use `src/test/resources/application.properties` (H2 in PostgreSQL mode, `ddl-auto=create-drop`, Flyway off) and never need a real `.env` or database.
   - Boot 4's `@WebMvcTest` slice loads Spring Security auto-configuration *and* user `@Configuration` classes, so slice tests import `TestSecurityConfig` and exclude `SecurityConfig`/`JwtAuthenticationFilter` to keep media endpoints open.
-  - `AuthFlowIntegrationTest`, `HomeFlowIntegrationTest`, `BrowseFlowIntegrationTest` and `RecentReviewFlowIntegrationTest` boot the full application (H2) and drive the real filter chain, including auth rotation, public/private access, user-scoped activity, normalized browse caching and recent-review deduplication.
-  - Flyway migrations are verified against real PostgreSQL (see `docs/RUNNING.md`); a Testcontainers profile is planned.
+  - `AuthFlowIntegrationTest`, `HomeFlowIntegrationTest`, `BrowseFlowIntegrationTest`, `RecentReviewFlowIntegrationTest`, `LogFlowIntegrationTest` and `LogRollbackIntegrationTest` boot the full application (H2) and drive the real filter chain, including auth, public/private access, atomic logging, rollback, episode cache isolation and watch-history semantics.
+  - Flyway migrations are verified against real PostgreSQL (see `docs/RUNNING.md`). S4 additionally passed a populated V5 → V6 upgrade, second boot, and fresh empty V1–V6 boot on PostgreSQL 18.
 - **Frontend:** Vitest. Component/page specs plus service tests.
 - **E2E:** Playwright tests (`kino-frontend/e2e/`) with mocked API routes, so they need neither a backend nor a TMDB key. They drive the real SPA through home → details → list → search, and through sign-in → guarded route → sign-out.
 

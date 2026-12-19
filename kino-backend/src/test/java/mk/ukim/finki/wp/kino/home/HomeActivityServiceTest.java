@@ -7,6 +7,7 @@ import mk.ukim.finki.wp.kino.home.dto.HomeActivityDto;
 import mk.ukim.finki.wp.kino.home.dto.HomeActivityType;
 import mk.ukim.finki.wp.kino.user.entity.Rating;
 import mk.ukim.finki.wp.kino.user.entity.Review;
+import mk.ukim.finki.wp.kino.user.entity.ReviewEntryType;
 import mk.ukim.finki.wp.kino.user.repository.RatingRepository;
 import mk.ukim.finki.wp.kino.user.repository.ReviewRepository;
 import mk.ukim.finki.wp.kino.watchlist.MediaSnapshotService;
@@ -67,8 +68,8 @@ class HomeActivityServiceTest {
         when(ratingRepository.findByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumber(
                 USER_ID, MediaItemType.TV, 300L, null, null)).thenReturn(Optional.empty());
         when(reviewRepository
-                .findFirstByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumberAndScoreIsNotNullOrderByCreatedAtDescIdDesc(
-                        USER_ID, MediaItemType.TV, 300L, null, null)).thenReturn(Optional.empty());
+                .findFirstByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumberAndScoreIsNotNullAndEntryTypeOrderByCreatedAtDescIdDesc(
+                        USER_ID, MediaItemType.TV, 300L, null, null, ReviewEntryType.REVIEW)).thenReturn(Optional.empty());
         when(snapshotService.resolve(MediaItemType.TV, 300L, null, null))
                 .thenReturn(new MediaSnapshotDto("TV snapshot", null, "/tv.jpg", "2024-02-03", 8.0));
 
@@ -91,8 +92,8 @@ class HomeActivityServiceTest {
         verify(snapshotService, never()).resolve(MediaItemType.MOVIE, 100L, null, null);
         verify(snapshotService, never()).resolve(MediaItemType.MOVIE, 200L, null, null);
         verify(reviewRepository, never())
-                .findFirstByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumberAndScoreIsNotNullOrderByCreatedAtDescIdDesc(
-                        USER_ID, MediaItemType.MOVIE, 100L, null, null);
+                .findFirstByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumberAndScoreIsNotNullAndEntryTypeOrderByCreatedAtDescIdDesc(
+                        USER_ID, MediaItemType.MOVIE, 100L, null, null, ReviewEntryType.REVIEW);
 
         ArgumentCaptor<Pageable> ratingPage = ArgumentCaptor.forClass(Pageable.class);
         verify(ratingRepository).findByUserId(eq(USER_ID), ratingPage.capture());
@@ -230,8 +231,8 @@ class HomeActivityServiceTest {
         verify(ratingRepository, never()).findByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumber(
                 anyLong(), any(), anyLong(), any(), any());
         verify(reviewRepository, never())
-                .findFirstByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumberAndScoreIsNotNullOrderByCreatedAtDescIdDesc(
-                        anyLong(), any(), anyLong(), any(), any());
+                .findFirstByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumberAndScoreIsNotNullAndEntryTypeOrderByCreatedAtDescIdDesc(
+                        anyLong(), any(), anyLong(), any(), any(), any());
     }
 
     private void stubHistory(List<Rating> ratings, List<Review> reviews) {
@@ -249,9 +250,10 @@ class HomeActivityServiceTest {
 
     private void stubScoredReview(Review review) {
         when(reviewRepository
-                .findFirstByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumberAndScoreIsNotNullOrderByCreatedAtDescIdDesc(
+                .findFirstByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumberAndScoreIsNotNullAndEntryTypeOrderByCreatedAtDescIdDesc(
                         USER_ID, review.getItemType(), review.getTmdbId(),
-                        review.getSeasonNumber(), review.getEpisodeNumber())).thenReturn(Optional.of(review));
+                        review.getSeasonNumber(), review.getEpisodeNumber(), ReviewEntryType.REVIEW))
+                .thenReturn(Optional.of(review));
     }
 
     private static <T> Page<T> page(Pageable pageable, List<T> values) {

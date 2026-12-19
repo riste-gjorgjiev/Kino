@@ -28,6 +28,7 @@ export class WatchlistService {
   readonly count = computed(() => this.serverCount() ?? this.savedKeysState().size);
 
   private readonly countInFlight = signal(false);
+  private countGeneration = 0;
 
   /** Whether the real saved total has been fetched (or is being fetched) this session. */
   readonly countLoaded = computed(() => this.serverCount() !== null || this.countInFlight());
@@ -61,6 +62,8 @@ export class WatchlistService {
 
   /** Drops all local state, e.g. on sign-out. */
   reset(): void {
+    this.countGeneration++;
+    this.countInFlight.set(false);
     this.savedKeysState.set(new Set());
     this.itemIds.set(new Map());
     this.serverCount.set(null);
@@ -99,15 +102,19 @@ export class WatchlistService {
 
   /** Refresh the saved total shown in navigation. */
   loadCount(): void {
+    const generation = ++this.countGeneration;
     this.countInFlight.set(true);
     this.http
       .get<{ count: number }>(`${environment.apiUrl}/watchlist/count`)
       .subscribe({
         next: ({ count }) => {
+          if (generation !== this.countGeneration) return;
           this.serverCount.set(count);
           this.countInFlight.set(false);
         },
-        error: () => this.countInFlight.set(false),
+        error: () => {
+          if (generation === this.countGeneration) this.countInFlight.set(false);
+        },
       });
   }
 

@@ -9,10 +9,14 @@ import { FavoriteService } from './core/favorites/favorite.service';
 import { RatingService } from './core/ratings/rating.service';
 import { BrandLogoComponent } from './shared/components/brand-logo/brand-logo.component';
 import { SearchAutocompleteComponent } from './shared/search-autocomplete/search-autocomplete.component';
+import { LogModalComponent } from './shared/log-modal/log-modal.component';
+import { PersonalService } from './core/personal/personal.service';
+import { WatchedService } from './core/watched/watched.service';
+import { LogModalService } from './core/logs/log-modal.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterLink, RouterOutlet, RouterLinkActive, BrandLogoComponent, SearchAutocompleteComponent],
+  imports: [RouterLink, RouterOutlet, RouterLinkActive, BrandLogoComponent, SearchAutocompleteComponent, LogModalComponent],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
@@ -24,6 +28,9 @@ export class App {
   private readonly watchlist = inject(WatchlistService);
   private readonly favorites = inject(FavoriteService);
   private readonly ratings = inject(RatingService);
+  private readonly personal = inject(PersonalService);
+  private readonly watched = inject(WatchedService);
+  private readonly logModal = inject(LogModalService);
 
   protected readonly user = this.auth.user;
   protected readonly isAuthenticated = this.auth.isAuthenticated;
@@ -49,6 +56,9 @@ export class App {
       this.watchlist.reset();
       this.favorites.reset();
       this.ratings.reset();
+      this.personal.reset();
+      this.watched.reset();
+      this.logModal.reset();
     });
 
     // Seed the nav count for an existing session and refresh it at each new session.

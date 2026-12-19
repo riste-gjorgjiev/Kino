@@ -17,6 +17,7 @@ export class FavoriteService {
   private readonly ids = signal<ReadonlyMap<string, number>>(new Map());
   private readonly serverCount = signal<number | null>(null);
   private readonly countInFlight = signal(false);
+  private countGeneration = 0;
 
   readonly count = computed(() => this.serverCount() ?? this.keysState().size);
   readonly countLoaded = computed(() => this.serverCount() !== null || this.countInFlight());
@@ -43,21 +44,27 @@ export class FavoriteService {
   }
 
   reset(): void {
+    this.countGeneration++;
+    this.countInFlight.set(false);
     this.keysState.set(new Set());
     this.ids.set(new Map());
     this.serverCount.set(null);
   }
 
   loadCount(): void {
+    const generation = ++this.countGeneration;
     this.countInFlight.set(true);
     this.http
       .get<{ count: number }>(`${environment.apiUrl}/favorites/count`)
       .subscribe({
         next: ({ count }) => {
+          if (generation !== this.countGeneration) return;
           this.serverCount.set(count);
           this.countInFlight.set(false);
         },
-        error: () => this.countInFlight.set(false),
+        error: () => {
+          if (generation === this.countGeneration) this.countInFlight.set(false);
+        },
       });
   }
 

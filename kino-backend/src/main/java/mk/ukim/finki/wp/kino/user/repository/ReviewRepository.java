@@ -2,41 +2,63 @@ package mk.ukim.finki.wp.kino.user.repository;
 
 import mk.ukim.finki.wp.kino.dto.api.MediaItemType;
 import mk.ukim.finki.wp.kino.user.entity.Review;
+import mk.ukim.finki.wp.kino.user.entity.ReviewEntryType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface ReviewRepository extends JpaRepository<Review, Long> {
+    String PUBLIC_REVIEW = "mk.ukim.finki.wp.kino.user.entity.ReviewEntryType.REVIEW";
 
-    /** All reviews for one title, newest watched date first. */
+    @Query("select r from Review r where r.itemType = :itemType and r.tmdbId = :tmdbId " +
+            "and (r.seasonNumber = :seasonNumber or (r.seasonNumber is null and :seasonNumber is null)) " +
+            "and (r.episodeNumber = :episodeNumber or (r.episodeNumber is null and :episodeNumber is null)) " +
+            "and r.entryType = " + PUBLIC_REVIEW)
     Page<Review> findByItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumber(
-            MediaItemType itemType, Long tmdbId, Integer seasonNumber, Integer episodeNumber, Pageable pageable);
+            @Param("itemType") MediaItemType itemType, @Param("tmdbId") Long tmdbId,
+            @Param("seasonNumber") Integer seasonNumber, @Param("episodeNumber") Integer episodeNumber,
+            Pageable pageable);
 
-    Page<Review> findByUserId(Long userId, Pageable pageable);
+    @Query("select r from Review r where r.user.id = :userId and r.entryType = " + PUBLIC_REVIEW)
+    Page<Review> findByUserId(@Param("userId") Long userId, Pageable pageable);
 
-    /** Public recent feed source, newest review first with a deterministic id tie-break. */
+    @Query("select r from Review r where r.entryType = " + PUBLIC_REVIEW)
     Page<Review> findAllByOrderByCreatedAtDescIdDesc(Pageable pageable);
 
-    /** Latest scored entry for one target, scoped to its author (home activity). */
     Optional<Review> findFirstByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumberAndScoreIsNotNullOrderByCreatedAtDescIdDesc(
             Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber, Integer episodeNumber);
 
-    /** One entry, scoped to its author (edit/delete). */
-    Optional<Review> findByIdAndUserId(Long id, Long userId);
+    Optional<Review> findFirstByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumberAndScoreIsNotNullAndEntryTypeOrderByCreatedAtDescIdDesc(
+            Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber, Integer episodeNumber,
+            ReviewEntryType entryType);
 
-    long countByUserId(Long userId);
+    @Query("select r from Review r where r.id = :id and r.user.id = :userId and r.entryType = " + PUBLIC_REVIEW)
+    Optional<Review> findByIdAndUserId(@Param("id") Long id, @Param("userId") Long userId);
 
+    @Query("select count(r) from Review r where r.user.id = :userId and r.entryType = " + PUBLIC_REVIEW)
+    long countByUserId(@Param("userId") Long userId);
+
+    @Query("select count(r) from Review r where r.itemType = :itemType and r.tmdbId = :tmdbId " +
+            "and (r.seasonNumber = :seasonNumber or (r.seasonNumber is null and :seasonNumber is null)) " +
+            "and (r.episodeNumber = :episodeNumber or (r.episodeNumber is null and :episodeNumber is null)) " +
+            "and r.entryType = " + PUBLIC_REVIEW)
     long countByItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumber(
-            MediaItemType itemType, Long tmdbId, Integer seasonNumber, Integer episodeNumber);
+            @Param("itemType") MediaItemType itemType, @Param("tmdbId") Long tmdbId,
+            @Param("seasonNumber") Integer seasonNumber, @Param("episodeNumber") Integer episodeNumber);
 
-    @Query("""
-            select avg(r.score) from Review r
-            where r.itemType = :itemType and r.tmdbId = :tmdbId
-              and r.seasonNumber is null and r.episodeNumber is null and r.score is not null
-            """)
+    @Query("select avg(r.score) from Review r where r.itemType = :itemType and r.tmdbId = :tmdbId " +
+            "and r.seasonNumber is null and r.episodeNumber is null and r.score is not null and r.entryType = " + PUBLIC_REVIEW)
     Double averageScore(@Param("itemType") MediaItemType itemType, @Param("tmdbId") Long tmdbId);
+
+    /** All diary rows, including private WATCH rows, for personal logCount. */
+    long countByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumber(
+            Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber, Integer episodeNumber);
+
+    List<Review> findByUserIdAndItemTypeAndTmdbIdAndSeasonNumber(
+            Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber);
 }

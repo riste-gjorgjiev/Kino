@@ -13,7 +13,7 @@
 
   @if (!writing()) {
     @if (isAuthenticated()) {
-      <button type="button" class="write-btn btn-primary" (click)="startNew()">+ Write a review</button>
+      <button type="button" class="write-btn btn-primary" (click)="startNew()">Review or log...</button>
     } @else {
       <div class="guest-review-cta flex flex-wrap items-center gap-3 rounded-xl border border-white/8 bg-white/[0.03] p-4">
         <p class="mr-auto text-sm text-gray-400">Sign in to write a review.</p>
@@ -23,7 +23,7 @@
     }
   }
 
-  @if (writing()) {
+  @if (writing() && editingId() != null) {
     <form class="review-form surface-card space-y-5 p-4 md:p-6" (ngSubmit)="save()">
       <label class="field block">
         <span class="form-label">Watched on</span>

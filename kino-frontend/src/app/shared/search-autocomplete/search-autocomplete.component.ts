@@ -1,8 +1,10 @@
 import {
   Component,
   ElementRef,
+  EventEmitter,
   HostListener,
   Input,
+  Output,
   computed,
   inject,
   signal,
@@ -53,6 +55,12 @@ export class SearchAutocompleteComponent {
   @Input() scope: SearchScope = 'all';
   @Input() inputId = 'site-search';
   @Input() placeholder = 'Search films, shows and people…';
+  /** Selection mode for dialogs; navigation-oriented navbar behavior remains the default. */
+  @Input() navigateOnSelect = true;
+  @Input() includePeople = true;
+  @Input() showSeeAll = true;
+  @Input() allowSubmitAll = true;
+  @Output() selected = new EventEmitter<MediaCardDto>();
 
   private readonly api = inject(KinoApiService);
   private readonly router = inject(Router);
@@ -143,7 +151,7 @@ export class SearchAutocompleteComponent {
 
     const items = result.response?.items ?? [];
     const types: MediaType[] = this.scope === 'all'
-      ? ['MOVIE', 'TV', 'PERSON']
+      ? (this.includePeople ? ['MOVIE', 'TV', 'PERSON'] : ['MOVIE', 'TV'])
       : [this.scope === 'movie' ? 'MOVIE' : 'TV'];
 
     this.groups.set(
@@ -194,7 +202,7 @@ export class SearchAutocompleteComponent {
         const active = results[this.activeIndex()];
         if (this.open() && active) {
           this.select(active);
-        } else {
+        } else if (this.allowSubmitAll) {
           this.submitAll();
         }
         break;
@@ -213,8 +221,9 @@ export class SearchAutocompleteComponent {
         ? ['/tv/details', item.id]
         : ['/person', item.id];
     this.close();
+    this.selected.emit(item);
     this.clear();
-    void this.router.navigate(commands);
+    if (this.navigateOnSelect) void this.router.navigate(commands);
   }
 
   submitAll(): void {

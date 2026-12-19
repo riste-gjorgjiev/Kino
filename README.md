@@ -31,7 +31,9 @@ It uses **Spring Boot (Java)** for the backend and **Angular** for the frontend,
 ## ✅ Implemented Features
 
 **Backend**
-- PostgreSQL + Flyway persistence for users, refresh tokens, watchlist, favorites and ratings; JWT auth
+- PostgreSQL + Flyway persistence for users, refresh tokens, watchlist, favorites, ratings, reviews and current watched markers; JWT auth
+- V6 watched/diary model: idempotent watched markers, review-less `WATCH` diary entries, public `REVIEW` entries, legacy backfill and atomic `POST /api/logs`
+- Episode-aware personal state (`watched`, `logCount`, watchlist, favorite and rating) with viewer-specific enrichment outside public TMDB caches
 - TMDB API client abstraction (`TmdbClient`)
 - Unified API DTOs — no TMDB leakage to the frontend
 - Film & TV endpoints: trending, popular, top-rated, upcoming (films), on-the-air (TV)
@@ -54,8 +56,9 @@ It uses **Spring Boot (Java)** for the backend and **Angular** for the frontend,
 - Details page: backdrop hero, poster, tagline, overview, genres, rating, runtime/status, cast, video gallery with trailer modal, keyword chips, and a "More Like This" carousel
 - TV details season selector and episode guide (episode codes, air dates, runtimes, ratings)
 - Watchlist page (`/watchlist`) with type filter, sorting, pagination and removal; nav entry with saved count
-- Favorites (heart toggle) and 1–10 ratings shown as five half-stars, on details pages and episode rows
-- Review log on details pages: many dated entries per title with optional score and rewatch flag
+- Favorites (heart toggle) and 1–10 ratings shown as five half-stars, on details pages and episode rows; direct ratings also mark watched and remove from Watchlist
+- Watched eye toggles and a root **Review or log...** modal with title search, watched date, rewatch, half-star rating, Like and optional review; movie/TV/episode personal state and navbar counts stay synchronized
+- Review log on details pages: many dated entries per title with optional score and rewatch flag; review-less diary entries stay out of public review feeds
 - Private profile page with activity counts and watchlist / favorites / ratings / reviews tabs
 - Loading / empty / error states on every page
 - Responsive layout
@@ -72,6 +75,9 @@ Kino/
 │       ├── dto/api/              # public API models
 │       ├── dto/tmdb/             # internal TMDB models
 │       ├── config/               # CORS, cache, RestClient, logging
+│       ├── watched/              # current watched markers and paged history
+│       ├── logs/                 # atomic unified logging
+│       ├── personal/             # viewer-specific state and hydration
 │       └── exception/            # global error handling
 │
 ├── kino-frontend/                # Angular SPA
@@ -81,6 +87,9 @@ Kino/
 │       │                         # video-*, keyword-section, trailer-modal,
 │       │                         # season-episode-guide
 │       ├── core/models/          # DTOs mirroring the backend API
+│       ├── core/watched/         # watched state and APIs
+│       ├── core/logs/            # atomic log API and root modal state
+│       ├── core/personal/        # shared viewer-state hydration
 │       ├── kino-api.service.ts   # HttpClient wrapper
 │       └── app.routes.ts
 │
@@ -143,7 +152,7 @@ Backend tests are hermetic and do not require a TMDB key. The E2E suite mocks th
 ## 📌 Notes
 
 - The project intentionally separates TMDB DTOs from API DTOs to keep the frontend independent of TMDB's data format.
-- JWT authentication guards the API; accounts, sessions and saved titles live in PostgreSQL (users, refresh tokens, watchlist).
+- JWT authentication guards writes and private reads; accounts, sessions, saved titles, ratings, reviews, diary entries and current watched markers live in PostgreSQL. Public discovery remains anonymous, with `personal: null` for guests.
 
 ## 📄 License
 

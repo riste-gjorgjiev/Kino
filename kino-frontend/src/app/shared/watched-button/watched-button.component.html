@@ -1,0 +1,19 @@
+<button
+  type="button"
+  class="watched-btn inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:cursor-progress disabled:opacity-60"
+  [class.compact]="compact"
+  [ngClass]="{
+    'h-11 w-11 px-0': compact,
+    'border-emerald-500/50 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30': isWatched(),
+    'border-white/10 bg-white/10 text-gray-100 hover:border-white/20 hover:bg-white/15': !isWatched()
+  }"
+  [disabled]="busy()"
+  [attr.aria-pressed]="isWatched()"
+  [attr.aria-label]="ariaLabel()"
+  [attr.title]="error() || ariaLabel() + (logCount() ? ' · ' + logCount() + ' diary entries' : '')"
+  (click)="toggle()"
+>
+  <span class="icon text-lg leading-none" aria-hidden="true">{{ isWatched() ? '◉' : '○' }}</span>
+  @if (!compact) { <span>{{ label() }}</span> }
+</button>
+@if (error()) { <span class="max-w-xs text-xs leading-relaxed text-rose-300" role="alert">{{ error() }}</span> }

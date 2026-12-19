@@ -17,6 +17,10 @@ export interface PersonalState {
   favorite: boolean;
   /** The user's own score, 1–10, or null when unrated. */
   rating: number | null;
+  /** Current watched marker; historical diary rows are counted separately. */
+  watched: boolean;
+  /** Number of REVIEW + WATCH diary entries for this target. */
+  logCount: number;
 }
 
 export interface WatchlistEntryDto {

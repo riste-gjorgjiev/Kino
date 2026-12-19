@@ -81,6 +81,14 @@
 
                 @if (episode.episodeNumber != null && isAuthenticated()) {
                   <div class="episode-actions mt-4 flex flex-wrap items-center gap-3 border-t border-white/8 pt-4">
+                    <app-watched-button
+                      [compact]="true"
+                      [target]="episodeTarget(episode)"
+                      [initialWatched]="episode.personal?.watched ?? false"
+                      [initialLogCount]="episode.personal?.logCount ?? 0"
+                      (changed)="patchEpisodePersonal(episode, $event)"
+                    />
+                    <button type="button" class="btn-ghost px-2 text-xs" (click)="openEpisodeLog(episode)">Review or log...</button>
                     <app-watchlist-button
                       [compact]="true"
                       [target]="episodeTarget(episode)"
@@ -94,6 +102,7 @@
                     <app-star-rating
                       [target]="episodeTarget(episode)"
                       [initialScore]="episodeScore(episode)"
+                      (ratingChanged)="onEpisodeRatingChanged(episode, $event)"
                     />
                   </div>
                 }

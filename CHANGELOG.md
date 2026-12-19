@@ -6,14 +6,17 @@ Notable changes to Kino. Format loosely follows [Keep a Changelog](https://keepa
 
 ### Added
 
+- **Phase 3.5 S4 — watched and unified logging:** V6 `watched_items` current markers with legacy backfill, typed `REVIEW`/`WATCH` diary entries, idempotent watched APIs, lightweight personal hydration, and atomic `POST /api/logs`.
+- Root **Review or log...** modal for movie/TV details and episode rows: title search and hydration, watched date, rewatch, draft half-stars, Like, optional review, accessible focus handling, and mobile/error/double-submit coverage. No navbar LOG or S5 poster actions.
+- `personal.watched` and `personal.logCount` on movie/TV/episode state, with batch episode enrichment outside public caches. Unmarking preserves history; direct ratings mark watched and remove from Watchlist without rewriting the actual watch date.
 - Profile page: private `/profile` with a stats strip (watchlist, favorites, ratings, reviews, average score) and four URL-linked tabs paged from the existing endpoints; `GET /api/profile/summary` supplies the counts.
 - Reviews: `reviews` log table (Flyway `V5`) allowing many dated entries per title, each with text, an optional 1–10 score, a changeable watched date and a rewatch flag; `POST`/`PUT`/`DELETE /api/reviews`, plus `GET /api/reviews` (page + average) and `GET /api/reviews/mine`.
-- Review log section on details pages: write/edit form (date, rewatch, half-star score, counter) and the entry list with author-only edit/delete.
+- Review log section on details pages: unified modal for new logs, author-only edit/delete for textual reviews, and public lists restricted to `REVIEW` entries (review-less `WATCH` diary rows remain private).
 - Malformed or incomplete JSON request bodies now return **400** instead of 500.
 - Shared `MediaTarget` helper centralises the episode-shape validation across watchlist, favorites, ratings and reviews.
 - Favorites: `favorite_items` table (Flyway `V4`), idempotent `PUT /api/favorites` (201/200), `DELETE`, paged list and `GET /api/favorites/count`.
-- Ratings: `ratings` table with a 1–10 score; `PUT /api/ratings` upserts (201 first / 200 change, 400 outside 1–10), `DELETE`, paged list and count.
-- `personal` on details now includes `favorite` and the user's `rating` alongside `inWatchlist`.
+- Ratings: `ratings` table with a 1–10 score; `PUT /api/ratings` upserts (201 first / 200 change, 400 outside 1–10), `DELETE`, paged list and count. S4 adds atomic watched/watchlist-removal side effects; clearing a rating leaves both unchanged.
+- `personal` on details now includes `favorite`, `rating`, `watched`, and `logCount` alongside `inWatchlist`; season/episode payloads receive the same viewer state without polluting shared caches.
 - Heart favorite toggle on details pages and episode rows; five half-star rating control that clears by re-clicking the current score.
 - CI workflow: backend tests plus a Flyway check against PostgreSQL 18, frontend tests and both builds, and the mocked-API Playwright suite, on every push and PR.
 - Watchlist page: `/watchlist` with type tabs (All / Movies / TV / Episodes), sorting (recently added / title / release date / rating, asc–desc) and pagination; state lives in the URL.
@@ -26,8 +29,8 @@ Notable changes to Kino. Format loosely follows [Keep a Changelog](https://keepa
 - Frontend `WatchlistService`, a save toggle on details pages and compact toggles on episode rows; saved state resets on sign-out.
 - PostgreSQL persistence: Flyway migrations (`users`, `refresh_tokens`), Spring Data JPA entities/repositories, `ddl-auto=validate`; `db` service with a persistent volume and healthcheck in `docker-compose.yml`.
 - JWT authentication: `POST /api/auth/register|login|refresh|logout` and `GET /api/auth/me`; 15-minute HS256 access tokens and rotating, hashed, revocable refresh tokens with family-wide revocation on replay.
-- `SecurityConfig` (stateless, CORS via a shared `CorsConfigurationSource`, JSON 401/403 through `ApiErrorDto`); every `/api/**` endpoint except the auth entry points now requires a bearer token.
-- Frontend auth foundation: `AuthService` (signals), `authInterceptor` (single-flight refresh + replay), `authGuard`/`guestGuard`, `TokenStorage`, login and register pages, guarded profile placeholder, account menu (desktop) and Profile/Sign-in tab (mobile).
+- `SecurityConfig` (stateless, CORS via a shared `CorsConfigurationSource`, JSON 401/403 through `ApiErrorDto`); public discovery/read routes are anonymous while writes and private user-data routes—including watched, logs, and personal hydration—require a bearer token.
+- Frontend auth foundation: `AuthService` (signals), `authInterceptor` (single-flight refresh + replay), `authGuard`/`guestGuard`, `TokenStorage`, login and register pages, guarded profile, account menu (desktop) and Profile/Sign-in tab (mobile).
 - `KINO_DB_*` and `KINO_JWT_SECRET` environment variables (see `.env.example`); JWT secret validated at startup.
 - Person/actor detail pages: `GET /api/person/{id}` with biography, profile, dates, and a merged movie+TV filmography (sorted by date, capped at 50).
 - Frontend person page (`/person/:id`) with filmography grid; cast cards on details pages now link to it.

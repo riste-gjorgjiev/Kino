@@ -1,3 +1,5 @@
+import { PersonalState } from './watchlist.models';
+
 export interface EpisodeDto {
   id: number | null;
   seasonNumber: number | null;
@@ -9,4 +11,6 @@ export interface EpisodeDto {
   runtimeMinutes: number | null;
   rating: number | null;
   voteCount: number | null;
+  /** Null for guests and in the shared, user-agnostic response cache. */
+  personal?: PersonalState | null;
 }

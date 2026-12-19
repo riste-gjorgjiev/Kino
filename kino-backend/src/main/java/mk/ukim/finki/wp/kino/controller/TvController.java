@@ -67,17 +67,21 @@ public class TvController {
     @GetMapping("/{id}/seasons/{seasonNumber}")
     public SeasonDetailsDto seasonDetails(
             @PathVariable @Positive long id,
-            @PathVariable @Min(value = 0, message = "must be at least 0") int seasonNumber
+            @PathVariable @Min(value = 0, message = "must be at least 0") int seasonNumber,
+            @AuthenticationPrincipal KinoUserPrincipal principal
     ){
-        return tvSeasonService.getSeasonDetails(id, seasonNumber);
+        return tvSeasonService.getSeasonDetailsForViewer(id, seasonNumber,
+                principal == null ? null : principal.getId());
     }
 
     @GetMapping("/{id}/seasons/{seasonNumber}/episodes")
     public List<EpisodeDto> episodes(
             @PathVariable @Positive long id,
-            @PathVariable @Min(value = 0, message = "must be at least 0") int seasonNumber
+            @PathVariable @Min(value = 0, message = "must be at least 0") int seasonNumber,
+            @AuthenticationPrincipal KinoUserPrincipal principal
     ){
-        return tvSeasonService.getEpisodes(id, seasonNumber);
+        return tvSeasonService.getEpisodesForViewer(id, seasonNumber,
+                principal == null ? null : principal.getId());
     }
 
     @GetMapping("/trending")

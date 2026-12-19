@@ -62,6 +62,13 @@
 
         <div class="actions mt-7 flex flex-wrap items-start gap-3">
           @if (isAuthenticated()) {
+            <app-watched-button
+              [target]="targetForMedia(media)"
+              [initialWatched]="media.personal?.watched ?? false"
+              [initialLogCount]="media.personal?.logCount ?? 0"
+              (changed)="patchPersonal($event)"
+            />
+            <button type="button" class="btn-secondary" (click)="openLog()">Review or log...</button>
             <app-watchlist-button
               [target]="media.mediaType === 'MOVIE'
                 ? { mediaType: 'MOVIE', tmdbId: media.id }
@@ -91,6 +98,7 @@
                 ? { mediaType: 'MOVIE', tmdbId: media.id }
                 : { mediaType: 'TV', tmdbId: media.id }"
               [initialScore]="media.personal?.rating ?? null"
+              (ratingChanged)="onRatingChanged($event)"
             />
           </div>
         } @else {
@@ -145,6 +153,7 @@
     @if (media.mediaType === 'TV') {
       <app-season-episode-guide
         [tvId]="media.id"
+        [showTitle]="media.title"
         [initialSeasonNumber]="initialSeasonNumber"
         [initialEpisodeNumber]="initialEpisodeNumber"
       />
@@ -155,9 +164,9 @@
     }
 
     <app-review-section
-      [target]="media.mediaType === 'MOVIE'
-        ? { mediaType: 'MOVIE', tmdbId: media.id }
-        : { mediaType: 'TV', tmdbId: media.id }"
+      [target]="targetForMedia(media)"
+      [snapshot]="snapshotForMedia(media)"
+      [personal]="media.personal ?? null"
     />
 
     @if (media.recommendations.length) {

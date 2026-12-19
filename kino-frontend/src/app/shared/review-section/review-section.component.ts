@@ -1,10 +1,13 @@
-import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ReviewService } from '../../core/reviews/review.service';
 import { describeError } from '../../core/forms/describe-error';
-import { PersonalTarget, toStars } from '../../core/models/personal.models';
+import { PersonalTarget, personalKey, toStars } from '../../core/models/personal.models';
+import { MediaSnapshot, PersonalState } from '../../core/models/watchlist.models';
+import { LogModalService } from '../../core/logs/log-modal.service';
 import { ReviewDto } from '../../core/models/review.models';
 
 const MAX_BODY = 5000;
@@ -23,12 +26,21 @@ const MAX_BODY = 5000;
 })
 export class ReviewSectionComponent implements OnInit {
   @Input({ required: true }) target!: PersonalTarget;
+  @Input() snapshot: MediaSnapshot | null = null;
+  @Input() personal: PersonalState | null = null;
 
   private readonly auth = inject(AuthService);
   protected readonly isAuthenticated = this.auth.isAuthenticated;
   private readonly reviews = inject(ReviewService);
   private readonly router = inject(Router);
+  private readonly logModal = inject(LogModalService);
+  private readonly destroyRef = inject(DestroyRef);
 
+  constructor() {
+    this.logModal.saved.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
+      if (event.reviewCreated && personalKey(event.target) === personalKey(this.target)) this.load();
+    });
+  }
   readonly maxBody = MAX_BODY;
   readonly items = signal<ReviewDto[]>([]);
   readonly totalResults = signal(0);
@@ -101,12 +113,14 @@ export class ReviewSectionComponent implements OnInit {
   startNew(): void {
     if (!this.requireAuth()) return;
     this.editingId.set(null);
-    this.body = '';
-    this.score = null;
-    this.watchedOn = today();
-    this.rewatch = false;
-    this.formError.set('');
-    this.writing.set(true);
+    this.writing.set(false);
+    this.logModal.open({
+      target: this.target,
+      snapshot: this.snapshot ?? {
+        title: 'Unknown title', subtitle: null, posterUrl: null, releaseDate: null, rating: null,
+      },
+      personal: this.personal,
+    });
   }
 
   startEdit(review: ReviewDto): void {
@@ -136,7 +150,12 @@ export class ReviewSectionComponent implements OnInit {
   }
 
   save(): void {
-    if (!this.canSave() || !this.requireAuth()) return;
+    if (!this.requireAuth()) return;
+    if (this.editingId() == null) {
+      this.startNew();
+      return;
+    }
+    if (!this.canSave()) return;
 
     this.saving.set(true);
     this.formError.set('');

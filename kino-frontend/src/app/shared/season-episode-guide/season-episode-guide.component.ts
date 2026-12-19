@@ -11,11 +11,17 @@ import { StarRatingComponent } from '../star-rating/star-rating.component';
 import { FavoriteService } from '../../core/favorites/favorite.service';
 import { RatingService } from '../../core/ratings/rating.service';
 import { AuthService } from '../../core/auth/auth.service';
+import { WatchedButtonComponent } from '../watched-button/watched-button.component';
+import { WatchedService } from '../../core/watched/watched.service';
+import { LogModalService } from '../../core/logs/log-modal.service';
+import { PersonalService } from '../../core/personal/personal.service';
+import { personalKey } from '../../core/models/personal.models';
+import { PersonalState } from '../../core/models/watchlist.models';
 
 @Component({
   selector: 'app-season-episode-guide',
   standalone: true,
-  imports: [WatchlistButtonComponent, FavoriteButtonComponent, StarRatingComponent],
+  imports: [WatchlistButtonComponent, FavoriteButtonComponent, StarRatingComponent, WatchedButtonComponent],
   templateUrl: './season-episode-guide.component.html',
   styleUrl: './season-episode-guide.component.css'
 })
@@ -23,6 +29,7 @@ export class SeasonEpisodeGuideComponent implements OnInit {
   @Input({ required: true }) tvId!: number;
   @Input() initialSeasonNumber: number | null = null;
   @Input() initialEpisodeNumber: number | null = null;
+  @Input() showTitle = '';
 
   seasons: SeasonDto[] = [];
   selectedSeasonNumber: number | null = null;
@@ -38,6 +45,9 @@ export class SeasonEpisodeGuideComponent implements OnInit {
   private readonly watchlist = inject(WatchlistService);
   private readonly favorites = inject(FavoriteService);
   private readonly ratings = inject(RatingService);
+  private readonly watched = inject(WatchedService);
+  private readonly logModal = inject(LogModalService);
+  private readonly personalService = inject(PersonalService);
 
   /** Saved keys change over time, so saved-ness is recomputed when they do. */
   readonly savedKeys = this.watchlist.savedKeys;
@@ -63,6 +73,45 @@ export class SeasonEpisodeGuideComponent implements OnInit {
     return this.ratings.score(this.episodeTarget(episode));
   }
 
+  isEpisodeWatched(episode: EpisodeDto): boolean {
+    return this.watched.isWatched(this.episodeTarget(episode));
+  }
+
+  episodeLogCount(episode: EpisodeDto): number {
+    return this.watched.logCount(this.episodeTarget(episode));
+  }
+
+  openEpisodeLog(episode: EpisodeDto): void {
+    const target = this.episodeTarget(episode);
+    const episodeName = episode.name || 'Untitled episode';
+    this.logModal.open({
+      target,
+      snapshot: {
+        title: this.showTitle ? `${this.showTitle} — ${episodeName}` : episodeName,
+        subtitle: this.episodeCode(episode),
+        posterUrl: episode.stillUrl,
+        releaseDate: episode.airDate,
+        rating: episode.rating,
+      },
+      personal: episode.personal ?? null,
+    });
+  }
+
+  patchEpisodePersonal(episode: EpisodeDto, patch: Partial<PersonalState>): void {
+    const current = episode.personal ?? {
+      inWatchlist: false, favorite: false, rating: null, watched: false, logCount: 0,
+    };
+    episode.personal = { ...current, ...patch };
+    this.personalService.patch(this.episodeTarget(episode), episode.personal);
+  }
+
+  onEpisodeRatingChanged(episode: EpisodeDto, score: number | null): void {
+    this.patchEpisodePersonal(episode, score == null ? { rating: null } : {
+      rating: score, watched: true, inWatchlist: false,
+    });
+    if (score != null) this.watchlist.loadCount();
+  }
+
   episodeTarget(episode: EpisodeDto) {
     return {
       mediaType: 'EPISODE' as const,
@@ -73,7 +122,15 @@ export class SeasonEpisodeGuideComponent implements OnInit {
   }
 
 
-  constructor(private api: KinoApiService) {}
+  constructor(private api: KinoApiService) {
+    this.logModal.saved.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(event => {
+      const episode = this.season?.episodes.find(item => {
+        const target = this.episodeTarget(item);
+        return personalKey(target) === personalKey(event.target);
+      });
+      if (episode) this.patchEpisodePersonal(episode, event.result.personal);
+    });
+  }
 
   ngOnInit(): void {
     this.loadSeasons();
@@ -135,6 +192,9 @@ export class SeasonEpisodeGuideComponent implements OnInit {
             return;
           }
           this.season = season;
+          for (const episode of season.episodes) {
+            this.personalService.seed(this.episodeTarget(episode), episode.personal);
+          }
           this.loadingSeason = false;
         },
         error: err => {

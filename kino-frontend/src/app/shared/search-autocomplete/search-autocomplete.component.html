@@ -71,6 +71,7 @@
           }
         </div>
 
+        @if (showSeeAll) {
         <button
           type="button"
           class="see-all flex min-h-11 w-full items-center justify-between border-t border-white/8 px-4 py-2 text-left text-sm font-medium text-violet-300 transition-colors hover:bg-white/5 hover:text-violet-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-500"
@@ -79,6 +80,7 @@
           <span class="truncate">See all results for “{{ queryText().trim() }}”</span>
           <span aria-hidden="true">→</span>
         </button>
+        }
       }
     </div>
   }

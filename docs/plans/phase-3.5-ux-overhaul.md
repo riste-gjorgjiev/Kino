@@ -1,7 +1,7 @@
 
 # 🎬 Kino — Phase 3.5: Letterboxd UX & Public Discovery Overhaul
 
-> **Document version:** 1.0
+> **Document version:** 1.1
 > **Target domain:** `kino.riste-gjorgjiev.dev`
 > **Prerequisites:** Phase 1–3 complete (PostgreSQL + Flyway V1–V5, JWT auth, watchlist, favorites, 1–10 ratings, dated reviews, private profile)
 > **Status markers:** ✅ Done · 🚧 In progress · ⬜ Not started · ⏸️ Deferred to Phase 4+
@@ -16,7 +16,7 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
 1. **Public Read, Authenticated Write:** Anonymous visitors MUST be able to browse the landing page, `/films`, `/shows`, inline search, `/search`, `/movies/details/:id`, `/tv/details/:id`, and `/person/:id` without logging in. All write actions (watch, watchlist, favorite, rate, log, review) remain guarded by JWT auth and prompt guests to sign in.
 2. **Standardize User-Facing Rating Scale to 5 Stars:** Keep integer `1–10` half-step storage in PostgreSQL, but display **all** Kino user ratings, review scores, and profile averages on a `0.5–5.0` star scale (e.g., `9` in DB → `4.5 ★`). Only TMDB external scores remain labeled as TMDB if shown.
 3. **No Phase 4 Feature Creep:** Do NOT implement custom lists backend, follow/followers, public `/u/:username` profiles, friend activity feeds, review likes/comments, or review tags in this phase. Only add clearly marked `⏸️ Phase 4 Hook` UI placeholders where specified.
-4. **Preserve Existing Quality Bars:** Every step ships vertically with Flyway migrations (starting at `V6__`), JUnit 5 / `@WebMvcTest` backend tests, Vitest unit tests, and updated Playwright E2E coverage.
+4. **Preserve Existing Quality Bars:** Every step ships vertically with JUnit 5 / `@WebMvcTest` backend tests, Vitest unit tests, and updated Playwright E2E coverage. Schema-changing steps include Flyway migrations (`V6__` starts with S4) and real-PostgreSQL verification.
 
 ---
 
@@ -27,7 +27,7 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
 | **S1** | Public Access, Auth Boundaries & Navbar Overhaul | Public read routes/endpoints, dual-state Letterboxd navbar (guest vs logged-in), inline autocomplete search bar, `/lists` placeholder, CORS config for `kino.riste-gjorgjiev.dev` | ✅ |
 | **S2** | Public Landing Page & Logged-In Home Split | Cinematic landing page at `/` for guests (live popular backdrop, CTA, 5–6 popular titles, feature showcase); streamlined logged-in Home with Phase 4 social slots marked | ✅ |
 | **S3** | Server-Side Browse Hub (`/films` & `/shows`) | TMDB `/discover` & `/trending` backend integration; single-page Letterboxd Browse hub with Year/Decade, Rating, Popular (week/month/all-time), Genre filters + inline search bar; ditch navbar dropdowns | ✅ |
-| **S4** | Watched Primitive & Unified `+ LOG` Modal | `V6` Flyway migration (`watched_items`), auto-watched/watchlist-removal rules, global `+ LOG` modal (search title, watched date, rewatch flag, half-star rating, like, review) | ⬜ |
+| **S4** | Watched Primitive & Unified Log Modal | `V6` Flyway migration (`watched_items` + typed diary entries), auto-watched/watchlist-removal rules, root log modal with title search, watched date, rewatch flag, half-star rating, Like and optional review; details and episode entry points | ✅ |
 | **S5** | Letterboxd-Style Detail Pages & Ratings Histogram | Full-bleed backdrop, 3-column layout, compact right-hand Action Panel (guest CTA vs member controls), tabbed `Cast | Crew | Details | Genres`, community ratings histogram, poster hover quick-actions | ⬜ |
 | **S6** | Profile Overhaul, Diary View & Bug Fixes | `V7` Flyway migration (`profile_pinned_favorites` 4 slots), fix missing title/poster on Reviews tab, convert Ratings/Watched to dense poster grids, remove email from header, add Diary tab & profile histogram | ⬜ |
 | **S7** | Person Page Progress & Final QA Pass | Watched completion widget (`You've watched X of Y · Z%`) + role/media filter on `/person/:id`, mobile nav alignment, clean `docker compose down -v` migration check & E2E pass | ⬜ |
@@ -161,60 +161,47 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
 
 ---
 
-### Step 4 — Watched Primitive & Unified `+ LOG` Modal ⬜
+### Step 4 — Watched Primitive & Unified Log Modal ✅
 
-**Goal:** Introduce the foundational *Watched* state and Letterboxd's single-modal logging workflow.
+**Goal:** Introduce a current *Watched* marker, append-only diary history, and one reusable logging workflow for movies, TV shows, and episodes.
 
-#### Backend — Flyway Migration `V6__create_watched_items.sql`
-```sql
-CREATE TABLE watched_items (
-    id              BIGSERIAL PRIMARY KEY,
-    user_id         BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    media_type      VARCHAR(16) NOT NULL, -- MOVIE, TV, EPISODE
-    tmdb_id         INTEGER NOT NULL,
-    season_number   INTEGER,              -- nullable, for EPISODE
-    episode_number  INTEGER,              -- nullable, for EPISODE
-    title_snapshot  VARCHAR(255) NOT NULL,
-    poster_path     VARCHAR(255),
-    release_year    INTEGER,
-    watched_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE NULLS NOT DISTINCT (user_id, media_type, tmdb_id, season_number, episode_number)
-);
-CREATE INDEX idx_watched_user_type ON watched_items (user_id, media_type, watched_at DESC);
-```
-*(Also backfill `watched_items` in `V6` from existing `ratings` and `reviews` rows so current users don't lose watched history.)*
+#### Backend — Flyway `V6__create_watched_items.sql`
+- `watched_items` stores **one current marker per user/full media target**, using the existing `BIGINT` IDs, `item_type`, `parent_tmdb_id`, season/episode checks, full snapshots, and `NULLS NOT DISTINCT` owner uniqueness. Episodes use the parent show ID plus season/episode everywhere.
+- `last_watched_on` is the actual watch date; `updated_at` is the mutation timestamp. Repeated eye/rating actions preserve the original watch date, while a newer dated log can advance it and a backdated log cannot rewind it.
+- Existing `ratings` and `reviews` backfill one deduplicated marker per target. Ratings/reviews are watch evidence; watchlist/favorites only supply metadata. Review-only rows with no local snapshot remain valid and are lazily reconciled through `MediaSnapshotService` (never through TMDB calls inside Flyway).
+- `reviews` gains `entry_type`: `REVIEW` for public, non-blank textual reviews and `WATCH` for private, review-less dated diary entries. Existing rows backfill as `REVIEW`. Public title reviews, recent reviews, home activity, profile review counts and averages include `REVIEW` only.
+- `personal` now includes `watched` and `logCount` (all `REVIEW` + `WATCH` rows). `watched=true, logCount=0` is valid after an eye/rating action; `watched=false, logCount>0` is valid after unmarking because history is preserved.
 
-- **Watched Endpoints (auth required):**
-  - `PUT /api/watched` (idempotent mark watched; optional `removeFromWatchlist=true` default behavior).
-  - `DELETE /api/watched/{mediaType}/{tmdbId}` (unmark watched).
-  - `GET /api/watched` (paged, filterable by `mediaType`, `minRating`, `decade`, `sortBy`).
-- **Unified Log Endpoint (auth required):**
-  - `POST /api/logs` — atomic transactional endpoint accepting:
-    `{ mediaType, tmdbId, title, posterPath, releaseYear, watchedOn (LocalDate, optional), rewatch (boolean), rating (1..10, optional), favorite (boolean, optional), reviewBody (String, optional) }`
-  - Inside one `@Transactional` service call:
-    1. Upserts `watched_items`.
-    2. Removes from `watchlist_items` if present.
-    3. Upserts `ratings` if `rating != null`.
-    4. Upserts/removes `favorite_items` if `favorite != null`.
-    5. Inserts a dated entry in `reviews` (acting as the Diary/Log entry) whenever `watchedOn != null` or `reviewBody` is non-blank.
-- **Detail Personal State:** Extend `personal` DTO on movie/TV/episode detail responses to include `watched: boolean` and `logCount: int`.
-- **Rating side-effect:** Rating a title directly via `PUT /api/ratings` also upserts `watched_items` and removes it from `watchlist_items` (matching Letterboxd).
+#### API (all authenticated)
+- `PUT /api/watched` — idempotent mark watched with optional `removeFromWatchlist` (default `true`); returns 201 new / 200 existing and `{target, snapshot, personal}`. Does not create a rating, review, or diary row.
+- `DELETE /api/watched/{mediaType}/{tmdbId}` — idempotent 204; episode query params `seasonNumber` and `episodeNumber` are required. Removes only the current marker and preserves ratings, favorites, reviews, and diary history.
+- `GET /api/watched` — 20/page with `mediaType`, personal `minRating` (1–10), release `decade`, `sortBy=recent|title|releaseDate|rating`, `sortOrder`, and `page`.
+- `GET /api/personal` — lightweight `{target, snapshot, personal}` hydration for the modal's title-change flow.
+- `POST /api/logs` — one transaction accepting the full target plus `watchedOn?`, `rewatch?`, `rating?`, `clearRating?`, `favorite?`, and `reviewBody?`. Browser-supplied title/poster/year is not trusted; the server resolves one snapshot. It marks watched, removes from watchlist, applies tri-state rating/Like changes, and appends a diary row only when a date or non-blank review is present:
+  - date + blank body → `WATCH`;
+  - non-blank body → `REVIEW` (missing date defaults to today using the UTC `Clock`);
+  - no date + blank body → state-only update with no diary row.
+  - `rating=null` leaves the current score unchanged; `clearRating=true` explicitly clears it and is mutually exclusive with a score. `favorite=true/false/null` adds/removes/leaves unchanged.
+  - Rewatch defaults from prior `watched || logCount > 0`; an explicit value may override it. `rewatch=true` without a diary row is rejected. Future dates are rejected. The response returns authoritative target, snapshot, personal state, diary entry/type, and watchlist-removal result.
+  - POST is intentionally non-idempotent: every successful request with diary data appends one entry. The frontend prevents double-submit and does not automatically retry.
+- Direct `PUT /api/ratings` marks watched and removes from watchlist atomically; clearing a rating does not unmark or restore watchlist. Direct review creation follows the same watched/watchlist invariants and upserts the current rating when scored. Current rating lives in `ratings`; diary scores are historical snapshots. Review targets are immutable on edit.
+- Movie/TV details and season/episode responses include personal state. Episode enrichment uses copied DTOs and batch queries **after** the user-agnostic TMDB cache, preventing cross-user cache leaks.
 
 #### Frontend
-- **Global `+ LOG` Modal Component (`LogModalComponent`):**
-  - Opened from any detail page or poster hover menu **`Review or log...`** (opens directly to step 2 pre-filled with that title's poster, title, year, and current favorite/rating state). No navbar **`+ LOG`** button is used.
-  - Form fields:
-    - Checkbox: `Watched on` + date picker (defaults to today).
-    - Checkbox: `I've watched this before` (auto-checked if `personal.watched === true`).
-    - Textarea: `Add a review...` (optional — users can log a watch without writing a review).
-    - Interactive half-star Rating control (`0.5` to `5.0`) + Like heart toggle.
-    - `Save` button calling `POST /api/logs`, then refreshing local personal state & watchlist badge count.
-  - `⏸️ Phase 4 Hook`: Leave clean space next to Rating/Like for `Tags` input (future).
+- Root-hosted `LogModalComponent`, opened from movie/TV details and episode rows via **Review or log...**. No navbar `+ LOG` and no poster quick-actions in S4 (poster overlays remain S5).
+- Pre-filled title/poster/year/personal state plus debounced movie/TV title search and lightweight hydration before Save. People are excluded.
+- Draft fields: watched-on checkbox/date (today by default), rewatch (default from watched or prior logCount), optional 5000-character review, presentational half-star rating with clear, tri-state Like, and a disabled Phase 4 Tags placeholder. Rating/Like controls make no HTTP requests before the single Save.
+- Save prevents duplicates, preserves the draft and shows errors on failure, then seeds authoritative personal state and refreshes watchlist/favorite counts. Details and episode selections are not reloaded. New `REVIEW` entries refresh the review list; `WATCH` entries never appear there.
+- Accessible dialog labeling, initial focus, focus trap/restoration, Escape/backdrop close, scroll lock (including session reset), and a 375px layout. Guests see auth CTAs with `returnUrl`, not editable controls.
 
 #### Acceptance Criteria
-- [ ] Logging a title via `+ LOG` marks it watched, removes it from Watchlist (updating navbar badge), saves rating/favorite/review atomically, and appears in Profile/Diary.
-- [ ] Clicking the Watched eye toggles watched status without forcing a rating or review.
-- [ ] Unauthenticated click on any log/watch/rate control redirects or prompts Sign In with `returnUrl`.
+- [x] Review or log marks watched, removes from Watchlist and updates the badge, and saves rating/Like/review atomically. Textual reviews appear in the existing Profile Reviews tab; full Watched/Diary presentation remains S6.
+- [x] The watched eye toggles only current state without forcing rating/review; unmark preserves diary history and prior logCount.
+- [x] Guests receive Sign In / Create Account paths with `returnUrl` and no editable watched/log controls.
+- [x] Movie, TV, and episode logs retain full target identity; episode personal state is preloaded without cache leaks.
+- [x] Direct ratings imply watched and watchlist removal without rewriting the actual watch date.
+
+**S4 verification (2026-12-19):** 378 backend tests, 293 frontend unit tests, 19 Playwright flows, and both Angular production/Docker builds pass. New coverage includes full and review-less logs, rewatches, tri-state fields, direct-rating side effects, episode identity/cache isolation, title hydration, mobile/error/double-submit behavior, and forced-failure rollback of every write. Real PostgreSQL 18 verification passed for a populated V1–V5 → V6 upgrade (deduplication, dates, metadata fallback, legacy `REVIEW` rows and null-key uniqueness), a second boot, and a fresh empty V1–V6 boot with Hibernate validation.
 
 ---
 
@@ -227,7 +214,7 @@ CREATE INDEX idx_watched_user_type ON watched_items (user_id, media_type, watche
   - `GET /api/ratings/{mediaType}/{tmdbId}/summary` returning:
     - `averageStars` (0.5–5.0, rounded to 1 decimal, `null` if 0 ratings)
     - `totalRatings` (long)
-    - `totalWatches` (long, from `watched_items`)
+    - `totalWatches` (long, from `REVIEW` + `WATCH` diary entries; `watched_items` contains only current markers and must not be used as an event count)
     - `totalLikes` (long, from `favorite_items`)
     - `distribution`: map of half-star buckets `1..10` → count (for the 10-bar histogram).
 - **Detail Metadata Enrichment:** Ensure `MediaDetailsDto` exposes `crew` grouped by key roles (`Director`, `Writer`, `Creator`, `Cinematography`, `Composer`), `runtime`, `spokenLanguages`, `productionCountries`, and `imdbId` (for external IMDb/TMDB links).
@@ -295,7 +282,7 @@ CREATE TABLE profile_pinned_favorites (
   - Return `watchedCount`, `watchedThisYearCount`, `watchlistCount`, `likesCount`, `ratingsCount`, `reviewsCount`, `averageStars` (`0.5–5.0` scale, **not** `1–10`), `ratingDistribution` (buckets `1..10`), and `pinnedFavorites` (up to 4 slots).
   - Do **not** include `email` in the profile summary payload (serve `email` only from `/api/auth/me` for account settings).
 - **Pinned Favorites Endpoint:** `PUT /api/profile/favorites/{slot}` and `DELETE /api/profile/favorites/{slot}` (slots `1..4`).
-- **Diary Endpoint:** `GET /api/diary` returning paginated dated entries from `reviews` ordered by `watched_on DESC, created_at DESC`, filterable by `year` and `mediaType`.
+- **Diary Endpoint:** `GET /api/diary` returning paginated dated entries from `reviews` ordered by `watched_on DESC, created_at DESC`, filterable by `year` and `mediaType`. Include both `REVIEW` and `WATCH` entries here; keep the Reviews tab and all public review feeds restricted to `REVIEW`.
 
 #### Frontend — `/profile` Redesign
 - **Header:** Avatar circle, username, `Edit Favorites` button, and right-aligned stat counters (`WATCHED`, `THIS YEAR`, `WATCHLIST`, `REVIEWS`) — **no email address displayed**. `⏸️ Phase 4 Hook`: slots for `Following` / `Followers`.

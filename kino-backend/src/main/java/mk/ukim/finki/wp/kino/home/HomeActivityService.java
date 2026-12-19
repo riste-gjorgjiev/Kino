@@ -7,6 +7,7 @@ import mk.ukim.finki.wp.kino.home.dto.HomeActivityDto;
 import mk.ukim.finki.wp.kino.home.dto.HomeActivityType;
 import mk.ukim.finki.wp.kino.user.entity.Rating;
 import mk.ukim.finki.wp.kino.user.entity.Review;
+import mk.ukim.finki.wp.kino.user.entity.ReviewEntryType;
 import mk.ukim.finki.wp.kino.user.repository.RatingRepository;
 import mk.ukim.finki.wp.kino.user.repository.ReviewRepository;
 import mk.ukim.finki.wp.kino.watchlist.MediaSnapshotService;
@@ -135,9 +136,9 @@ public class HomeActivityService {
                 ? Action.of(currentRating)
                 : null;
         Review scoredReview = reviewRepository
-                .findFirstByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumberAndScoreIsNotNullOrderByCreatedAtDescIdDesc(
+                .findFirstByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumberAndScoreIsNotNullAndEntryTypeOrderByCreatedAtDescIdDesc(
                         userId, target.itemType(), target.tmdbId(),
-                        target.seasonNumber(), target.episodeNumber())
+                        target.seasonNumber(), target.episodeNumber(), ReviewEntryType.REVIEW)
                 .orElse(null);
         if (scoredReview != null) {
             Action candidate = Action.of(scoredReview);

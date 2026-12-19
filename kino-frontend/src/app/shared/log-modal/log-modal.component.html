@@ -1,0 +1,88 @@
+@if (modal.request()) {
+  <div class="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/85 p-3 backdrop-blur-sm sm:p-6" (click)="onBackdropClick($event)">
+    <section
+      #dialog
+      class="log-dialog relative my-auto max-h-[94vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-[#141923] p-4 shadow-2xl sm:p-6"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="log-dialog-title"
+      (click)="$event.stopPropagation()"
+    >
+      <button #closeButton type="button" class="absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-2xl text-gray-300 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400" (click)="close()" [disabled]="saving()" aria-label="Close log dialog">×</button>
+      <h2 id="log-dialog-title" class="pr-12 text-2xl font-bold text-gray-100">Review or log</h2>
+      <p class="mt-1 text-sm text-gray-400">Track a watch, a rewatch, or just your current rating and Like.</p>
+
+      @if (target && snapshot) {
+        <div class="selected-title mt-5 flex items-center gap-4 rounded-xl border border-white/8 bg-white/[0.03] p-3">
+          <img class="h-24 w-16 rounded-md border border-white/10 bg-[#1D2432] object-cover" [src]="snapshot.posterUrl || 'assets/no-poster.png'" [alt]="snapshot.title" />
+          <div class="min-w-0">
+            <h3 class="break-words text-lg font-semibold text-gray-100">{{ snapshot.title }}</h3>
+            <p class="mt-1 text-sm text-gray-400">{{ snapshot.releaseDate?.slice(0, 4) || 'Year unknown' }} · {{ target.mediaType === 'MOVIE' ? 'Film' : target.mediaType === 'TV' ? 'Show' : 'Episode' }}</p>
+            @if (target.mediaType === 'EPISODE') { <p class="text-xs text-violet-300">S{{ target.seasonNumber }}E{{ target.episodeNumber }}</p> }
+            @if (personal.logCount > 0) { <p class="mt-1 text-xs text-gray-400">{{ personal.logCount }} previous diary {{ personal.logCount === 1 ? 'entry' : 'entries' }}</p> }
+          </div>
+        </div>
+      }
+
+      <div class="mt-5">
+        <label class="form-label" for="log-title-search">Change title</label>
+        <app-search-autocomplete
+          inputId="log-title-search"
+          placeholder="Search films and shows…"
+          [navigateOnSelect]="false"
+          [includePeople]="false"
+          [showSeeAll]="false"
+          [allowSubmitAll]="false"
+          (selected)="onTitleSelected($event)"
+        />
+        @if (hydrating()) { <p class="mt-2 text-xs text-gray-400" role="status">Loading your state for this title…</p> }
+      </div>
+
+      <form class="mt-5 space-y-5" (ngSubmit)="save()">
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-gray-200">
+            <input type="checkbox" name="watchedOnEnabled" [(ngModel)]="watchedOnEnabled" (ngModelChange)="onWatchedDateToggle($event)" class="h-4 w-4 accent-violet-500" />
+            Watched on
+          </label>
+          <input type="date" name="watchedOn" [(ngModel)]="watchedOn" [max]="todayMax" [disabled]="!watchedOnEnabled" class="form-control sm:max-w-xs" aria-label="Watched date" />
+        </div>
+        <p class="-mt-3 text-xs text-gray-500">Leave the date off for a state-only update. If you write a review without a date, today is used.</p>
+
+        <label class="flex min-h-11 w-fit cursor-pointer items-center gap-3 text-sm text-gray-300" [class.opacity-50]="!createsDiary()">
+          <input type="checkbox" name="rewatch" [(ngModel)]="rewatch" [disabled]="!createsDiary()" class="h-4 w-4 accent-violet-500" />
+          I've watched this before
+        </label>
+
+        <div class="space-y-2">
+          <span class="form-label">Rating</span>
+          <app-rating-input [score]="score" (scoreChange)="setScore($event)" />
+          <button type="button" class="btn-ghost px-3 py-1 text-xs" (click)="setScore(null)" [disabled]="score == null">Clear rating</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <button type="button" class="btn-secondary" [class.text-rose-300]="favorite" [attr.aria-pressed]="favorite" (click)="toggleFavorite()">
+            <span aria-hidden="true">{{ favorite ? '♥' : '♡' }}</span> {{ favorite ? 'Liked' : 'Like' }}
+          </button>
+          <label class="min-w-0 flex-1 text-xs text-gray-500" data-phase4-hook>
+            <span class="mb-1 block">Tags</span>
+            <input class="form-control opacity-50" disabled placeholder="Coming in Phase 4" aria-label="Tags coming in Phase 4" />
+          </label>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between gap-3">
+            <label class="form-label" for="log-review-body">Review (optional)</label>
+            <span class="text-xs" [class.text-rose-300]="reviewBody.length > maxBody" [class.text-gray-500]="reviewBody.length <= maxBody">{{ reviewBody.length }} / {{ maxBody }}</span>
+          </div>
+          <textarea id="log-review-body" name="reviewBody" rows="5" class="form-control min-h-32 resize-y" placeholder="Add a review… or leave blank for a watch-only diary entry" [ngModel]="reviewBody" (ngModelChange)="onReviewBodyChange($event)"></textarea>
+        </div>
+
+        @if (error()) { <p class="rounded-lg border border-rose-500/20 bg-rose-500/10 px-3 py-2 text-sm text-rose-300" role="alert">{{ error() }}</p> }
+        <div class="flex flex-wrap justify-end gap-3 border-t border-white/8 pt-4">
+          <button type="button" class="btn-ghost" (click)="close()" [disabled]="saving()">Cancel</button>
+          <button type="submit" class="btn-primary min-w-28" [disabled]="!canSave()">{{ saving() ? 'Saving…' : 'Save' }}</button>
+        </div>
+      </form>
+    </section>
+  </div>
+}

@@ -18,11 +18,17 @@ import {SkeletonLoaderComponent} from '../../shared/components/skeleton-loader/s
 import {EmptyStateComponent} from '../../shared/components/empty-state/empty-state.component';
 import { toHighResBackdropUrl } from '../../shared/utils/tmdb-image';
 import { CarouselScrollbarComponent } from '../../shared/carousel-scrollbar/carousel-scrollbar.component';
+import { WatchedButtonComponent } from '../../shared/watched-button/watched-button.component';
+import { LogModalService } from '../../core/logs/log-modal.service';
+import { PersonalService } from '../../core/personal/personal.service';
+import { WatchlistService } from '../../core/watchlist/watchlist.service';
+import { PersonalTarget, personalKey } from '../../core/models/personal.models';
+import { MediaSnapshot, PersonalState } from '../../core/models/watchlist.models';
 
 @Component({
   selector: 'app-details',
   standalone: true,
-  imports: [RouterLink, VideoSectionComponent, TrailerModalComponent, MediaCarouselComponent, KeywordSectionComponent, SeasonEpisodeGuideComponent, WatchlistButtonComponent, FavoriteButtonComponent, StarRatingComponent, ReviewSectionComponent, SkeletonLoaderComponent, EmptyStateComponent, CarouselScrollbarComponent],
+  imports: [RouterLink, VideoSectionComponent, TrailerModalComponent, MediaCarouselComponent, KeywordSectionComponent, SeasonEpisodeGuideComponent, WatchlistButtonComponent, FavoriteButtonComponent, StarRatingComponent, ReviewSectionComponent, SkeletonLoaderComponent, EmptyStateComponent, CarouselScrollbarComponent, WatchedButtonComponent],
   templateUrl: './details.html',
   styleUrl: './details.css',
 })
@@ -32,6 +38,9 @@ export class Details implements OnInit, OnDestroy{
   error = '';
   selectedVideoKey: string | null = null;
   private readonly auth = inject(AuthService);
+  private readonly logModal = inject(LogModalService);
+  private readonly personalService = inject(PersonalService);
+  private readonly watchlistService = inject(WatchlistService);
   protected readonly isAuthenticated = this.auth.isAuthenticated;
 
   private sub = new Subscription();
@@ -39,6 +48,7 @@ export class Details implements OnInit, OnDestroy{
   constructor(private route: ActivatedRoute, private router: Router, private api: KinoApiService) {}
 
   ngOnInit() {
+    this.sub.add(this.logModal.saved.subscribe(event => this.onLogSaved(event)));
     this.sub.add(this.router.events
       .pipe(filter(e => e instanceof NavigationEnd))
       .subscribe(() => this.load())
@@ -93,6 +103,59 @@ export class Details implements OnInit, OnDestroy{
     return queryNumber(this.route.snapshot.queryParamMap?.get('episodeNumber') ?? null, 1);
   }
 
+  targetForMedia(media: MediaDetailsDto): PersonalTarget {
+    return media.mediaType === 'MOVIE'
+      ? { mediaType: 'MOVIE', tmdbId: media.id }
+      : { mediaType: 'TV', tmdbId: media.id };
+  }
+
+  snapshotForMedia(media: MediaDetailsDto): MediaSnapshot {
+    return {
+      title: media.title,
+      subtitle: null,
+      posterUrl: media.posterUrl,
+      releaseDate: media.date,
+      rating: media.rating,
+    };
+  }
+
+  openLog(): void {
+    if (!this.data) return;
+    this.logModal.open({
+      target: this.targetForMedia(this.data),
+      snapshot: this.snapshotForMedia(this.data),
+      personal: this.data.personal ?? null,
+    });
+  }
+
+  patchPersonal(patch: Partial<PersonalState>): void {
+    if (!this.data) return;
+    const current = this.data.personal ?? {
+      inWatchlist: false, favorite: false, rating: null, watched: false, logCount: 0,
+    };
+    this.data.personal = { ...current, ...patch };
+  }
+
+  onRatingChanged(score: number | null): void {
+    if (!this.data) return;
+    const target = this.targetForMedia(this.data);
+    this.patchPersonal(score == null ? { rating: null } : {
+      rating: score,
+      watched: true,
+      inWatchlist: false,
+    });
+    this.personalService.patch(target, this.data.personal ?? {});
+    if (score != null) this.watchlistService.loadCount();
+  }
+
+  private onLogSaved(event: { target: PersonalTarget; result: { target: PersonalTarget; personal: PersonalState } }): void {
+    if (!this.data) return;
+    const current = this.targetForMedia(this.data);
+    if (personalKey(current) !== personalKey(event.target)) return;
+    this.data.personal = event.result.personal;
+    this.personalService.seed(current, event.result.personal);
+  }
+
   load() {
     const id = Number(this.route.snapshot.paramMap.get('id'))
     const isMovie = this.router.url.startsWith('/movies');
@@ -117,6 +180,7 @@ export class Details implements OnInit, OnDestroy{
             this.auth.clearSession();
           }
           this.data = res;
+          this.personalService.seed(this.targetForMedia(res), res.personal);
           this.loading = false;
         },
         error: err => {

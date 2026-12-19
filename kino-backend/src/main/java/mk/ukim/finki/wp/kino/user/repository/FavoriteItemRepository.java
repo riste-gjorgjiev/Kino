@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface FavoriteItemRepository extends JpaRepository<FavoriteItem, Long> {
@@ -24,4 +25,10 @@ public interface FavoriteItemRepository extends JpaRepository<FavoriteItem, Long
             Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber, Integer episodeNumber);
 
     long countByUserId(Long userId);
+
+    long deleteByUserIdAndItemTypeAndTmdbIdAndSeasonNumberAndEpisodeNumber(
+            Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber, Integer episodeNumber);
+
+    List<FavoriteItem> findByUserIdAndItemTypeAndTmdbIdAndSeasonNumber(
+            Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber);
 }

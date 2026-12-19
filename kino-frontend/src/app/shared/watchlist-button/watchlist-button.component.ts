@@ -61,6 +61,7 @@ export class WatchlistButtonComponent implements OnInit {
         this.busy.set(false);
         this.initialSaved = next;
         this.saved.set(next);
+        this.watchlist.loadCount();
       },
       error: (error: unknown) => {
         this.busy.set(false);

@@ -1,7 +1,7 @@
 # 🎬 Kino — Roadmap
 
-> **Document version:** 2.0
-> **Last updated:** 2026-12-18
+> **Document version:** 2.1
+> **Last updated:** 2026-12-19
 > **Status:** Living document
 >
 > Status markers used below: ✅ Done · 🚧 In progress · ⬜ Not started · ⏸️ Deferred (see the [docs index](README.md))
@@ -35,7 +35,7 @@ This plan outlines a pragmatic, incremental roadmap to evolve Kino from a functi
 - **No rate limiting** or quota protection for TMDB calls. ⬜ (Phase 5)
 - **No API documentation** (Swagger/OpenAPI). ⬜
 - ~~**No database** — all data is transient and fetched from TMDB.~~ ✅ Resolved — PostgreSQL + Flyway + Spring Data JPA (W11–W12).
-- ~~**No personal lists.**~~ ✅ Watchlist, favorites, ratings, reviews and the profile page all shipped (W13–W20).
+- ~~**No personal lists.**~~ ✅ Watchlist, favorites, ratings, reviews and the profile page shipped (W13–W20); Phase 3.5 S4 added current watched markers and append-only diary logging.
 - ~~**No authentication/authorization** infrastructure.~~ ✅ Resolved — JWT auth (register/login/refresh/logout/me) with rotating refresh tokens (W11–W12). Email verification, password reset and login rate limiting remain open.
 
 ### 2.3 External Dependencies
@@ -116,7 +116,7 @@ W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11
 ### Phase 3.5 — UX & Public Discovery Overhaul (Steps 3.5.1–3.5.7) 🚧 In progress
 **Goal:** Reframe Kino into a Letterboxd-style public-first discovery and logging platform on `kino.riste-gjorgjiev.dev` before starting social features.
 **Detailed Execution Plan:** See [plans/phase-3.5-ux-overhaul.md](plans/phase-3.5-ux-overhaul.md).
-**Progress:** S1 (public access, auth boundaries and navbar), S2 (public landing page and logged-in home split), and S3 (server-side Browse Hub) are complete; next is S4 (watched primitive and unified log modal).
+**Progress:** S1 (public access, auth boundaries and navbar), S2 (public landing page and logged-in home split), S3 (server-side Browse Hub), and S4 (watched primitive and unified log modal) are complete; next is S5 (Letterboxd-style detail pages, ratings histogram and poster quick-actions).
 
 ### Phase 4 — Social & Discovery Intelligence (Weeks 21–30) ⬜ Not started
 **Goal:** Add social features and smarter recommendations.
@@ -195,6 +195,7 @@ W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11
 | Phase 1 | Backend test coverage ≥60%; zero hardcoded dev URLs; all endpoints validated. |
 | Phase 2 | Trailer/season features shipped; Lighthouse score ≥80 on mobile. |
 | Phase 3 | ✅ Accounts, watchlist, favorites, ratings, reviews and a private profile; all restore after sign-out. |
+| Phase 3.5 | ✅ S1–S4 shipped: public discovery plus watched markers, atomic logging and episode-aware personal state; S5–S7 remain. |
 | Phase 4 | Social graph functional; recommendation endpoint returning results. |
 | Phase 5 | CI/CD green; <200ms p95 API latency; 99% uptime target. |
 
@@ -202,10 +203,10 @@ W11–W12 are complete — see [weekly/week11-12-database-auth.md](weekly/week11
 
 ## 8. Immediate Next Steps
 
-1. **Review Phase 3 before starting Phase 4.** Run a fresh `docker compose down -v && docker compose up -d --build` to confirm Flyway applies V1–V5 from scratch on an empty database, then exercise sign-up → save → favorite → rate → review → profile.
-2. **Phase 4 kickoff decision:** the follow system needs public profiles, so decide whether Phase 4 starts with visibility (public profiles + follow) or with lists/collections, which are private and need no new privacy model.
-3. Add API documentation (OpenAPI/Swagger), including the auth, watchlist, favorites, ratings and reviews endpoints.
-4. Run a manual Lighthouse audit to confirm the Phase 2 mobile score target (≥80).
+1. **Implement Phase 3.5 S5.** Build the Letterboxd-style detail layout, community ratings histogram, and reusable poster quick-actions on top of the S4 watched/log services and root modal.
+2. **Preserve the S4 data semantics in S5–S6.** Community watch counts must use diary entries rather than treating current `watched_items` markers as event history; Diary includes `REVIEW` + `WATCH`, while public review feeds include `REVIEW` only.
+3. Add API documentation (OpenAPI/Swagger), including auth, watchlist, favorites, ratings, reviews, watched, personal-state and log endpoints.
+4. Run a manual Lighthouse audit to confirm the Phase 2 mobile score target (≥80). For schema verification, use a disposable database and check both a fresh V1–V6 boot and a populated V5 → V6 upgrade before the S7 clean-database pass.
 
 ---
 

@@ -20,4 +20,13 @@ public class EpisodeDto {
     private Integer runtimeMinutes;
     private Double rating;
     private Integer voteCount;
+    /** Viewer-specific state; always null in the shared TMDB cache and for guests. */
+    private PersonalStateDto personal;
+
+    /** Original constructor retained for TMDB mapping and existing callers. */
+    public EpisodeDto(Long id, Integer seasonNumber, Integer episodeNumber, String name, String overview,
+                      String stillUrl, String airDate, Integer runtimeMinutes, Double rating, Integer voteCount) {
+        this(id, seasonNumber, episodeNumber, name, overview, stillUrl, airDate, runtimeMinutes,
+                rating, voteCount, null);
+    }
 }

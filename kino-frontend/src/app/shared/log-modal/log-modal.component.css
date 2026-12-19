@@ -1,0 +1,5 @@
+:host { display: contents; }
+.log-dialog { scrollbar-width: thin; scrollbar-color: #4c1d95 #141923; }
+@media (max-width: 375px) {
+  .log-dialog { max-height: 100vh; border-radius: 1rem; }
+}
