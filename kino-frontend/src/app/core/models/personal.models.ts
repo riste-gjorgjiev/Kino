@@ -1,5 +1,5 @@
 import { MediaItemType } from './watchlist.models';
-import { MediaType } from './media-card.dto';
+import { MediaCardDto, MediaType } from './media-card.dto';
 
 /** What a favorite/rating row points at, mirroring the backend save target. */
 export interface PersonalTarget {
@@ -8,6 +8,31 @@ export interface PersonalTarget {
   seasonNumber?: number | null;
   episodeNumber?: number | null;
 }
+
+/** Row ids returned by batch hydration so removal never needs to walk list pages. */
+export interface PersonalRowIds {
+  watchlistItemId: number | null;
+  favoriteItemId: number | null;
+  ratingId: number | null;
+}
+
+export interface PersonalBatchItem {
+  target: PersonalTarget;
+  personal: import('./watchlist.models').PersonalState;
+  watchlistItemId: number | null;
+  favoriteItemId: number | null;
+  ratingId: number | null;
+}
+
+export interface PersonalBatchResponse {
+  items: PersonalBatchItem[];
+}
+
+export const EMPTY_PERSONAL_ROW_IDS: PersonalRowIds = {
+  watchlistItemId: null,
+  favoriteItemId: null,
+  ratingId: null,
+};
 
 export interface FavoriteEntryDto {
   id: number;
@@ -48,6 +73,13 @@ export function personalKey(target: PersonalTarget): string {
   return target.mediaType === 'EPISODE'
     ? `EPISODE:${target.tmdbId}:${target.seasonNumber}:${target.episodeNumber}`
     : `${target.mediaType}:${target.tmdbId}`;
+}
+
+/** Converts a catalogue card to a write target; people and invalid ids are excluded. */
+export function personalTargetForCard(item: MediaCardDto): PersonalTarget | null {
+  if ((item.mediaType !== 'MOVIE' && item.mediaType !== 'TV')
+    || !Number.isInteger(item.id) || item.id <= 0) return null;
+  return { mediaType: item.mediaType, tmdbId: item.id };
 }
 
 /** Scores are 1–10; the UI shows 5 half-stars (score / 2). */

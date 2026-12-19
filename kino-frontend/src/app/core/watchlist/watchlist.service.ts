@@ -29,6 +29,7 @@ export class WatchlistService {
 
   private readonly countInFlight = signal(false);
   private countGeneration = 0;
+  private generation = 0;
 
   /** Whether the real saved total has been fetched (or is being fetched) this session. */
   readonly countLoaded = computed(() => this.serverCount() !== null || this.countInFlight());
@@ -62,6 +63,7 @@ export class WatchlistService {
 
   /** Drops all local state, e.g. on sign-out. */
   reset(): void {
+    this.generation++;
     this.countGeneration++;
     this.countInFlight.set(false);
     this.savedKeysState.set(new Set());
@@ -77,15 +79,13 @@ export class WatchlistService {
   ): Observable<PagedResponseDto<WatchlistEntryDto>> {
     const params: Record<string, string> = { page: String(page), sortBy, sortOrder };
     if (itemType) params['itemType'] = itemType;
+    const generation = this.generation;
     return this.http
       .get<PagedResponseDto<WatchlistEntryDto>>(`${environment.apiUrl}/watchlist`, { params })
       .pipe(
         tap(response => {
-          if (page === 1 && !itemType) {
-            // A fresh unfiltered first page is the full picture of saved titles.
-            this.savedKeysState.set(new Set());
-            this.itemIds.set(new Map());
-          }
+          if (generation !== this.generation) return;
+          // A page is not the full saved collection: never erase keys hydrated elsewhere.
           // Every listed row carries its id, so save buttons and removal keep working
           // on pages that never saved the title in this session.
           for (const entry of response.items) {
@@ -125,9 +125,12 @@ export class WatchlistService {
       seasonNumber: target.seasonNumber ?? null,
       episodeNumber: target.episodeNumber ?? null,
     };
+    const generation = this.generation;
     return this.http
       .put<WatchlistEntryDto>(`${environment.apiUrl}/watchlist`, body)
-      .pipe(tap(entry => this.seed(target, true, entry.id)));
+      .pipe(tap(entry => {
+        if (generation === this.generation) this.seed(target, true, entry.id);
+      }));
   }
 
   remove(target: WatchlistTarget): Observable<void> {
@@ -142,10 +145,13 @@ export class WatchlistService {
 
   /** Removes a listed row whose id is already known (watchlist page). */
   removeById(id: number, target: WatchlistTarget): Observable<void> {
+    const generation = this.generation;
     return this.http
       .delete<void>(`${environment.apiUrl}/watchlist/${id}`)
       .pipe(
-        tap(() => this.seed(target, false)),
+        tap(() => {
+          if (generation === this.generation) this.seed(target, false);
+        }),
         map(() => undefined),
       );
   }

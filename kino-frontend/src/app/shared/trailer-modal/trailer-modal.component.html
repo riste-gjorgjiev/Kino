@@ -1,6 +1,6 @@
 @if (videoKey) {
-  <div class="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm" (click)="onBackdropClick($event)" role="dialog" aria-modal="true" aria-label="Video player">
-    <button type="button" class="close-btn absolute right-4 top-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/10 text-2xl text-white backdrop-blur-md transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" (click)="close.emit()" aria-label="Close video player">&times;</button>
+  <div #dialog class="modal-backdrop fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-sm" (click)="onBackdropClick($event)" role="dialog" aria-modal="true" aria-label="Video player">
+    <button #closeButton type="button" class="close-btn absolute right-4 top-4 z-10 inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-white/10 text-2xl text-white backdrop-blur-md transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500" (click)="close.emit()" aria-label="Close video player">&times;</button>
     <div class="video-container aspect-video max-h-[90vh] w-full max-w-5xl overflow-hidden rounded-xl border border-white/10 bg-[#141923] shadow-2xl">
       <iframe
         class="h-full w-full border-0"

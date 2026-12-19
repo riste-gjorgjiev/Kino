@@ -27,7 +27,7 @@
       (touchend)="onTouchEnd()"
     >
       @for (item of items; track item.mediaType + '-' + item.id) {
-        <app-media-card class="w-40 min-w-40 snap-start sm:w-44 sm:min-w-44 md:w-48 md:min-w-48" [item]="item" [showRating]="showRating" />
+        <app-media-card class="w-40 min-w-40 snap-start sm:w-44 sm:min-w-44 md:w-48 md:min-w-48" [item]="item" [showRating]="showRating" (retryHydration)="retryHydration($event)" />
       } @empty {
         <p class="flex min-h-40 flex-1 items-center justify-center rounded-xl border border-dashed border-white/10 text-sm text-gray-400">No titles available right now.</p>
       }

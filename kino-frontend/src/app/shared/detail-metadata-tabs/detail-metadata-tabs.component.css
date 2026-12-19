@@ -1,0 +1,90 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.metadata-panel[hidden] {
+  display: none;
+}
+
+.metadata-tab-active {
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+}
+
+.person-pill {
+  position: relative;
+}
+
+.person-tooltip {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 50%;
+  z-index: 50;
+  width: max-content;
+  max-width: min(16rem, calc(100vw - 2rem));
+  padding: 0.45rem 0.65rem;
+  transform: translate(-50%, -0.25rem);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 0.5rem;
+  background: #0b0e14;
+  box-shadow: 0 10px 25px rgb(0 0 0 / 0.45);
+  color: #d1d5db;
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease, visibility 150ms ease;
+}
+
+.person-tooltip::before {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 0.55rem;
+  height: 0.55rem;
+  transform: translate(-50%, 50%) rotate(45deg);
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+  border-left: 1px solid rgb(255 255 255 / 0.14);
+  background: #0b0e14;
+  content: '';
+}
+
+.person-pill:hover .person-tooltip,
+.person-pill:focus .person-tooltip,
+.person-pill:focus-within .person-tooltip {
+  transform: translate(-50%, 0);
+  opacity: 1;
+  visibility: visible;
+}
+
+.cast-item:first-child .person-tooltip {
+  left: 0;
+  transform: translate(0, -0.25rem);
+}
+
+.cast-item:first-child .person-pill:hover .person-tooltip,
+.cast-item:first-child .person-pill:focus .person-tooltip,
+.cast-item:first-child .person-pill:focus-within .person-tooltip {
+  transform: translate(0, 0);
+}
+
+.cast-item:first-child .person-tooltip::before {
+  left: 1.25rem;
+}
+
+@media (max-width: 380px) {
+  .person-tooltip {
+    max-width: calc(100vw - 2rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .person-tooltip {
+    transition: none;
+  }
+}

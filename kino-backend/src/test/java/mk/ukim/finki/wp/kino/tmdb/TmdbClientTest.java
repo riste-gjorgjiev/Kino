@@ -500,11 +500,15 @@ class TmdbClientTest {
     @Test
     void getTvDetails_callsCorrectUrl() throws Exception {
         TmdbTvDetailsDto expected = TestDataFactory.createTvDetails();
+        TmdbExternalIdsDto externalIds = new TmdbExternalIdsDto();
+        externalIds.setImdbId("tt0903747");
+        expected.setExternalIds(externalIds);
         String json = objectMapper.writeValueAsString(expected);
 
         mockServer.expect(requestToPath("/3/tv/1399"))
             .andExpect(queryParam("api_key", "test-api-key"))
             .andExpect(queryParam("language", "en-US"))
+            .andExpect(queryParam("append_to_response", "external_ids"))
             .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
 
         TmdbTvDetailsDto result = tmdbClient.getTvDetails(1399);
@@ -512,6 +516,7 @@ class TmdbClientTest {
         assertNotNull(result);
         assertEquals(2L, result.getId());
         assertEquals("Test TV Show", result.getName());
+        assertEquals("tt0903747", result.getExternalIds().getImdbId());
         mockServer.verify();
     }
 
@@ -540,9 +545,19 @@ class TmdbClientTest {
     @Test
     void getTvCredits_callsCorrectUrl() throws Exception {
         TmdbCreditsDto expected = TestDataFactory.createCredits();
+        expected.getCast().getFirst().setCharacter(null);
+        TmdbCastRoleDto role = new TmdbCastRoleDto();
+        role.setCharacter("Aggregate Role");
+        role.setEpisodeCount(12);
+        expected.getCast().getFirst().setRoles(List.of(role));
+        expected.getCrew().getFirst().setJob(null);
+        TmdbCrewJobDto job = new TmdbCrewJobDto();
+        job.setJob("Director");
+        job.setEpisodeCount(12);
+        expected.getCrew().getFirst().setJobs(List.of(job));
         String json = objectMapper.writeValueAsString(expected);
 
-        mockServer.expect(requestToPath("/3/tv/1399/credits"))
+        mockServer.expect(requestToPath("/3/tv/1399/aggregate_credits"))
             .andExpect(queryParam("api_key", "test-api-key"))
             .andExpect(queryParam("language", "en-US"))
             .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
@@ -551,6 +566,9 @@ class TmdbClientTest {
 
         assertNotNull(result);
         assertEquals(2, result.getCast().size());
+        assertEquals("Aggregate Role", result.getCast().getFirst().getRoles().getFirst().getCharacter());
+        assertEquals(12, result.getCast().getFirst().getRoles().getFirst().getEpisodeCount());
+        assertEquals("Director", result.getCrew().getFirst().getJobs().getFirst().getJob());
         mockServer.verify();
     }
 

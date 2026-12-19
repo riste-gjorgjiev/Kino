@@ -72,6 +72,15 @@ describe('LogModalComponent', () => {
     });
     http.expectOne(`${environment.apiUrl}/watchlist/count`).flush({ count: 0 });
     http.expectOne(`${environment.apiUrl}/favorites/count`).flush({ count: 1 });
+    http.expectOne(`${environment.apiUrl}/personal/batch`).flush({
+      items: [{
+        target,
+        personal: { inWatchlist: false, favorite: true, rating: 9, watched: true, logCount: 1 },
+        watchlistItemId: null,
+        favoriteItemId: 2,
+        ratingId: 3,
+      }],
+    });
     fixture.detectChanges();
 
     expect(modal.request()).toBeNull();

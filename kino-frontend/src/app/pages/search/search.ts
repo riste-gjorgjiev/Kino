@@ -10,6 +10,8 @@ import { FilterControlsComponent } from '../../shared/filter-controls/filter-con
 import { MediaCardComponent } from '../../shared/media-card/media-card.component';
 import { SkeletonLoaderComponent } from '../../shared/components/skeleton-loader/skeleton-loader.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
+import { PersonalTarget, personalTargetForCard } from '../../core/models/personal.models';
+import { PersonalService } from '../../core/personal/personal.service';
 
 type SearchTab = 'all' | 'movie' | 'tv';
 
@@ -42,6 +44,7 @@ export class Search {
   filter: FilterState = { ...DEFAULT_FILTER };
 
   private readonly destroyRef = inject(DestroyRef);
+  private readonly personal = inject(PersonalService);
   private request = 0;
   private currentQueryParams: Record<string, string> = {};
 
@@ -156,6 +159,7 @@ export class Search {
           this.allItems = response.items;
           this.allTotalPages = response.totalPages;
         }
+        this.hydrateItems(response.items);
         this.loading = false;
       },
       error: err => {
@@ -164,6 +168,20 @@ export class Search {
         this.loading = false;
       },
     });
+  }
+
+  retryHydration(target: PersonalTarget): void {
+    this.personal.hydrateMany([target])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
+  }
+
+  private hydrateItems(items: MediaCardDto[]): void {
+    const targets = items.map(personalTargetForCard)
+      .filter((target): target is PersonalTarget => target !== null);
+    this.personal.hydrateMany(targets)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
   }
 
   private readFiltersFromUrl(params: ParamMap): void {

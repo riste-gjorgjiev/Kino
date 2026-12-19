@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,4 +34,19 @@ public interface RatingRepository extends JpaRepository<Rating, Long> {
 
     List<Rating> findByUserIdAndItemTypeAndTmdbIdAndSeasonNumber(
             Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber);
+
+    List<Rating> findByUserIdAndTmdbIdInOrderByIdAsc(Long userId, Collection<Long> tmdbIds);
+
+    /** Exact movie/TV target only: episode rows and non-null season/episode keys are excluded. */
+    @Query("select r.score as score, count(r) as count from Rating r " +
+            "where r.itemType = :itemType and r.tmdbId = :tmdbId " +
+            "and r.seasonNumber is null and r.episodeNumber is null " +
+            "group by r.score order by r.score")
+    List<ScoreCountView> findScoreCountsByTarget(@Param("itemType") MediaItemType itemType,
+                                                 @Param("tmdbId") Long tmdbId);
+
+    interface ScoreCountView {
+        Integer getScore();
+        Long getCount();
+    }
 }

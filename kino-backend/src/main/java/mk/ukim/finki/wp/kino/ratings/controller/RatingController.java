@@ -7,8 +7,10 @@ import mk.ukim.finki.wp.kino.dto.api.CountDto;
 import mk.ukim.finki.wp.kino.dto.api.MediaItemType;
 import mk.ukim.finki.wp.kino.dto.api.PagedResponseDto;
 import mk.ukim.finki.wp.kino.ratings.RatingService;
+import mk.ukim.finki.wp.kino.ratings.RatingSummaryService;
 import mk.ukim.finki.wp.kino.ratings.dto.RateItemRequest;
 import mk.ukim.finki.wp.kino.ratings.dto.RatingEntryDto;
+import mk.ukim.finki.wp.kino.ratings.dto.RatingSummaryDto;
 import mk.ukim.finki.wp.kino.user.security.KinoUserPrincipal;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,9 +24,18 @@ import org.springframework.web.bind.annotation.*;
 public class RatingController {
 
     private final RatingService ratingService;
+    private final RatingSummaryService ratingSummaryService;
 
-    public RatingController(RatingService ratingService) {
+    public RatingController(RatingService ratingService, RatingSummaryService ratingSummaryService) {
         this.ratingService = ratingService;
+        this.ratingSummaryService = ratingSummaryService;
+    }
+
+    /** Public exact-target community aggregate; all other ratings routes remain private. */
+    @GetMapping("/{mediaType}/{tmdbId}/summary")
+    public RatingSummaryDto summary(@PathVariable MediaItemType mediaType,
+                                    @PathVariable @Positive long tmdbId) {
+        return ratingSummaryService.summary(mediaType, tmdbId);
     }
 
     /** Upsert: 201 for a first rating, 200 when an existing one was replaced. */

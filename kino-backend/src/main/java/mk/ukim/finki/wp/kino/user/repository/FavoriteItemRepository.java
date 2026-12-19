@@ -5,7 +5,10 @@ import mk.ukim.finki.wp.kino.user.entity.FavoriteItem;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -31,4 +34,10 @@ public interface FavoriteItemRepository extends JpaRepository<FavoriteItem, Long
 
     List<FavoriteItem> findByUserIdAndItemTypeAndTmdbIdAndSeasonNumber(
             Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber);
+
+    List<FavoriteItem> findByUserIdAndTmdbIdInOrderByIdAsc(Long userId, Collection<Long> tmdbIds);
+
+    @Query("select count(f) from FavoriteItem f where f.itemType = :itemType and f.tmdbId = :tmdbId " +
+            "and f.seasonNumber is null and f.episodeNumber is null")
+    long countByTarget(@Param("itemType") MediaItemType itemType, @Param("tmdbId") Long tmdbId);
 }

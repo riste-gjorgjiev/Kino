@@ -201,10 +201,15 @@ export class LogModalComponent {
   save(): void {
     if (!this.canSave() || !this.target) return;
     const request = this.buildRequest(this.target);
+    const sessionGeneration = this.personalService.generation;
     this.saving.set(true);
     this.error.set('');
     this.logs.create(request).subscribe({
       next: response => {
+        if (sessionGeneration !== this.personalService.generation) {
+          this.saving.set(false);
+          return;
+        }
         this.saving.set(false);
         this.modal.notifySaved({
           target: response.target,
@@ -217,6 +222,10 @@ export class LogModalComponent {
         this.previousFocus?.focus();
       },
       error: (error: unknown) => {
+        if (sessionGeneration !== this.personalService.generation) {
+          this.saving.set(false);
+          return;
+        }
         this.saving.set(false);
         this.error.set(describeError(error, 'Could not save your log. Please try again.'));
       },

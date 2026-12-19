@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,6 +25,8 @@ public interface WatchedItemRepository extends JpaRepository<WatchedItem, Long> 
 
     List<WatchedItem> findByUserIdAndItemTypeAndTmdbIdAndSeasonNumber(
             Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber);
+
+    List<WatchedItem> findByUserIdAndTmdbIdInOrderByIdAsc(Long userId, Collection<Long> tmdbIds);
 
     @Query(value = """
             select w from WatchedItem w

@@ -1,13 +1,14 @@
-import { Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { ReviewService } from '../../core/reviews/review.service';
 import { describeError } from '../../core/forms/describe-error';
 import { PersonalTarget, personalKey, toStars } from '../../core/models/personal.models';
 import { MediaSnapshot, PersonalState } from '../../core/models/watchlist.models';
 import { LogModalService } from '../../core/logs/log-modal.service';
+import { PersonalActionsService } from '../../core/personal/personal-actions.service';
 import { ReviewDto } from '../../core/models/review.models';
 
 const MAX_BODY = 5000;
@@ -20,7 +21,7 @@ const MAX_BODY = 5000;
 @Component({
   selector: 'app-review-section',
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule],
   templateUrl: './review-section.component.html',
   styleUrl: './review-section.component.css',
 })
@@ -28,12 +29,15 @@ export class ReviewSectionComponent implements OnInit {
   @Input({ required: true }) target!: PersonalTarget;
   @Input() snapshot: MediaSnapshot | null = null;
   @Input() personal: PersonalState | null = null;
+  /** Emitted after an edit/delete so the parent can refresh exact aggregates. */
+  @Output() mutated = new EventEmitter<void>();
 
   private readonly auth = inject(AuthService);
   protected readonly isAuthenticated = this.auth.isAuthenticated;
   private readonly reviews = inject(ReviewService);
   private readonly router = inject(Router);
   private readonly logModal = inject(LogModalService);
+  private readonly actions = inject(PersonalActionsService);
   private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
@@ -73,7 +77,7 @@ export class ReviewSectionComponent implements OnInit {
   load(): void {
     this.loading.set(true);
     this.error.set('');
-    this.reviews.list(this.target).subscribe({
+    this.reviews.list(this.target).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: page => {
         this.items.set(page.items);
         this.totalResults.set(page.totalResults);
@@ -106,12 +110,37 @@ export class ReviewSectionComponent implements OnInit {
     return `${toStars(score)} / 5`;
   }
 
+  reviewStars(review: ReviewDto): number {
+    return review.ratingStars ?? toStars(review.score);
+  }
+
+  displayStarValue(stars: number): string {
+    return `${stars} / 5`;
+  }
+
+  starFillValue(stars: number, star: number): string {
+    const filled = Math.min(1, Math.max(0, stars - (star - 1)));
+    return `${filled * 100}%`;
+  }
+
+  formatWatchedDate(date: string): string {
+    const parsed = new Date(date.length === 10 ? `${date}T00:00:00Z` : date);
+    if (Number.isNaN(parsed.getTime())) return date;
+    return parsed.toLocaleDateString('en-US', {
+      month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+    });
+  }
+
   formTitle(): string {
     return this.editingId() == null ? 'Write a review' : 'Edit review';
   }
 
+  actionPending(): boolean {
+    return !!this.target && this.actions.isPending(this.target);
+  }
+
   startNew(): void {
-    if (!this.requireAuth()) return;
+    if (!this.requireAuth() || this.actionPending()) return;
     this.editingId.set(null);
     this.writing.set(false);
     this.logModal.open({
@@ -124,7 +153,7 @@ export class ReviewSectionComponent implements OnInit {
   }
 
   startEdit(review: ReviewDto): void {
-    if (!this.requireAuth()) return;
+    if (!this.requireAuth() || this.actionPending()) return;
     this.editingId.set(review.id);
     this.body = review.body;
     this.score = review.score;
@@ -150,7 +179,7 @@ export class ReviewSectionComponent implements OnInit {
   }
 
   save(): void {
-    if (!this.requireAuth()) return;
+    if (!this.requireAuth() || this.actionPending()) return;
     if (this.editingId() == null) {
       this.startNew();
       return;
@@ -172,11 +201,12 @@ export class ReviewSectionComponent implements OnInit {
 
     const editing = this.editingId();
     const call = editing == null ? this.reviews.create(request) : this.reviews.update(editing, request);
-    call.subscribe({
+    call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.saving.set(false);
         this.writing.set(false);
         this.editingId.set(null);
+        this.mutated.emit();
         this.load();
       },
       error: err => {
@@ -187,11 +217,14 @@ export class ReviewSectionComponent implements OnInit {
   }
 
   remove(review: ReviewDto): void {
-    if (!this.requireAuth()) return;
+    if (!this.requireAuth() || this.actionPending()) return;
     if (!window.confirm('Delete this review entry?')) return;
     this.removeError.set('');
-    this.reviews.delete(review.id).subscribe({
-      next: () => this.load(),
+    this.reviews.delete(review.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.mutated.emit();
+        this.load();
+      },
       error: err => this.removeError.set(describeError(err, 'Could not delete this review.')),
     });
   }

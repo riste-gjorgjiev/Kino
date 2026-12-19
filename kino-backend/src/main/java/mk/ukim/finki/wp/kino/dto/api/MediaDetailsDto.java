@@ -2,7 +2,6 @@ package mk.ukim.finki.wp.kino.dto.api;
 
 import lombok.Getter;
 import lombok.Setter;
-import mk.ukim.finki.wp.kino.dto.api.MediaCardDto;
 
 import java.util.List;
 
@@ -19,16 +18,21 @@ public class MediaDetailsDto {
     private Double rating;
     private String date;
     private List<String> genres;
+    /** Movie runtime or representative TV episode runtime, in minutes. */
     private Integer runtimeMinutes;
     private String status;
     private String originalLanguage;
+    private List<String> spokenLanguages;
+    private List<String> productionCountries;
+    private String imdbId;
     private String creator;
     private List<CastDto> cast;
     private List<String> directors;
+    /** Ordered groups: Director, Writer, Creator, Cinematography, Composer. */
+    private List<CrewGroupDto> crew;
     private List<VideoDto> videos;
     private List<KeywordDto> keywords;
     private List<MediaCardDto> recommendations;
     /** The viewer's own state (null for anonymous callers). */
     private PersonalStateDto personal;
-
 }

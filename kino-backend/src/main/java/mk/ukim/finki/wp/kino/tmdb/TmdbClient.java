@@ -319,6 +319,7 @@ public class TmdbClient {
                         .path("/tv/{id}")
                         .queryParam("api_key", apiKey)
                         .queryParam("language", language)
+                        .queryParam("append_to_response", "external_ids")
                         .build(id))
                 .retrieve()
                 .body(TmdbTvDetailsDto.class);
@@ -336,7 +337,7 @@ public class TmdbClient {
     public TmdbCreditsDto getTvCredits(long id){
         return restClient.get()
                 .uri(uriBuilder -> uriBuilder
-                        .path("/tv/{id}/credits")
+                        .path("/tv/{id}/aggregate_credits")
                         .queryParam("api_key", apiKey)
                         .queryParam("language", language)
                         .build(id))

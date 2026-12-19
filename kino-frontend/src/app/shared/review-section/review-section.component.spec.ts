@@ -73,7 +73,7 @@ describe('ReviewSectionComponent', () => {
     expect(text).toContain('Ana');
     expect(text).toContain('Great film');
     expect(text).toContain('Rewatch');
-    expect(text).toContain('2026-12-17');
+    expect(text).toContain('Watched Dec 17, 2026');
     expect(el(fixture).querySelectorAll('.review').length).toBe(2);
   });
 
@@ -83,8 +83,8 @@ describe('ReviewSectionComponent', () => {
 
     expect(element.querySelector('.write-btn')).toBeNull();
     expect(element.querySelector('.review-actions')).toBeNull();
-    expect(element.querySelector('.guest-review-cta')?.textContent).toContain('Sign in to write a review.');
-    expect(element.querySelector('.guest-review-cta a[href^="/login"]')).not.toBeNull();
+    expect(element.querySelector('.guest-review-cta')).toBeNull();
+    expect(element.querySelector('a[href^="/login"]')).toBeNull();
     expect(element.textContent).toContain('Great film');
   });
 

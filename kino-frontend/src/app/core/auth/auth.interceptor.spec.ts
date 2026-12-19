@@ -266,6 +266,30 @@ describe('authInterceptor', () => {
     });
   }
 
+  it('keeps the public ratings summary anonymous for an expired session without refresh', () => {
+    TokenStorage.save(token(-60), '', user);
+    const url = `${environment.apiUrl}/ratings/MOVIE/550/summary`;
+
+    client.get(url).subscribe();
+
+    const request = http.expectOne(url);
+    expect(request.request.headers.has('Authorization')).toBe(false);
+    request.flush({ averageStars: null, totalRatings: 0, totalWatches: 0, totalLikes: 0, distribution: {} });
+    expect(navigating).toHaveLength(0);
+  });
+
+  it('keeps batch personal hydration protected for an expired session without refresh', () => {
+    TokenStorage.save(token(-60), '', user);
+    const url = `${environment.apiUrl}/personal/batch`;
+    let status = 0;
+
+    client.post(url, { targets: [] }).subscribe({ error: error => status = error.status });
+
+    expect(status).toBe(401);
+    http.expectNone(url);
+    expect(navigating[0]).toEqual([['/login'], { queryParams: { returnUrl: routerUrl } }]);
+  });
+
   it('passes non-401 errors through untouched', () => {
     TokenStorage.save(token(3600), 'refresh-1', user);
     let status = 0;

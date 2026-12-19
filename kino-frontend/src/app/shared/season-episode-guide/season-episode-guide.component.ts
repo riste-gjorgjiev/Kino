@@ -15,6 +15,7 @@ import { WatchedButtonComponent } from '../watched-button/watched-button.compone
 import { WatchedService } from '../../core/watched/watched.service';
 import { LogModalService } from '../../core/logs/log-modal.service';
 import { PersonalService } from '../../core/personal/personal.service';
+import { PersonalActionsService } from '../../core/personal/personal-actions.service';
 import { personalKey } from '../../core/models/personal.models';
 import { PersonalState } from '../../core/models/watchlist.models';
 
@@ -48,6 +49,7 @@ export class SeasonEpisodeGuideComponent implements OnInit {
   private readonly watched = inject(WatchedService);
   private readonly logModal = inject(LogModalService);
   private readonly personalService = inject(PersonalService);
+  private readonly actions = inject(PersonalActionsService);
 
   /** Saved keys change over time, so saved-ness is recomputed when they do. */
   readonly savedKeys = this.watchlist.savedKeys;
@@ -81,8 +83,28 @@ export class SeasonEpisodeGuideComponent implements OnInit {
     return this.watched.logCount(this.episodeTarget(episode));
   }
 
+  isHydrated(episode: EpisodeDto): boolean {
+    return this.personalService.status(this.episodeTarget(episode)) === 'loaded';
+  }
+
+  isBusy(episode: EpisodeDto): boolean {
+    return this.actions.isPending(this.episodeTarget(episode));
+  }
+
+  hydrationError(): string {
+    const episode = this.season?.episodes.find(item =>
+      this.personalService.status(this.episodeTarget(item)) === 'error');
+    return episode ? this.personalService.hydrationError(this.episodeTarget(episode)) : '';
+  }
+
+  retryHydration(): void {
+    if (!this.season) return;
+    this.hydrateEpisodes(this.season.episodes);
+  }
+
   openEpisodeLog(episode: EpisodeDto): void {
     const target = this.episodeTarget(episode);
+    if (this.actions.isPending(target)) return;
     const episodeName = episode.name || 'Untitled episode';
     this.logModal.open({
       target,
@@ -93,7 +115,7 @@ export class SeasonEpisodeGuideComponent implements OnInit {
         releaseDate: episode.airDate,
         rating: episode.rating,
       },
-      personal: episode.personal ?? null,
+      personal: this.personalService.state(target) ?? episode.personal ?? null,
     });
   }
 
@@ -128,7 +150,8 @@ export class SeasonEpisodeGuideComponent implements OnInit {
         const target = this.episodeTarget(item);
         return personalKey(target) === personalKey(event.target);
       });
-      if (episode) this.patchEpisodePersonal(episode, event.result.personal);
+      // LogService owns shared-state reconciliation and post-log ID hydration.
+      if (episode) episode.personal = event.result.personal;
     });
   }
 
@@ -195,6 +218,7 @@ export class SeasonEpisodeGuideComponent implements OnInit {
           for (const episode of season.episodes) {
             this.personalService.seed(this.episodeTarget(episode), episode.personal);
           }
+          this.hydrateEpisodes(season.episodes);
           this.loadingSeason = false;
         },
         error: err => {
@@ -206,6 +230,12 @@ export class SeasonEpisodeGuideComponent implements OnInit {
           this.loadingSeason = false;
         }
       });
+  }
+
+  private hydrateEpisodes(episodes: EpisodeDto[]): void {
+    this.personalService.hydrateMany(episodes.map(episode => this.episodeTarget(episode)))
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
   }
 
   retry(): void {

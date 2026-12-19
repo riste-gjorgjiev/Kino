@@ -26,6 +26,10 @@ const details = (id: number, title: string, mediaType: 'MOVIE' | 'TV', personal:
   originalLanguage: 'en',
   creator: null,
   directors: ['Test Director'],
+  crew: [{ role: 'Director', members: [{ id: 10, name: 'Test Director', job: 'Director', department: 'Directing', profileUrl: null }] }],
+  spokenLanguages: ['English'],
+  productionCountries: ['United States'],
+  imdbId: 'tt0000001',
   cast: [],
   videos: [],
   keywords: [],
@@ -42,6 +46,7 @@ const publicReview = {
   authorDisplayName: 'Public Reviewer',
   body: 'A public review',
   score: 9,
+  ratingStars: 4.5,
   watchedOn: '2026-12-17',
   rewatch: false,
   createdAt: '2026-12-17T20:00:00Z',
@@ -278,9 +283,13 @@ async function mockApi(page: Page, options: {
       return route.fulfill({ status: 204, body: '' });
     }
 
+    const publicSummary = method === 'GET'
+      && /^\/ratings\/(MOVIE|TV)\/\d+\/summary$/.test(path);
     const privatePath = path.startsWith('/watchlist')
       || path.startsWith('/favorites')
-      || path.startsWith('/ratings')
+      || (path.startsWith('/ratings') && !publicSummary)
+      || path === '/personal'
+      || path.startsWith('/personal/')
       || path.startsWith('/profile')
       || path.startsWith('/watched')
       || path.startsWith('/logs')
@@ -290,6 +299,30 @@ async function mockApi(page: Page, options: {
       || (path === '/reviews' && method !== 'GET');
     if (privatePath && !authorised) return unauthorized();
 
+    if (publicSummary) {
+      return json({
+        averageStars: 4.25,
+        totalRatings: 4,
+        totalWatches: 7,
+        totalLikes: 3,
+        distribution: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 1, 7: 0, 8: 1, 9: 1, 10: 1 },
+      });
+    }
+    if (path === '/personal/batch' && method === 'POST') {
+      const body = JSON.parse(request.postData() ?? '{}');
+      const targets = Array.isArray(body.targets) ? body.targets : [];
+      if (targets.length > 50) return json({ message: 'At most 50 targets are allowed' }, 400);
+      return json({
+        items: targets.map((target: Record<string, unknown>) => ({
+          target,
+          personal: { inWatchlist: false, favorite: false, rating: null, watched: false, logCount: 0 },
+          watchlistItemId: null,
+          favoriteItemId: null,
+          ratingId: null,
+        })),
+      });
+    }
+    if (path === '/favorites/count' && method === 'GET') return json({ count: 0 });
     if (path === '/home/landing' && method === 'GET') return json(homeLanding);
     if (path === '/home/activity' && method === 'GET') {
       return json(options.activity ?? homeActivity);
@@ -352,7 +385,9 @@ async function mockApi(page: Page, options: {
     const movieMatch = path.match(/^\/movies\/(\d+)$/);
     if (movieMatch) {
       const id = Number(movieMatch[1]);
-      const personal = authorised ? { inWatchlist: false, favorite: false, rating: null } : null;
+      const personal = authorised
+        ? { inWatchlist: false, favorite: false, rating: null, watched: false, logCount: 0 }
+        : null;
       return json(details(id, id === 1 ? 'Trending Movie' : `Movie ${id}`, 'MOVIE', personal));
     }
 
@@ -364,7 +399,9 @@ async function mockApi(page: Page, options: {
     const tvMatch = path.match(/^\/tv\/(\d+)$/);
     if (tvMatch) {
       const id = Number(tvMatch[1]);
-      const personal = authorised ? { inWatchlist: false, favorite: false, rating: null } : null;
+      const personal = authorised
+        ? { inWatchlist: false, favorite: false, rating: null, watched: false, logCount: 0 }
+        : null;
       return json(details(id, `TV Show ${id}`, 'TV', personal));
     }
 
@@ -426,15 +463,15 @@ test('guest public discovery, details, people, lists and legacy redirects', asyn
   await expect(page.getByText('Top Rated Movie')).toBeVisible();
 
   await page.goto('/movies/details/1');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trending Movie');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Trending Movie\s+2024/);
   await expect(page.getByText('A test overview')).toBeVisible();
   await expect(page.getByText('Public Reviewer')).toBeVisible();
-  await expect(page.locator('.guest-actions')).toBeVisible();
-  await expect(page.locator('.actions app-watchlist-button')).toHaveCount(0);
+  await expect(page.locator('.guest-panel')).toBeVisible();
+  await expect(page.locator('app-detail-action-panel app-watchlist-button')).toHaveCount(0);
 
   await page.goto('/tv/details/2');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('TV Show 2');
-  await expect(page.locator('.guest-actions')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/TV Show 2\s+2024/);
+  await expect(page.locator('.guest-panel')).toBeVisible();
 
   await page.goto('/person/3');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Christian Bale');
@@ -473,7 +510,7 @@ test('member sign in returns to details and retains member navigation', async ({
   await mockApi(page);
 
   await page.goto('/movies/details/1');
-  await page.locator('.guest-actions').getByRole('link', { name: 'Sign In', exact: true }).click();
+  await page.locator('.guest-panel').getByRole('link', { name: 'Sign In', exact: true }).click();
   await expect(page).toHaveURL(/\/login\?returnUrl=%2Fmovies%2Fdetails%2F1/);
   await signIn(page);
 
@@ -561,6 +598,8 @@ test('watchlist page filters, removes and keeps state in the URL', async ({ page
   await expect(page.getByText('2 saved titles')).toBeVisible();
   await expect(page.getByText('Saved Movie')).toBeVisible();
   await expect(page.getByText('Breaking Bad — Pilot')).toBeVisible();
+  await expect(page.locator('app-watchlist-card')).toHaveCount(2);
+  await expect(page.locator('app-watchlist-card [data-poster-actions]')).toHaveCount(0);
   await expect(page.locator('.watchlist-link .nav-count')).toHaveText('2');
 
   await page.getByRole('button', { name: 'Episodes', exact: true }).click();

@@ -2,6 +2,7 @@ import { CastDto } from './cast-dto';
 import { KeywordDto } from './keyword-dto';
 import { MediaCardDto, MediaType } from './media-card.dto';
 import { VideoDto } from './video-dto';
+import { CrewGroupDto } from './crew-dto';
 
 export interface MediaDetailsDto{
   id: number
@@ -21,6 +22,11 @@ export interface MediaDetailsDto{
   originalLanguage: string | null;
   creator: string | null;
   directors: string[];
+  /** Grouped full credits added in S5; optional only for older test fixtures. */
+  crew?: CrewGroupDto[];
+  spokenLanguages?: string[];
+  productionCountries?: string[];
+  imdbId?: string | null;
   cast: CastDto[];
   videos: VideoDto[];
   keywords: KeywordDto[];

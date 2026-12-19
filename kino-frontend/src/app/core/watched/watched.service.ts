@@ -14,6 +14,7 @@ import { WatchlistService } from '../watchlist/watchlist.service';
 export class WatchedService {
   private readonly http = inject(HttpClient);
   private readonly watchlist = inject(WatchlistService);
+  private generation = 0;
   private readonly statesState = signal<ReadonlyMap<string, WatchedState>>(new Map());
 
   readonly states = this.statesState.asReadonly();
@@ -40,16 +41,19 @@ export class WatchedService {
   }
 
   reset(): void {
+    this.generation++;
     this.statesState.set(new Map());
   }
 
   /** Idempotently marks the current target watched, removing it from the watchlist by default. */
   mark(target: PersonalTarget, removeFromWatchlist = true): Observable<PersonalResponseDto> {
+    const generation = this.generation;
     return this.http.put<PersonalResponseDto>(`${environment.apiUrl}/watched`, {
       ...targetBody(target),
       removeFromWatchlist,
     }).pipe(
       tap(response => {
+        if (generation !== this.generation) return;
         this.seed(response.target, response.personal.watched, response.personal.logCount);
         this.watchlist.seed(response.target, response.personal.inWatchlist);
         if (!response.personal.inWatchlist) this.watchlist.loadCount();
@@ -62,11 +66,14 @@ export class WatchedService {
     const params: Record<string, string> = {};
     if (target.seasonNumber != null) params['seasonNumber'] = String(target.seasonNumber);
     if (target.episodeNumber != null) params['episodeNumber'] = String(target.episodeNumber);
+    const generation = this.generation;
     return this.http.delete<void>(
       `${environment.apiUrl}/watched/${target.mediaType}/${target.tmdbId}`,
       { params },
     ).pipe(
-      tap(() => this.seed(target, false, this.logCount(target))),
+      tap(() => {
+        if (generation === this.generation) this.seed(target, false, this.logCount(target));
+      }),
       map(() => undefined),
     );
   }

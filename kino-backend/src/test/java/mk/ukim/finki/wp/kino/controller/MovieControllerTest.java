@@ -1,5 +1,7 @@
 package mk.ukim.finki.wp.kino.controller;
 
+import mk.ukim.finki.wp.kino.dto.api.CrewDto;
+import mk.ukim.finki.wp.kino.dto.api.CrewGroupDto;
 import mk.ukim.finki.wp.kino.dto.api.MediaCardDto;
 import mk.ukim.finki.wp.kino.dto.api.MediaFilterDto;
 import mk.ukim.finki.wp.kino.dto.api.MediaType;
@@ -157,6 +159,17 @@ class MovieControllerTest {
     @Test
     void details_callsMediaDetailsServiceWithId() throws Exception {
         MediaDetailsDto details = TestDataFactory.createMovieDetailsDto();
+        details.setDirectors(List.of("Director One"));
+        details.setCrew(List.of(
+                new CrewGroupDto("Director", List.of(new CrewDto(200L, "Director One", "Director",
+                        "Directing", "/director.jpg"))),
+                new CrewGroupDto("Writer", List.of()),
+                new CrewGroupDto("Creator", List.of()),
+                new CrewGroupDto("Cinematography", List.of()),
+                new CrewGroupDto("Composer", List.of())));
+        details.setSpokenLanguages(List.of("English"));
+        details.setProductionCountries(List.of("United States"));
+        details.setImdbId("tt0137523");
 
         when(mediaDetailsService.getMovieDetails(eq(550L), isNull())).thenReturn(details);
 
@@ -164,7 +177,28 @@ class MovieControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(1))
             .andExpect(jsonPath("$.title").value("Test Movie"))
-            .andExpect(jsonPath("$.mediaType").value("MOVIE"));
+            .andExpect(jsonPath("$.mediaType").value("MOVIE"))
+            .andExpect(jsonPath("$.runtimeMinutes").value(120))
+            .andExpect(jsonPath("$.directors[0]").value("Director One"))
+            .andExpect(jsonPath("$.crew").isArray())
+            .andExpect(jsonPath("$.crew.length()").value(5))
+            .andExpect(jsonPath("$.crew[0].role").value("Director"))
+            .andExpect(jsonPath("$.crew[0].members[0].id").value(200))
+            .andExpect(jsonPath("$.crew[0].members[0].name").value("Director One"))
+            .andExpect(jsonPath("$.crew[0].members[0].job").value("Director"))
+            .andExpect(jsonPath("$.crew[0].members[0].department").value("Directing"))
+            .andExpect(jsonPath("$.crew[0].members[0].profileUrl").value("/director.jpg"))
+            .andExpect(jsonPath("$.crew[1].role").value("Writer"))
+            .andExpect(jsonPath("$.crew[2].role").value("Creator"))
+            .andExpect(jsonPath("$.crew[3].role").value("Cinematography"))
+            .andExpect(jsonPath("$.crew[4].role").value("Composer"))
+            .andExpect(jsonPath("$.spokenLanguages[0]").value("English"))
+            .andExpect(jsonPath("$.productionCountries[0]").value("United States"))
+            .andExpect(jsonPath("$.imdbId").value("tt0137523"))
+            .andExpect(jsonPath("$.runtime").doesNotExist())
+            .andExpect(jsonPath("$.episodeRuntime").doesNotExist())
+            .andExpect(jsonPath("$.directorCredits").doesNotExist())
+            .andExpect(jsonPath("$.creatorCredits").doesNotExist());
 
         verify(mediaDetailsService).getMovieDetails(eq(550L), isNull());
     }

@@ -16,8 +16,9 @@ Known issues, deferred work and follow-ups. Not a commitment — just so nothing
 
 - **H2 does not faithfully enforce owner uniqueness.** The `NULLS NOT DISTINCT` indexes on `watchlist_items`, `favorite_items`, `ratings`, and `watched_items` require real-PostgreSQL verification; H2 only reports them. S4's watched null-key uniqueness was verified on PostgreSQL 18.
 - ✅ **Episode personal state is preloaded.** Season/episode responses now include watchlist, favorite, rating, watched, and logCount state using copied DTOs and batch queries outside the public cache.
-- **Watchlist removal is not optimistic.** An invalidated item stays on screen (button disabled) until the DELETE completes, so a slow request feels unresponsive. Consider optimistic removal with rollback once the list grows.
-- **Personal state does not expose row ids.** Un-favoriting or clearing a rating on a freshly loaded details page makes one extra list request to learn the id (in-session changes already know it). Expose ids on `personal` if this becomes noticeable.
+- **Watchlist-page row removal is not optimistic.** The dedicated Watchlist page keeps an invalidated row on screen (button disabled) until DELETE completes. Shared detail/poster toggles now use optimistic updates with full rollback.
+- ✅ **Batch personal state exposes row ids.** `POST /api/personal/batch` returns watchlist/favorite/rating ids with authoritative state, so detail, episode and poster removals no longer walk list pages.
+- **Community aggregates are uncached.** This keeps histograms fresh, but rating/favorite target-leading indexes and query plans should be reviewed with real data before Phase 5 scale work; no S5 migration was added.
 - **Review section shows one page.** The API pages at 20 entries per title; the UI renders the first page only. Add "load more" when titles routinely exceed that.
 - **Watchlist snapshot has no genres.** The page can sort by rating/date/title but cannot filter by genre/year; genres would need a column (or a TMDB hop) on save.
 - **Saving people** is not supported (no `PERSON` item type); decide whether "saved people" is a list or part of profiles before adding it.
@@ -32,4 +33,4 @@ Known issues, deferred work and follow-ups. Not a commitment — just so nothing
 
 ## Docs
 
-- [ROADMAP.md](../ROADMAP.md) and the [Phase 3.5 execution plan](phase-3.5-ux-overhaul.md) are current through S4. S5–S7 remain open; full Profile Watched/Diary presentation is intentionally S6, not an S4 omission.
+- [ROADMAP.md](../ROADMAP.md) and the [Phase 3.5 execution plan](phase-3.5-ux-overhaul.md) are current through S5. S6–S7 remain open; full Profile Watched/Diary presentation is intentionally S6.

@@ -1,4 +1,4 @@
-<div class="rating flex flex-wrap items-center" role="group" [attr.aria-label]="'Your rating: ' + label()" (mouseleave)="leave()">
+<div class="rating flex flex-wrap items-center" role="group" [attr.aria-label]="'Your rating: ' + label()" [attr.aria-disabled]="disabled || busy()" (mouseleave)="leave()">
   @for (star of stars; track star) {
     <span class="star relative inline-block h-12 w-12 text-4xl leading-none" [style.--fill.%]="starFill(star) * 100">
       <span class="glyph absolute inset-0 flex items-center justify-center" aria-hidden="true">★</span>
@@ -6,9 +6,10 @@
         @if (half.star === star) {
           <button
             type="button"
-            class="hit {{ half.side }} absolute top-0 bottom-0 z-20 w-1/2 cursor-pointer border-0 bg-transparent p-0 focus-visible:z-30 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+            class="hit {{ half.side }} absolute top-0 bottom-0 z-20 w-1/2 cursor-pointer border-0 bg-transparent p-0 focus-visible:z-30 focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:cursor-not-allowed"
             [attr.aria-label]="'Rate ' + (half.value / 2) + ' stars'"
             [attr.aria-pressed]="score() === half.value"
+            [disabled]="disabled || busy()"
             (mouseenter)="preview(half.value)"
             (focus)="preview(half.value)"
             (click)="select(half.value)"
@@ -17,7 +18,15 @@
       }
     </span>
   }
-  <span class="label ml-2 min-w-24 text-sm font-medium text-gray-300">{{ label() }}</span>
+  <button
+    type="button"
+    class="clear-rating ml-1 inline-flex h-11 w-11 items-center justify-center rounded-full text-xl text-gray-400 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 disabled:cursor-not-allowed disabled:opacity-30"
+    aria-label="Clear your rating"
+    title="Clear rating"
+    [disabled]="disabled || busy() || score() == null"
+    (click)="clear()"
+  ><span aria-hidden="true">×</span></button>
+  <span class="label ml-1 min-w-20 text-sm font-medium text-gray-300">{{ label() }}</span>
 </div>
 @if (error()) {
   <p class="rating-error mt-1 max-w-md text-xs leading-relaxed text-rose-300" role="alert">{{ error() }}</p>

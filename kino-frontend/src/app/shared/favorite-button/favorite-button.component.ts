@@ -1,68 +1,50 @@
-import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { Router } from '@angular/router';
-import { Observable } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
-import { FavoriteService } from '../../core/favorites/favorite.service';
 import { describeError } from '../../core/forms/describe-error';
 import { PersonalTarget } from '../../core/models/personal.models';
+import { PersonalState } from '../../core/models/watchlist.models';
+import { PersonalService } from '../../core/personal/personal.service';
+import { PersonalActionsService } from '../../core/personal/personal-actions.service';
 
-/**
- * Heart toggle for one title. Mirrors the watchlist button: optimistic flip,
- * revert on error, anonymous visitors sent to sign in and brought back.
- */
+/** Heart toggle backed by the same keyed state as detail panels and poster cards. */
 @Component({
   selector: 'app-favorite-button',
   imports: [NgClass],
   templateUrl: './favorite-button.component.html',
   styleUrl: './favorite-button.component.css',
 })
-export class FavoriteButtonComponent implements OnInit {
+export class FavoriteButtonComponent {
   @Input({ required: true }) target!: PersonalTarget;
   @Input() initialFavorite = false;
   @Input() compact = false;
+  @Input() disabled = false;
+  @Output() changed = new EventEmitter<Partial<PersonalState>>();
 
   private readonly auth = inject(AuthService);
-  private readonly favorites = inject(FavoriteService);
+  private readonly personal = inject(PersonalService);
+  private readonly actions = inject(PersonalActionsService);
   private readonly router = inject(Router);
 
-  readonly favorite = signal(false);
-  readonly busy = signal(false);
+  readonly favorite = computed(() => {
+    if (!this.target) return this.initialFavorite;
+    return this.personal.state(this.target)?.favorite ?? this.initialFavorite;
+  });
+  readonly busy = computed(() => this.target ? this.actions.isPending(this.target) : false);
   readonly error = signal('');
-
-  ngOnInit(): void {
-    this.favorite.set(this.initialFavorite);
-    if (this.initialFavorite) {
-      this.favorites.seed(this.target, true);
-    }
-  }
 
   toggle(): void {
     if (!this.auth.isAuthenticated()) {
       void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
       return;
     }
-    if (this.busy()) return;
+    if (this.disabled || this.busy()) return;
 
-    const next = !this.favorite();
     this.error.set('');
-    this.busy.set(true);
-    this.favorite.set(next);
-
-    const request: Observable<unknown> = next
-      ? this.favorites.add(this.target)
-      : this.favorites.remove(this.target);
-
-    request.subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.favorites.loadCount();
-      },
-      error: (error: unknown) => {
-        this.busy.set(false);
-        this.favorite.set(!next);
-        this.error.set(describeError(error, 'Could not update your favorites. Please try again.'));
-      },
+    this.actions.toggleFavorite(this.target).subscribe({
+      next: () => this.changed.emit({ favorite: this.favorite() }),
+      error: (error: unknown) => this.error.set(describeError(error, 'Could not update your favorites. Please try again.')),
     });
   }
 

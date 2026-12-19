@@ -9,11 +9,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface ReviewRepository extends JpaRepository<Review, Long> {
     String PUBLIC_REVIEW = "mk.ukim.finki.wp.kino.user.entity.ReviewEntryType.REVIEW";
+    String WATCH_ENTRY = "mk.ukim.finki.wp.kino.user.entity.ReviewEntryType.WATCH";
 
     @Query("select r from Review r where r.itemType = :itemType and r.tmdbId = :tmdbId " +
             "and (r.seasonNumber = :seasonNumber or (r.seasonNumber is null and :seasonNumber is null)) " +
@@ -61,4 +63,16 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     List<Review> findByUserIdAndItemTypeAndTmdbIdAndSeasonNumber(
             Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber);
+
+    /** Both public reviews and private WATCH rows are diary events for aggregate/personal counts. */
+    @Query("select count(r) from Review r where r.itemType = :itemType and r.tmdbId = :tmdbId " +
+            "and r.seasonNumber is null and r.episodeNumber is null " +
+            "and (r.entryType = " + PUBLIC_REVIEW + " or r.entryType = " + WATCH_ENTRY + ")")
+    long countDiaryByTarget(@Param("itemType") MediaItemType itemType, @Param("tmdbId") Long tmdbId);
+
+    @Query("select r from Review r where r.user.id = :userId and r.tmdbId in :tmdbIds " +
+            "and (r.entryType = " + PUBLIC_REVIEW + " or r.entryType = " + WATCH_ENTRY + ") " +
+            "order by r.id asc")
+    List<Review> findDiaryByUserIdAndTmdbIdIn(@Param("userId") Long userId,
+                                              @Param("tmdbIds") Collection<Long> tmdbIds);
 }

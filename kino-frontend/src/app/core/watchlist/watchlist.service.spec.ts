@@ -111,7 +111,7 @@ describe('WatchlistService', () => {
     expect(service.isSaved(target)).toBe(false);
   });
 
-  it('an unfiltered first page replaces stale saved keys from a previous list', async () => {
+  it('an unfiltered page preserves valid keys hydrated outside that page', async () => {
     service.seed({ mediaType: 'TV', tmdbId: 99 }, true, 1);
 
     const listed = firstValueFrom(service.list());
@@ -119,7 +119,7 @@ describe('WatchlistService', () => {
       .flush({ page: 1, totalPages: 1, items: [movie], totalResults: 1 });
     await listed;
 
-    expect(service.isSaved({ mediaType: 'TV', tmdbId: 99 })).toBe(false);
+    expect(service.isSaved({ mediaType: 'TV', tmdbId: 99 })).toBe(true);
     expect(service.isSaved({ mediaType: 'MOVIE', tmdbId: 550 })).toBe(true);
   });
 

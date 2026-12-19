@@ -24,7 +24,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
  *       actuator health endpoints are public;</li>
  *   <li>anonymous GET requests may read movies, TV (including seasons and episodes), search,
  *       people, the exact landing endpoint {@code /api/home/landing}, and the exact
- *       title-review collection {@code /api/reviews};</li>
+ *       title-review collection {@code /api/reviews}, and exact ratings summaries;</li>
  *   <li>every other {@code /api/**} endpoint requires a valid access token, including private
  *       review routes and all writes;</li>
  *   <li>anything else is denied.</li>
@@ -79,6 +79,7 @@ public class SecurityConfig {
                         .requestMatchers(PUBLIC_OTHER_ENDPOINTS).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/reviews/recent").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/reviews").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/ratings/*/*/summary").permitAll()
                         .requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS).permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())

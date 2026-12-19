@@ -37,6 +37,13 @@
         <p class="season-overview rounded-xl border border-white/8 bg-white/[0.03] p-4 text-sm leading-relaxed text-gray-400">{{ season.overview }}</p>
       }
 
+      @if (hydrationError(); as actionError) {
+        <div class="flex flex-wrap items-center gap-3 rounded-xl border border-rose-500/20 bg-rose-500/10 p-3 text-xs text-rose-200" role="alert">
+          <span class="mr-auto">{{ actionError }}</span>
+          <button type="button" class="btn-secondary px-3 py-1" (click)="retryHydration()">Retry actions</button>
+        </div>
+      }
+
       @if (season.episodes.length > 0) {
         <ol class="episode-list space-y-4">
           @for (episode of season.episodes; track episode.episodeNumber) {
@@ -83,23 +90,27 @@
                   <div class="episode-actions mt-4 flex flex-wrap items-center gap-3 border-t border-white/8 pt-4">
                     <app-watched-button
                       [compact]="true"
+                      [disabled]="!isHydrated(episode)"
                       [target]="episodeTarget(episode)"
                       [initialWatched]="episode.personal?.watched ?? false"
                       [initialLogCount]="episode.personal?.logCount ?? 0"
                       (changed)="patchEpisodePersonal(episode, $event)"
                     />
-                    <button type="button" class="btn-ghost px-2 text-xs" (click)="openEpisodeLog(episode)">Review or log...</button>
+                    <button type="button" class="btn-ghost px-2 text-xs" [disabled]="!isHydrated(episode) || isBusy(episode)" (click)="openEpisodeLog(episode)">Review or log...</button>
                     <app-watchlist-button
                       [compact]="true"
+                      [disabled]="!isHydrated(episode)"
                       [target]="episodeTarget(episode)"
                       [initialSaved]="isEpisodeSaved(episode)"
                     />
                     <app-favorite-button
                       [compact]="true"
+                      [disabled]="!isHydrated(episode)"
                       [target]="episodeTarget(episode)"
                       [initialFavorite]="isEpisodeFavorite(episode)"
                     />
                     <app-star-rating
+                      [disabled]="!isHydrated(episode)"
                       [target]="episodeTarget(episode)"
                       [initialScore]="episodeScore(episode)"
                       (ratingChanged)="onEpisodeRatingChanged(episode, $event)"

@@ -4,8 +4,11 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.Setter;
 import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbCreatorDto;
+import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbExternalIdsDto;
 import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbGenreDto;
+import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbProductionCountryDto;
 import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbSeasonDto;
+import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbSpokenLanguageDto;
 
 import java.util.List;
 
@@ -32,6 +35,12 @@ public class TmdbTvDetailsDto {
     private List<TmdbGenreDto> genres;
     @JsonProperty("created_by")
     private List<TmdbCreatorDto> createdBy;
+    @JsonProperty("external_ids")
+    private TmdbExternalIdsDto externalIds;
+    @JsonProperty("spoken_languages")
+    private List<TmdbSpokenLanguageDto> spokenLanguages;
+    @JsonProperty("production_countries")
+    private List<TmdbProductionCountryDto> productionCountries;
     @JsonProperty("number_of_seasons")
     private Integer numberOfSeasons;
     @JsonProperty("number_of_episodes")

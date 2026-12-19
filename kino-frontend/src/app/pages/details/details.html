@@ -2,179 +2,143 @@
   <app-skeleton-loader variant="detail" />
 } @else if (error) {
   <div class="error container-page py-10">
-    <app-empty-state title="Unable to load details" [message]="error" actionLabel="Retry" actionClass="retry-btn" icon="error" (action)="load()" />
+    <app-empty-state title="Unable to load details" [message]="error" actionLabel="Retry" actionClass="retry-btn" icon="error" (action)="load(true)" />
   </div>
 } @else if (data; as media) {
-  <section
-    class="hero relative overflow-hidden bg-[#141923]"
-    [class.no-backdrop]="!heroBackdropUrl"
-    aria-labelledby="details-title"
-  >
-    @if (heroBackdropUrl; as backdropUrl) {
-      <img class="absolute inset-0 h-full w-full object-cover object-center" [src]="backdropUrl" alt="" aria-hidden="true" loading="eager" fetchpriority="high" />
-    }
-    <div class="absolute inset-0 bg-[linear-gradient(90deg,rgba(11,14,20,0.99)_0%,rgba(11,14,20,0.9)_42%,rgba(11,14,20,0.42)_100%)]" aria-hidden="true"></div>
-    <div class="absolute inset-0 bg-[linear-gradient(0deg,#0B0E14_0%,rgba(11,14,20,0.92)_18%,rgba(11,14,20,0.12)_72%,rgba(11,14,20,0.35)_100%)]" aria-hidden="true"></div>
+  <section class="detail-hero" [class.no-backdrop]="!heroBackdropUrl" aria-labelledby="details-title">
+    <div class="backdrop" aria-hidden="true">
+      @if (heroBackdropUrl; as backdropUrl) {
+        <img [src]="backdropUrl" alt="" loading="eager" fetchpriority="high" />
+      }
+      <div class="backdrop-radial"></div>
+      <div class="backdrop-bottom"></div>
+    </div>
 
-    <div class="overlay container-page relative z-10 grid gap-8 py-10 md:grid-cols-[280px_1fr] md:py-16 lg:grid-cols-[320px_1fr] lg:gap-12">
-      <img
-        class="poster aspect-[2/3] w-40 rounded-xl border border-white/10 bg-[#1D2432] object-cover shadow-2xl shadow-black/40 md:w-full"
-        [src]="media.posterUrl || 'assets/no-poster.png'"
-        [alt]="media.title"
-        loading="lazy"
-      />
+    <div class="detail-grid container-page">
+      <aside class="left-column" aria-label="Poster and community stats">
+        <img
+          class="detail-poster aspect-[2/3] w-full rounded-xl border border-white/10 bg-[#1D2432] object-cover shadow-2xl shadow-black/50"
+          [src]="media.posterUrl || 'assets/no-poster.png'"
+          [alt]="media.title + ' poster'"
+        />
+        <div class="community-stats mt-4 grid grid-cols-3 gap-2 text-center" aria-label="Kino community statistics">
+          <div class="stat" title="Diary entries for this exact title">
+            <svg class="mx-auto h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.75" /></svg>
+            <strong>{{ summaryState().data?.totalWatches ?? '—' }}</strong>
+            <span>Watches</span>
+          </div>
+          <div class="stat" title="Current Likes for this exact title">
+            <span class="text-lg leading-none text-rose-300" aria-hidden="true">♥</span>
+            <strong>{{ summaryState().data?.totalLikes ?? '—' }}</strong>
+            <span>Likes</span>
+          </div>
+          <div class="stat opacity-45" title="Custom lists are coming in Phase 4">
+            <span class="text-lg leading-none" aria-hidden="true">≡</span>
+            <strong>—</strong>
+            <span>Lists · P4</span>
+          </div>
+        </div>
+        <button type="button" class="btn-secondary mt-4 flex w-full justify-center" [disabled]="!trailerKey" (click)="watchTrailer()">
+          <svg class="mr-2 h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.5 4.75c0-.9.98-1.45 1.75-1L15.5 8.9a1.15 1.15 0 0 1 0 2l-7.25 5.15c-.77.45-1.75-.1-1.75-1V4.75Z" /></svg>
+          {{ trailerKey ? 'Watch Trailer' : 'No trailer available' }}
+        </button>
+      </aside>
 
-      <div class="info flex min-w-0 flex-col justify-center">
-        <p class="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-violet-300">{{ media.mediaType === 'MOVIE' ? 'Film' : 'TV Show' }} Details</p>
-        <h1 id="details-title" class="text-3xl font-extrabold tracking-tight text-white md:text-5xl">{{ media.title }}</h1>
+      <header class="center-header min-w-0">
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-300">{{ media.mediaType === 'MOVIE' ? 'Film' : 'TV Show' }}</p>
+        <h1 id="details-title" class="mt-2 text-4xl font-extrabold tracking-tight text-white md:text-5xl">
+          {{ media.title }}
+          @if (media.date) {<span class="ml-2 align-middle text-2xl font-medium text-gray-400">{{ formatYear(media.date) }}</span>}
+        </h1>
 
-        @if (media.tagline) {
-          <p class="tagline mt-3 text-base font-medium text-gray-400 italic md:text-lg">{{ media.tagline }}</p>
-        }
-
-        <div class="meta mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-medium text-gray-300">
-          @if (media.rating != null) {
-            <span class="inline-flex items-center gap-1.5 text-amber-400"><span aria-hidden="true">★</span>{{ formatRating(media.rating) }}</span>
-            <span class="text-gray-600" aria-hidden="true">·</span>
+        <div class="byline mt-3 space-y-1 text-sm text-gray-400">
+          @if (credits('Director').length) {
+            <p>Directed by
+              @for (person of credits('Director'); track person.id; let last = $last) {
+                <a class="credit-link" [routerLink]="['/person', person.id]">{{ person.name }}</a>@if (!last) {<span>, </span>}
+              }
+            </p>
+          } @else if (media.directors.length) {
+            <p>Directed by {{ media.directors.join(', ') }}</p>
           }
-          @if (media.date) {
-            <time [attr.datetime]="media.date">{{ formatYear(media.date) }}</time>
-            @if (media.runtimeMinutes != null) {
-              <span class="text-gray-600" aria-hidden="true">·</span>
-            }
-          }
-          @if (media.runtimeMinutes != null) {
-            <span>{{ media.runtimeMinutes }} min</span>
+          @if (credits('Creator').length) {
+            <p>Created by
+              @for (person of credits('Creator'); track person.id; let last = $last) {
+                <a class="credit-link" [routerLink]="['/person', person.id]">{{ person.name }}</a>@if (!last) {<span>, </span>}
+              }
+            </p>
+          } @else if (media.creator) {
+            <p>Created by {{ media.creator }}</p>
           }
         </div>
 
-        @if (media.overview) {
-          <p class="overview mt-5 max-w-3xl text-sm leading-relaxed text-gray-300 md:text-base">{{ media.overview }}</p>
-        }
+        @if (media.tagline) {<p class="tagline mt-4 text-lg text-gray-400 italic">{{ media.tagline }}</p>}
+        @if (media.overview) {<p class="overview mt-4 max-w-3xl text-sm leading-7 text-gray-300 md:text-base">{{ media.overview }}</p>}
 
-        @if (media.genres.length) {
-          <div class="genres mt-5 flex flex-wrap gap-2">
-            @for (genre of media.genres; track genre) {
-              <span class="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-gray-300 backdrop-blur-sm">{{ genre }}</span>
-            }
-          </div>
-        }
-
-        <div class="actions mt-7 flex flex-wrap items-start gap-3">
-          @if (isAuthenticated()) {
-            <app-watched-button
-              [target]="targetForMedia(media)"
-              [initialWatched]="media.personal?.watched ?? false"
-              [initialLogCount]="media.personal?.logCount ?? 0"
-              (changed)="patchPersonal($event)"
-            />
-            <button type="button" class="btn-secondary" (click)="openLog()">Review or log...</button>
-            <app-watchlist-button
-              [target]="media.mediaType === 'MOVIE'
-                ? { mediaType: 'MOVIE', tmdbId: media.id }
-                : { mediaType: 'TV', tmdbId: media.id }"
-              [initialSaved]="media.personal?.inWatchlist ?? false"
-            />
-            <app-favorite-button
-              [target]="media.mediaType === 'MOVIE'
-                ? { mediaType: 'MOVIE', tmdbId: media.id }
-                : { mediaType: 'TV', tmdbId: media.id }"
-              [initialFavorite]="media.personal?.favorite ?? false"
-            />
+        <div class="compact-meta mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium text-gray-400">
+          @if (media.date) {<time [attr.datetime]="media.date">{{ formatYear(media.date) }}</time>}
+          @if (formatRuntime(media.runtimeMinutes, media.mediaType); as runtime) {
+            @if (runtime) {<span>{{ runtime }}</span>}
           }
-          @if (trailerKey) {
-            <button type="button" class="btn-secondary" (click)="watchTrailer()">
-              <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.5 4.75c0-.9.98-1.45 1.75-1L15.5 8.9a1.15 1.15 0 0 1 0 2l-7.25 5.15c-.77.45-1.75-.1-1.75-1V4.75Z" /></svg>
-              Watch Trailer
-            </button>
-          }
+          @if (media.rating != null) {<span class="text-amber-400">★ {{ formatRating(media.rating) }} <span class="text-gray-500">TMDB</span></span>}
         </div>
+      </header>
 
-        @if (isAuthenticated()) {
-          <div class="rate-row mt-6 flex w-fit max-w-full flex-col items-start gap-2 rounded-xl border border-white/8 bg-[#141923]/80 p-4 backdrop-blur-md sm:flex-row sm:items-center sm:gap-4">
-            <span class="rate-label text-sm font-semibold text-gray-300">Your rating</span>
-            <app-star-rating
-              [target]="media.mediaType === 'MOVIE'
-                ? { mediaType: 'MOVIE', tmdbId: media.id }
-                : { mediaType: 'TV', tmdbId: media.id }"
-              [initialScore]="media.personal?.rating ?? null"
-              (ratingChanged)="onRatingChanged($event)"
-            />
-          </div>
-        } @else {
-          <div class="guest-actions mt-6 max-w-xl rounded-xl border border-white/10 bg-[#141923]/80 p-4 backdrop-blur-md">
-            <p class="text-sm text-gray-300">Sign in to save, rate and review this title.</p>
-            <div class="mt-3 flex flex-wrap gap-2">
-              <a routerLink="/login" [queryParams]="{ returnUrl: returnUrl }" class="btn-primary">Sign In</a>
-              <a routerLink="/register" [queryParams]="{ returnUrl: returnUrl }" class="btn-secondary">Create Account</a>
-            </div>
-          </div>
+      <main class="center-column min-w-0 space-y-10">
+        <app-detail-metadata-tabs [media]="media" />
+
+        @if (media.mediaType === 'TV') {
+          <app-season-episode-guide
+            [tvId]="media.id"
+            [showTitle]="media.title"
+            [initialSeasonNumber]="initialSeasonNumber"
+            [initialEpisodeNumber]="initialEpisodeNumber"
+          />
         }
 
-        <div class="mt-5 space-y-1.5 text-sm text-gray-400">
-          @if (media.creator) {
-            <p><strong class="font-semibold text-gray-200">Creator:</strong> {{ media.creator }}</p>
-          }
-          @if (media.directors.length) {
-            <p><strong class="font-semibold text-gray-200">Director:</strong> {{ media.directors.join(', ') }}</p>
-          }
-        </div>
+        <app-review-section
+          [target]="targetForMedia(media)"
+          [snapshot]="snapshotForMedia(media)"
+          [personal]="media.personal ?? null"
+          (mutated)="onReviewsMutated()"
+        />
+
+        @if (media.videos.length) {
+          <app-video-section [videos]="media.videos" (playVideo)="onPlayVideo($event)" />
+        }
+
+        @if (media.recommendations.length) {
+          <section class="recommendations">
+            <app-media-carousel title="More Like This" [items]="media.recommendations" />
+          </section>
+        }
+      </main>
+
+      <div class="action-column min-w-0">
+        <app-detail-action-panel
+          [target]="targetForMedia(media)"
+          [snapshot]="snapshotForMedia(media)"
+          [initialPersonal]="media.personal ?? null"
+          [returnUrl]="returnUrl"
+          [shareUrl]="shareUrl(media)"
+          (changed)="onPersonalChanged($event)"
+          (retryHydration)="retryHydration($event)"
+        />
+      </div>
+
+      <div class="histogram-column min-w-0">
+        <app-ratings-histogram
+          [summary]="summaryState().data"
+          [loading]="summaryState().loading"
+          [error]="summaryState().error"
+          (retry)="retrySummary()"
+        />
+        @if (media.mediaType === 'TV') {
+          <p class="mt-2 text-[11px] leading-relaxed text-gray-500">Show-level activity only. Episode ratings, Likes and diary entries are tracked separately.</p>
+        }
       </div>
     </div>
   </section>
-
-  <div class="container-page space-y-10 py-10 md:space-y-12 md:py-12">
-    @if (media.cast.length) {
-      <section class="cast space-y-4" aria-labelledby="cast-title">
-        <h2 id="cast-title" class="text-lg font-semibold tracking-tight text-gray-100 md:text-xl">Cast</h2>
-        <div #castRow class="cast-row scrollbar-none flex snap-x gap-4 overflow-x-auto pb-2">
-          @for (person of media.cast; track person.id) {
-            <a [routerLink]="['/person', person.id]" class="cast-card group w-36 min-w-36 snap-start overflow-hidden rounded-xl border border-white/8 bg-[#141923] transition duration-300 hover:-translate-y-1 hover:border-violet-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 sm:w-40 sm:min-w-40">
-              @if (person.profileUrl) {
-                <img class="aspect-[2/3] w-full object-cover transition-transform duration-300 group-hover:scale-105" [src]="person.profileUrl" [alt]="person.name" loading="lazy" />
-              } @else {
-                <div class="no-profile flex aspect-[2/3] w-full items-center justify-center bg-[#1D2432] text-xs text-gray-400">No Image</div>
-              }
-              <div class="p-3">
-                <div class="truncate text-sm font-semibold text-[#F3F4F6]" [attr.title]="person.name">{{ person.name }}</div>
-                <small class="mt-1 line-clamp-2 min-h-8 text-xs leading-4 text-[#9CA3AF]">{{ person.character }}</small>
-              </div>
-            </a>
-          }
-        </div>
-        <app-carousel-scrollbar [target]="castRow" label="Cast" />
-      </section>
-    }
-
-    @if (media.videos.length) {
-      <app-video-section [videos]="media.videos" (playVideo)="onPlayVideo($event)" />
-    }
-
-    @if (media.mediaType === 'TV') {
-      <app-season-episode-guide
-        [tvId]="media.id"
-        [showTitle]="media.title"
-        [initialSeasonNumber]="initialSeasonNumber"
-        [initialEpisodeNumber]="initialEpisodeNumber"
-      />
-    }
-
-    @if (media.keywords.length) {
-      <app-keyword-section [keywords]="media.keywords" />
-    }
-
-    <app-review-section
-      [target]="targetForMedia(media)"
-      [snapshot]="snapshotForMedia(media)"
-      [personal]="media.personal ?? null"
-    />
-
-    @if (media.recommendations.length) {
-      <section class="recommendations">
-        <app-media-carousel title="More Like This" [items]="media.recommendations" />
-      </section>
-    }
-  </div>
 
   <app-trailer-modal [videoKey]="selectedVideoKey" (close)="onCloseModal()" />
 }

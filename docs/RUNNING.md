@@ -92,7 +92,9 @@ cd kino-backend && KINO_JWT_SECRET=$(openssl rand -base64 48) ./mvnw spring-boot
 
 CI performs the empty-database boot twice. S4 also verified a populated V1–V5 → V6 upgrade on PostgreSQL
 18, including backfill deduplication, metadata fallback, legacy `REVIEW` rows, null-key uniqueness, and a
-second boot. Use a separate disposable database for upgrade tests; do not wipe a development volume.
+second boot. S5 subsequently passed its eight summary/batch integration tests on a separate disposable
+PostgreSQL 18 database and a fresh V1–V6 Flyway boot with Hibernate validation. Use a separate disposable
+database for upgrade tests; do not wipe a development volume.
 
 Frontend:
 

@@ -1,6 +1,12 @@
-<section class="reviews space-y-5">
+<section class="reviews space-y-5" aria-labelledby="recent-reviews-title">
+  <div class="rounded-xl border border-dashed border-white/10 bg-white/[0.02] p-4" data-phase4-hook="reviews-from-friends">
+    <p class="text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-600">Phase 4 hook</p>
+    <h2 class="mt-1 text-sm font-semibold text-gray-500">Reviews from Friends</h2>
+    <p class="mt-1 text-xs text-gray-600">A future space for reviews from people you follow.</p>
+  </div>
+
   <header class="reviews-head flex flex-wrap items-end justify-between gap-3">
-    <h2 class="text-lg font-semibold tracking-tight text-gray-100 md:text-xl">Reviews</h2>
+    <h2 id="recent-reviews-title" class="text-lg font-semibold tracking-tight text-gray-100 md:text-xl">Recent Reviews</h2>
     @if (totalResults() > 0) {
       <span class="reviews-count text-sm text-gray-400">
         {{ totalResults() }} {{ totalResults() === 1 ? 'entry' : 'entries' }}
@@ -11,16 +17,8 @@
     }
   </header>
 
-  @if (!writing()) {
-    @if (isAuthenticated()) {
-      <button type="button" class="write-btn btn-primary" (click)="startNew()">Review or log...</button>
-    } @else {
-      <div class="guest-review-cta flex flex-wrap items-center gap-3 rounded-xl border border-white/8 bg-white/[0.03] p-4">
-        <p class="mr-auto text-sm text-gray-400">Sign in to write a review.</p>
-        <a routerLink="/login" [queryParams]="{ returnUrl: returnUrl }" class="btn-primary">Sign In</a>
-        <a routerLink="/register" [queryParams]="{ returnUrl: returnUrl }" class="btn-ghost">Create Account</a>
-      </div>
-    }
+  @if (!writing() && isAuthenticated()) {
+    <button type="button" class="write-btn btn-primary" [disabled]="actionPending()" (click)="startNew()">Review or log...</button>
   }
 
   @if (writing() && editingId() != null) {
@@ -97,23 +95,23 @@
         <li class="review surface-card p-4 transition-colors md:p-5" [class.mine]="isAuthenticated() && review.mine">
           <div class="review-head flex flex-wrap items-center gap-2">
             <span class="avatar flex h-9 w-9 items-center justify-center rounded-full border border-violet-400/20 bg-violet-500/15 text-sm font-bold text-violet-200" aria-hidden="true">{{ review.authorDisplayName.charAt(0).toUpperCase() }}</span>
-            <span class="author text-sm font-semibold text-gray-100">{{ review.authorDisplayName }}</span>
+            <span class="author text-sm font-semibold text-gray-100">Review by {{ review.authorDisplayName }}</span>
             @if (isAuthenticated() && review.mine) {
               <span class="badge rounded-full bg-violet-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-300">You</span>
             }
             @if (review.rewatch) {
-              <span class="badge rewatch rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300">Rewatch</span>
+              <span class="badge rewatch rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300"><span aria-hidden="true">↻</span> Rewatch</span>
             }
             <span class="spacer flex-1"></span>
-            <time class="watched text-xs text-gray-400" [attr.datetime]="review.watchedOn">{{ review.watchedOn }}</time>
+            <time class="watched text-xs text-gray-400" [attr.datetime]="review.watchedOn">Watched {{ formatWatchedDate(review.watchedOn) }}</time>
           </div>
 
-          @if (review.score !== null) {
-            <div class="review-stars mt-3 flex items-center" [attr.aria-label]="displayStars(review.score)">
+          @if (review.score !== null || review.ratingStars != null) {
+            <div class="review-stars mt-3 flex items-center" role="img" [attr.aria-label]="displayStarValue(reviewStars(review)) + ' stars'">
               @for (star of stars; track star) {
-                <span class="star relative inline-block h-6 w-6 text-xl leading-none" [style.--fill]="starFill(review.score, star)" aria-hidden="true">★</span>
+                <span class="star relative inline-block h-6 w-6 text-xl leading-none" [style.--fill]="starFillValue(reviewStars(review), star)" aria-hidden="true">★</span>
               }
-              <span class="score-value ml-2 text-xs font-semibold text-amber-400">{{ displayStars(review.score) }}</span>
+              <span class="score-value ml-2 text-xs font-semibold text-amber-400">{{ displayStarValue(reviewStars(review)) }}</span>
             </div>
           }
 
@@ -121,8 +119,8 @@
 
           @if (isAuthenticated() && review.mine) {
             <div class="review-actions mt-4 flex gap-2 border-t border-white/8 pt-3">
-              <button type="button" class="ghost btn-ghost" (click)="startEdit(review)">Edit</button>
-              <button type="button" class="ghost danger btn-ghost text-rose-300 hover:bg-rose-500/10 hover:text-rose-200" (click)="remove(review)">Delete</button>
+              <button type="button" class="ghost btn-ghost" [disabled]="actionPending()" (click)="startEdit(review)">Edit</button>
+              <button type="button" class="ghost danger btn-ghost text-rose-300 hover:bg-rose-500/10 hover:text-rose-200" [disabled]="actionPending()" (click)="remove(review)">Delete</button>
             </div>
           }
         </li>

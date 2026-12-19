@@ -10,8 +10,10 @@ export interface ReviewDto {
   authorId: number | null;
   authorDisplayName: string;
   body: string;
-  /** Optional 1–10 score. */
+  /** Optional 1–10 score retained for edit forms and compatibility. */
   score: number | null;
+  /** Optional display-ready 0.5–5.0 score added in S5. */
+  ratingStars?: number | null;
   /** The date the title was watched (YYYY-MM-DD). */
   watchedOn: string;
   rewatch: boolean;

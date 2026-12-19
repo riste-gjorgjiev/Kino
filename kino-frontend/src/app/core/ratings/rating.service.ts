@@ -1,10 +1,9 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map, switchMap, tap } from 'rxjs';
+import { Observable, map, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { RatingEntryDto, PersonalTarget, personalKey } from '../models/personal.models';
-import { targetBody, targetOfEntry } from '../favorites/favorite.service';
-import { PagedResponseDto } from '../models/paged-response.dto';
+import { targetBody } from '../favorites/favorite.service';
 import { WatchedService } from '../watched/watched.service';
 import { WatchlistService } from '../watchlist/watchlist.service';
 
@@ -18,6 +17,7 @@ export class RatingService {
   private readonly watched = inject(WatchedService);
   private readonly watchlist = inject(WatchlistService);
 
+  private generation = 0;
   private readonly scores = signal<ReadonlyMap<string, number>>(new Map());
   private readonly ids = signal<ReadonlyMap<string, number>>(new Map());
 
@@ -42,6 +42,7 @@ export class RatingService {
   }
 
   reset(): void {
+    this.generation++;
     this.scores.set(new Map());
     this.ids.set(new Map());
   }
@@ -49,9 +50,11 @@ export class RatingService {
   /** Upserts a score (1–10). */
   rate(target: PersonalTarget, score: number): Observable<RatingEntryDto> {
     const body = { ...targetBody(target), score };
+    const generation = this.generation;
     return this.http
       .put<RatingEntryDto>(`${environment.apiUrl}/ratings`, body)
       .pipe(tap(entry => {
+        if (generation !== this.generation) return;
         this.seed(target, entry.score, entry.id);
         // PUT /api/ratings guarantees these side effects in the same backend transaction.
         this.watched.seed(target, true, this.watched.logCount(target));
@@ -59,44 +62,19 @@ export class RatingService {
       }));
   }
 
-  /**
-   * Removes the rating. The id is known for anything rated this session; otherwise
-   * the rating list is fetched once to find it (a reload, or seeded from details).
-   */
+  /** Clears a rating using the id supplied by details or batch hydration. */
   clear(target: PersonalTarget): Observable<void> {
     const id = this.ids().get(personalKey(target));
-    if (id != null) {
-      return this.deleteById(id, target);
+    if (id == null) {
+      return throwError(() => new Error('Rating id is unknown; hydrate the target first'));
     }
-    return this.fetchAll(1).pipe(switchMap(() => this.clear(target)));
-  }
-
-  private deleteById(id: number, target: PersonalTarget): Observable<void> {
+    const generation = this.generation;
     return this.http
       .delete<void>(`${environment.apiUrl}/ratings/${id}`)
       .pipe(
-        tap(() => this.seed(target, null)),
-        map(() => undefined),
-      );
-  }
-
-  private fetchAll(page: number): Observable<void> {
-    return this.http
-      .get<PagedResponseDto<RatingEntryDto>>(`${environment.apiUrl}/ratings`, { params: { page: String(page) } })
-      .pipe(
-        tap(response => {
-          for (const entry of response.items) {
-            this.seed(targetOfEntry(entry), entry.score, entry.id);
-          }
+        tap(() => {
+          if (generation === this.generation) this.seed(target, null);
         }),
-        switchMap(response =>
-          page < response.totalPages
-            ? this.fetchAll(page + 1)
-            : new Observable<void>(subscriber => {
-                subscriber.next();
-                subscriber.complete();
-              }),
-        ),
         map(() => undefined),
       );
   }

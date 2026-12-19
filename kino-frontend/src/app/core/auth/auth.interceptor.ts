@@ -119,6 +119,7 @@ function isPublicRead(request: HttpRequest<unknown>): boolean {
   return pathname === '/api/reviews'
     || pathname === '/api/reviews/recent'
     || pathname === '/api/home/landing'
+    || /^\/api\/ratings\/[^/]+\/\d+\/summary$/.test(pathname)
     || /^\/api\/(movies|tv|search|person)(\/|$)/.test(pathname);
 }
 

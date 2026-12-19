@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.Setter;
 import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbGenreDto;
+import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbProductionCountryDto;
+import mk.ukim.finki.wp.kino.dto.tmdb.details.misc.TmdbSpokenLanguageDto;
 
 import java.util.List;
 
@@ -26,5 +28,11 @@ public class TmdbMovieDetailsDto {
     private String status;
     @JsonProperty("original_language")
     private String originalLanguage;
+    @JsonProperty("imdb_id")
+    private String imdbId;
     private List<TmdbGenreDto> genres;
+    @JsonProperty("spoken_languages")
+    private List<TmdbSpokenLanguageDto> spokenLanguages;
+    @JsonProperty("production_countries")
+    private List<TmdbProductionCountryDto> productionCountries;
 }

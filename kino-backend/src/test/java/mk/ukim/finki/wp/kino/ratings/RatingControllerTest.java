@@ -4,8 +4,10 @@ import mk.ukim.finki.wp.kino.auth.security.JwtAuthenticationFilter;
 import mk.ukim.finki.wp.kino.config.SecurityConfig;
 import mk.ukim.finki.wp.kino.config.TestSecurityConfig;
 import mk.ukim.finki.wp.kino.dto.api.MediaItemType;
+import mk.ukim.finki.wp.kino.exception.BadRequestException;
 import mk.ukim.finki.wp.kino.ratings.controller.RatingController;
 import mk.ukim.finki.wp.kino.ratings.dto.RateItemRequest;
+import mk.ukim.finki.wp.kino.ratings.dto.RatingSummaryDto;
 import mk.ukim.finki.wp.kino.user.entity.Rating;
 import mk.ukim.finki.wp.kino.user.security.KinoUserPrincipal;
 import org.junit.jupiter.api.Test;
@@ -20,6 +22,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -43,6 +47,9 @@ class RatingControllerTest {
 
     @MockitoBean
     private RatingService ratingService;
+
+    @MockitoBean
+    private RatingSummaryService ratingSummaryService;
 
     @MockitoBean
     private CacheManager cacheManager;
@@ -114,6 +121,41 @@ class RatingControllerTest {
         mockMvc.perform(get("/api/ratings/count").with(authentication(principal())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.count").value(12));
+    }
+
+    @Test
+    void summary_returnsPublicAggregateWithEveryBucket() throws Exception {
+        Map<Integer, Long> distribution = new LinkedHashMap<>();
+        for (int score = 1; score <= 10; score++) distribution.put(score, 0L);
+        distribution.put(8, 2L);
+        distribution.put(10, 1L);
+        when(ratingSummaryService.summary(MediaItemType.MOVIE, 550L))
+                .thenReturn(new RatingSummaryDto(4.3, 3, 4, 2, distribution));
+
+        mockMvc.perform(get("/api/ratings/MOVIE/550/summary"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.averageStars").value(4.3))
+                .andExpect(jsonPath("$.totalRatings").value(3))
+                .andExpect(jsonPath("$.totalWatches").value(4))
+                .andExpect(jsonPath("$.totalLikes").value(2))
+                .andExpect(jsonPath("$.distribution['1']").value(0))
+                .andExpect(jsonPath("$.distribution['8']").value(2))
+                .andExpect(jsonPath("$.distribution['10']").value(1));
+
+        verify(ratingSummaryService).summary(MediaItemType.MOVIE, 550L);
+    }
+
+    @Test
+    void summary_rejectsNonPositiveIdsAndInvalidMediaTypes() throws Exception {
+        mockMvc.perform(get("/api/ratings/MOVIE/0/summary"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/ratings/PERSON/550/summary"))
+                .andExpect(status().isBadRequest());
+
+        when(ratingSummaryService.summary(MediaItemType.EPISODE, 1396L))
+                .thenThrow(new BadRequestException("mediaType must be MOVIE or TV"));
+        mockMvc.perform(get("/api/ratings/EPISODE/1396/summary"))
+                .andExpect(status().isBadRequest());
     }
 
     private static Rating rating(long id, int score) {

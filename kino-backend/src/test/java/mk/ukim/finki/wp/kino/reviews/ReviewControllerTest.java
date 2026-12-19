@@ -135,6 +135,8 @@ class ReviewControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalResults").value(1))
                 .andExpect(jsonPath("$.items[0].authorDisplayName").value("Riste"))
+                .andExpect(jsonPath("$.items[0].score").value(9))
+                .andExpect(jsonPath("$.items[0].ratingStars").value(4.5))
                 .andExpect(jsonPath("$.summary.averageScore").value(9.0));
     }
 

@@ -9,7 +9,7 @@
     'border-rose-500/50 bg-rose-500/20 text-rose-300 hover:bg-rose-500/30': favorite(),
     'border-white/10 bg-white/10 text-gray-100 backdrop-blur-sm hover:border-white/20 hover:bg-white/15': !favorite()
   }"
-  [disabled]="busy()"
+  [disabled]="busy() || disabled"
   [attr.aria-pressed]="favorite()"
   [attr.aria-label]="ariaLabel()"
   [attr.title]="error() || ariaLabel()"

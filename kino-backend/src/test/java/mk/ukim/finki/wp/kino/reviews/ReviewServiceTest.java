@@ -62,6 +62,7 @@ class ReviewServiceTest {
         assertEquals(3L, dto.getId());
         assertEquals("Watched on a rainy night.", dto.getBody());
         assertEquals(9, dto.getScore());
+        assertEquals(4.5, dto.getRatingStars());
         assertEquals(LocalDate.of(2026, 12, 17), dto.getWatchedOn());
         assertTrue(dto.isMine());
         assertEquals("Riste", dto.getAuthorDisplayName());
@@ -78,6 +79,7 @@ class ReviewServiceTest {
         assertEquals(LocalDate.now(), dto.getWatchedOn());
         assertTrue(dto.isRewatch());
         assertNull(dto.getScore());
+        assertNull(dto.getRatingStars());
     }
 
     @Test

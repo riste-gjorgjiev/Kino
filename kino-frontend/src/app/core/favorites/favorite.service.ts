@@ -1,9 +1,8 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, map, switchMap, tap } from 'rxjs';
+import { Observable, map, tap, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { FavoriteEntryDto, PersonalTarget, personalKey } from '../models/personal.models';
-import { PagedResponseDto } from '../models/paged-response.dto';
 
 /**
  * The signed-in user's favorites, kept as a set of keys so every toggle on a page
@@ -18,6 +17,7 @@ export class FavoriteService {
   private readonly serverCount = signal<number | null>(null);
   private readonly countInFlight = signal(false);
   private countGeneration = 0;
+  private generation = 0;
 
   readonly count = computed(() => this.serverCount() ?? this.keysState().size);
   readonly countLoaded = computed(() => this.serverCount() !== null || this.countInFlight());
@@ -44,6 +44,7 @@ export class FavoriteService {
   }
 
   reset(): void {
+    this.generation++;
     this.countGeneration++;
     this.countInFlight.set(false);
     this.keysState.set(new Set());
@@ -69,46 +70,27 @@ export class FavoriteService {
   }
 
   add(target: PersonalTarget): Observable<FavoriteEntryDto> {
+    const generation = this.generation;
     return this.http
       .put<FavoriteEntryDto>(`${environment.apiUrl}/favorites`, targetBody(target))
-      .pipe(tap(entry => this.seed(target, true, entry.id)));
+      .pipe(tap(entry => {
+        if (generation === this.generation) this.seed(target, true, entry.id);
+      }));
   }
 
-  /**
-   * Removes a favorite. The id is known for anything favorited this session; for a
-   * title that was already favorited on load, the list is fetched once to learn it.
-   */
+  /** Removes a favorite using the id supplied by details or batch hydration. */
   remove(target: PersonalTarget): Observable<void> {
     const id = this.ids().get(personalKey(target));
-    if (id != null) {
-      return this.deleteById(id, target);
+    if (id == null) {
+      return throwError(() => new Error('Favorite item id is unknown; hydrate the target first'));
     }
-    return this.fetchAll(1).pipe(switchMap(() => this.remove(target)));
-  }
-
-  private deleteById(id: number, target: PersonalTarget): Observable<void> {
+    const generation = this.generation;
     return this.http
       .delete<void>(`${environment.apiUrl}/favorites/${id}`)
       .pipe(
-        tap(() => this.seed(target, false)),
-        map(() => undefined),
-      );
-  }
-
-  /** Pages through the user's favorites so their ids are known for removal. */
-  private fetchAll(page: number): Observable<void> {
-    return this.http
-      .get<PagedResponseDto<FavoriteEntryDto>>(`${environment.apiUrl}/favorites`, { params: { page: String(page) } })
-      .pipe(
-        tap(response => {
-          for (const entry of response.items) {
-            this.seed(targetOfEntry(entry), true, entry.id);
-          }
+        tap(() => {
+          if (generation === this.generation) this.seed(target, false);
         }),
-        switchMap(response => (page < response.totalPages ? this.fetchAll(page + 1) : new Observable<void>(s => {
-          s.next();
-          s.complete();
-        }))),
         map(() => undefined),
       );
   }

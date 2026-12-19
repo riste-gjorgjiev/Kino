@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -33,4 +34,6 @@ public interface WatchlistItemRepository extends JpaRepository<WatchlistItem, Lo
 
     List<WatchlistItem> findByUserIdAndItemTypeAndTmdbIdAndSeasonNumber(
             Long userId, MediaItemType itemType, Long tmdbId, Integer seasonNumber);
+
+    List<WatchlistItem> findByUserIdAndTmdbIdInOrderByIdAsc(Long userId, Collection<Long> tmdbIds);
 }

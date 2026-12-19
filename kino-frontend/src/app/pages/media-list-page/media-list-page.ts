@@ -15,7 +15,8 @@ import {
   isBrowseFiltered,
   normalizeBrowseQuery,
 } from '../../core/models/browse.models';
-import { toStars } from '../../core/models/personal.models';
+import { PersonalTarget, personalTargetForCard, toStars } from '../../core/models/personal.models';
+import { PersonalService } from '../../core/personal/personal.service';
 import { BrowseFilterBarComponent } from '../../shared/browse-filter-bar/browse-filter-bar.component';
 import { SearchAutocompleteComponent } from '../../shared/search-autocomplete/search-autocomplete.component';
 import { MediaCardComponent } from '../../shared/media-card/media-card.component';
@@ -52,6 +53,7 @@ export class MediaListPage {
   readonly stars = [1, 2, 3, 4, 5];
 
   private currentQueryParams: Record<string, string | number | null> = {};
+  private readonly personal = inject(PersonalService);
   private readonly destroyRef = inject(DestroyRef);
   private browseRequest = 0;
   private recentRequest = 0;
@@ -167,6 +169,7 @@ export class MediaListPage {
       next: response => {
         if (request !== this.browseRequest) return;
         this.items = response.items ?? [];
+        this.hydrateItems(this.items);
         this.totalPages = Math.max(0, response.totalPages);
         this.totalResults = response.totalResults ?? this.items.length;
         this.loading = false;
@@ -250,6 +253,20 @@ export class MediaListPage {
   starFill(star: number, score: number | null): number {
     if (score === null) return 0;
     return Math.min(1, Math.max(0, toStars(score) - (star - 1)));
+  }
+
+  retryHydration(target: PersonalTarget): void {
+    this.personal.hydrateMany([target])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
+  }
+
+  private hydrateItems(items: MediaCardDto[]): void {
+    const targets = items.map(personalTargetForCard)
+      .filter((target): target is PersonalTarget => target !== null);
+    this.personal.hydrateMany(targets)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe();
   }
 
   private applyRoute(data: Record<string, unknown>, params: ParamMap): void {

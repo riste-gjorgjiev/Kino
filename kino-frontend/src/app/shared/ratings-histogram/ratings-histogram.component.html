@@ -1,0 +1,116 @@
+<section
+  class="ratings-histogram surface-card w-full min-w-0 p-4"
+  [attr.aria-labelledby]="id + '-title'"
+>
+  <h2 [id]="id + '-title'" class="text-sm font-semibold tracking-tight text-gray-100">
+    Community ratings
+  </h2>
+
+  @if (loading) {
+    <div
+      class="ratings-loading mt-3 flex items-center gap-2 rounded-lg border border-white/8 bg-white/[0.03] px-3 py-2 text-xs text-gray-400"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="h-2 w-2 animate-pulse rounded-full bg-violet-400" aria-hidden="true"></span>
+      <span>Loading community ratings…</span>
+    </div>
+  }
+
+  @if (error) {
+    <div
+      class="ratings-error mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-rose-500/20 bg-rose-500/10 p-3"
+      role="alert"
+    >
+      <p class="min-w-0 flex-1 text-xs leading-relaxed text-rose-300">{{ error }}</p>
+      <button
+        type="button"
+        class="retry-button inline-flex min-h-11 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/10 px-3 py-2 text-xs font-medium text-gray-100 transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+        (click)="retry.emit()"
+      >
+        Retry
+      </button>
+    </div>
+  }
+
+  @if (summary; as data) {
+    @if (data.totalRatings > 0) {
+      <div class="ratings-content mt-4 min-w-0">
+        <div class="flex items-end justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-[10px] font-medium uppercase tracking-wide text-gray-500">Average</p>
+            <div
+              class="average-rating mt-1 inline-flex items-baseline text-amber-400"
+              role="img"
+              [attr.aria-label]="averageDescription"
+            >
+              <span class="average-number text-3xl font-bold leading-none tracking-tight text-gray-100">
+                {{ averageLabel }}
+              </span>
+              <span class="average-star ml-1 text-2xl leading-none" aria-hidden="true">★</span>
+            </div>
+          </div>
+          <p class="total-ratings pb-0.5 text-right text-xs font-medium text-gray-300">
+            {{ data.totalRatings }} {{ data.totalRatings === 1 ? 'rating' : 'ratings' }}
+          </p>
+        </div>
+
+        <div class="secondary-stats mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-500">
+          <span>{{ data.totalWatches }} {{ data.totalWatches === 1 ? 'watch' : 'watches' }}</span>
+          <span aria-hidden="true">·</span>
+          <span>{{ data.totalLikes }} {{ data.totalLikes === 1 ? 'like' : 'likes' }}</span>
+        </div>
+
+        <div
+          class="rating-chart mt-2 min-w-0 pt-8"
+          role="group"
+          aria-label="Community rating distribution"
+        >
+          <div class="rating-buckets" role="list" aria-label="Rating buckets from 0.5 to 5 stars">
+            @for (bucket of buckets; track bucket.score) {
+              <div
+                class="rating-bucket"
+                role="listitem"
+                [attr.data-score]="bucket.score"
+                [attr.data-count]="bucket.count"
+                (mouseenter)="showTooltip(bucket.score)"
+                (mouseleave)="hideTooltip(bucket.score)"
+              >
+                <span
+                  [id]="tooltipId(bucket.score)"
+                  class="rating-tooltip"
+                  role="tooltip"
+                  [class.is-visible]="activeBucket() === bucket.score"
+                >
+                  {{ countLabel(bucket.count) }}
+                </span>
+                <div
+                  class="rating-bar-track"
+                  tabindex="0"
+                  role="img"
+                  [attr.aria-label]="bucketDescription(bucket)"
+                  [attr.aria-describedby]="tooltipId(bucket.score)"
+                  (focus)="showTooltip(bucket.score)"
+                  (blur)="hideTooltip(bucket.score)"
+                >
+                  <span
+                    class="rating-bar"
+                    [class.is-zero]="bucket.count === 0"
+                    [style.height.%]="bucket.height"
+                    aria-hidden="true"
+                  ></span>
+                </div>
+                <span class="rating-label" aria-hidden="true">{{ bucket.label }}</span>
+                <span class="sr-only">{{ bucketDescription(bucket) }}</span>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    } @else if (data.totalRatings === 0 && !loading && !error) {
+      <p class="ratings-empty mt-4 rounded-lg border border-dashed border-white/10 px-3 py-6 text-center text-sm text-gray-400">
+        No Kino ratings yet
+      </p>
+    }
+  }
+</section>

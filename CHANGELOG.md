@@ -6,8 +6,12 @@ Notable changes to Kino. Format loosely follows [Keep a Changelog](https://keepa
 
 ### Added
 
+- **Phase 3.5 S5 — Letterboxd-style details and poster actions:** responsive three-column movie/TV details, full-bleed backdrops, linked cast/crew metadata tabs, guest/member action panels, public 10-bar community ratings histograms, and reusable keyboard/touch poster quick-actions with optimistic rollback.
+- Public exact-target `GET /api/ratings/{mediaType}/{tmdbId}/summary` with average stars, all ten rating buckets, diary-based watch counts and Likes. Episode activity is deliberately excluded from parent TV totals.
+- Private `POST /api/personal/batch` for up to 50 full targets, returning authoritative personal state and row IDs through five bulk reads without TMDB calls and with `Cache-Control: no-store`. Collection-level hydration prevents N+1 card requests, post-log saves revalidate only their target, and late responses are session/mutation guarded.
+- Full detail metadata: complete cast, ordered Director/Writer/Creator/Cinematography/Composer groups with person links, spoken languages, production countries, and IMDb IDs (TV aggregate credits and external IDs included). Reviews expose display-ready `ratingStars` while retaining raw `score` for edits.
 - **Phase 3.5 S4 — watched and unified logging:** V6 `watched_items` current markers with legacy backfill, typed `REVIEW`/`WATCH` diary entries, idempotent watched APIs, lightweight personal hydration, and atomic `POST /api/logs`.
-- Root **Review or log...** modal for movie/TV details and episode rows: title search and hydration, watched date, rewatch, draft half-stars, Like, optional review, accessible focus handling, and mobile/error/double-submit coverage. No navbar LOG or S5 poster actions.
+- Root **Review or log...** modal for movie/TV details and episode rows: title search and hydration, watched date, rewatch, draft half-stars, Like, optional review, accessible focus handling, and mobile/error/double-submit coverage. No navbar LOG; poster quick-actions arrived separately in S5.
 - `personal.watched` and `personal.logCount` on movie/TV/episode state, with batch episode enrichment outside public caches. Unmarking preserves history; direct ratings mark watched and remove from Watchlist without rewriting the actual watch date.
 - Profile page: private `/profile` with a stats strip (watchlist, favorites, ratings, reviews, average score) and four URL-linked tabs paged from the existing endpoints; `GET /api/profile/summary` supplies the counts.
 - Reviews: `reviews` log table (Flyway `V5`) allowing many dated entries per title, each with text, an optional 1–10 score, a changeable watched date and a rewatch flag; `POST`/`PUT`/`DELETE /api/reviews`, plus `GET /api/reviews` (page + average) and `GET /api/reviews/mine`.
@@ -50,6 +54,7 @@ Notable changes to Kino. Format loosely follows [Keep a Changelog](https://keepa
 
 ### Changed
 
+- Detail, episode and poster Watch/Like/Watchlist/Rating controls now share keyed personal state and one per-target write coordinator. Removals use batch-provided IDs rather than recursive list fetches, and active community summaries refresh only after relevant exact-target writes.
 - Invalid enum/typed query parameters now return 400 (`ApiErrorDto` with `fieldErrors`) instead of 500.
 - Frontend tests run with a pinned `localStorage` setup file, so the suite no longer depends on the Node version.
 
@@ -81,6 +86,8 @@ Notable changes to Kino. Format loosely follows [Keep a Changelog](https://keepa
 
 ### Fixed
 
+- Captured removal row IDs before optimistic updates clear local state, preventing failed favorite/watchlist/rating DELETEs. Centralized post-log reconciliation avoids duplicate event seeds and refreshes row IDs after atomic saves. Paginated Watchlist reads no longer erase valid keys hydrated elsewhere, and late batch/action responses cannot reseed a signed-out session.
+- Trailer modal now restores focus and scroll state and traps keyboard focus; detail tabs, histogram tooltips and poster popovers support keyboard and touch input.
 - HTTP error handling and DTO nullability in the frontend (`posterUrl`, `rating`, `date`).
 - Hermetic backend tests that no longer depend on a real `.env`.
 

@@ -24,7 +24,7 @@ public class ReviewDto {
     private Long authorId;
     private String authorDisplayName;
     private String body;
-    /** Optional 1–10 score. */
+    /** Optional 1–10 score, retained for write/read compatibility. */
     private Integer score;
     private LocalDate watchedOn;
     private boolean rewatch;
@@ -44,5 +44,10 @@ public class ReviewDto {
                      Integer seasonNumber, Integer episodeNumber) {
         this(id, itemType, mediaType, tmdbId, authorId, authorDisplayName, body, score, watchedOn, rewatch,
                 createdAt, updatedAt, mine, detailId, seasonNumber, episodeNumber, null);
+    }
+
+    /** Display-ready 0.5–5.0 stars; null when the review has no score. */
+    public Double getRatingStars() {
+        return score == null ? null : score / 2.0;
     }
 }

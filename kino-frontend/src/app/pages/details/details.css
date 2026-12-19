@@ -1,1 +1,198 @@
-/* Detail layout and cinematic treatments use Tailwind utilities. */
+:host {
+  display: block;
+}
+
+.detail-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100vh;
+  background: #0b0e14;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: min(76vh, 780px);
+  min-height: 540px;
+  pointer-events: none;
+}
+
+.backdrop > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  opacity: 0.72;
+}
+
+.backdrop-radial,
+.backdrop-bottom {
+  position: absolute;
+  inset: 0;
+}
+
+.backdrop-radial {
+  background: radial-gradient(ellipse at 52% 28%, transparent 0%, rgb(11 14 20 / 0.2) 42%, #0b0e14 100%);
+}
+
+.backdrop-bottom {
+  background: linear-gradient(0deg, #0b0e14 0%, rgb(11 14 20 / 0.94) 20%, rgb(11 14 20 / 0.18) 72%, rgb(11 14 20 / 0.52) 100%);
+}
+
+.no-backdrop .backdrop {
+  background: radial-gradient(ellipse at 50% 0%, rgb(139 92 246 / 0.16), transparent 65%);
+}
+
+.detail-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(190px, 220px) minmax(0, 1fr) minmax(270px, 300px);
+  grid-template-areas:
+    'left header action'
+    'left center action'
+    'left center histogram';
+  align-items: start;
+  gap: 2rem;
+  padding-top: clamp(5rem, 10vw, 9rem);
+  padding-bottom: 5rem;
+}
+
+.left-column {
+  position: sticky;
+  top: 6rem;
+  grid-area: left;
+  min-width: 0;
+}
+
+.center-header {
+  grid-area: header;
+}
+
+.center-column {
+  grid-area: center;
+}
+
+.action-column {
+  grid-area: action;
+}
+
+.histogram-column {
+  grid-area: histogram;
+}
+
+.community-stats .stat {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  border-radius: 0.625rem;
+  border: 1px solid rgb(255 255 255 / 0.07);
+  background: rgb(20 25 35 / 0.78);
+  padding: 0.625rem 0.25rem;
+  color: #9ca3af;
+  backdrop-filter: blur(8px);
+}
+
+.community-stats .stat strong {
+  color: #f3f4f6;
+  font-size: 0.875rem;
+}
+
+.community-stats .stat span:last-child {
+  overflow: hidden;
+  max-width: 100%;
+  font-size: 9px;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.credit-link {
+  color: #d1d5db;
+  text-decoration: underline;
+  text-decoration-color: rgb(139 92 246 / 0.45);
+  text-underline-offset: 0.2rem;
+}
+
+.credit-link:hover,
+.credit-link:focus-visible {
+  color: #c4b5fd;
+  outline: none;
+}
+
+@media (max-width: 1100px) {
+  .detail-grid {
+    grid-template-columns: 200px minmax(0, 1fr);
+    grid-template-areas:
+      'left header'
+      'left action'
+      'left center'
+      'histogram histogram';
+    gap: 1.5rem;
+  }
+
+  .histogram-column {
+    width: 100%;
+    max-width: 42rem;
+    justify-self: center;
+  }
+}
+
+@media (max-width: 720px) {
+  .backdrop {
+    height: 430px;
+    min-height: 430px;
+  }
+
+  .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'left'
+      'header'
+      'action'
+      'center'
+      'histogram';
+    gap: 1.75rem;
+    padding-top: 3rem;
+    padding-bottom: 6rem;
+  }
+
+  .left-column {
+    position: static;
+    width: 100%;
+    max-width: 17rem;
+    justify-self: center;
+  }
+
+  .center-header {
+    text-align: center;
+  }
+
+  .center-header .overview,
+  .center-header .compact-meta,
+  .center-header .byline {
+    margin-right: auto;
+    margin-left: auto;
+  }
+
+  .center-header .compact-meta {
+    justify-content: center;
+  }
+
+  .histogram-column {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .detail-hero *,
+  .detail-hero *::before,
+  .detail-hero *::after {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+}

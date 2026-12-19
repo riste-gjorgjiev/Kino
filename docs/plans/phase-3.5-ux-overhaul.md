@@ -28,7 +28,7 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
 | **S2** | Public Landing Page & Logged-In Home Split | Cinematic landing page at `/` for guests (live popular backdrop, CTA, 5–6 popular titles, feature showcase); streamlined logged-in Home with Phase 4 social slots marked | ✅ |
 | **S3** | Server-Side Browse Hub (`/films` & `/shows`) | TMDB `/discover` & `/trending` backend integration; single-page Letterboxd Browse hub with Year/Decade, Rating, Popular (week/month/all-time), Genre filters + inline search bar; ditch navbar dropdowns | ✅ |
 | **S4** | Watched Primitive & Unified Log Modal | `V6` Flyway migration (`watched_items` + typed diary entries), auto-watched/watchlist-removal rules, root log modal with title search, watched date, rewatch flag, half-star rating, Like and optional review; details and episode entry points | ✅ |
-| **S5** | Letterboxd-Style Detail Pages & Ratings Histogram | Full-bleed backdrop, 3-column layout, compact right-hand Action Panel (guest CTA vs member controls), tabbed `Cast | Crew | Details | Genres`, community ratings histogram, poster hover quick-actions | ⬜ |
+| **S5** | Letterboxd-Style Detail Pages & Ratings Histogram | Full-bleed backdrop, 3-column layout, compact right-hand Action Panel (guest CTA vs member controls), tabbed `Cast | Crew | Details | Genres`, community ratings histogram, poster hover quick-actions | ✅ |
 | **S6** | Profile Overhaul, Diary View & Bug Fixes | `V7` Flyway migration (`profile_pinned_favorites` 4 slots), fix missing title/poster on Reviews tab, convert Ratings/Watched to dense poster grids, remove email from header, add Diary tab & profile histogram | ⬜ |
 | **S7** | Person Page Progress & Final QA Pass | Watched completion widget (`You've watched X of Y · Z%`) + role/media filter on `/person/:id`, mobile nav alignment, clean `docker compose down -v` migration check & E2E pass | ⬜ |
 
@@ -205,7 +205,7 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
 
 ---
 
-### Step 5 — Letterboxd-Style Detail Pages, Ratings Histogram & Poster Hover Actions ⬜
+### Step 5 — Letterboxd-Style Detail Pages, Ratings Histogram & Poster Hover Actions ✅
 
 **Goal:** Restructure movie & TV detail pages into Letterboxd’s high-signal 3-column layout and add quick-action overlays to poster cards.
 
@@ -216,9 +216,11 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
     - `totalRatings` (long)
     - `totalWatches` (long, from `REVIEW` + `WATCH` diary entries; `watched_items` contains only current markers and must not be used as an event count)
     - `totalLikes` (long, from `favorite_items`)
-    - `distribution`: map of half-star buckets `1..10` → count (for the 10-bar histogram).
-- **Detail Metadata Enrichment:** Ensure `MediaDetailsDto` exposes `crew` grouped by key roles (`Director`, `Writer`, `Creator`, `Cinematography`, `Composer`), `runtime`, `spokenLanguages`, `productionCountries`, and `imdbId` (for external IMDb/TMDB links).
-- **Reviews List Enrichment:** Ensure `GET /api/reviews/{mediaType}/{tmdbId}` returns author username, rating (converted to `0.5–5.0`), `watchedOn`, `rewatch`, `createdAt`, and `body`.
+    - `distribution`: map of half-star buckets `1..10` → count (for the 10-bar histogram), including zero buckets.
+  - **Exact-target rule:** movie/TV queries also require null season/episode keys. TV episode ratings, Likes and diary entries never roll into the parent show summary. The aggregate is public but uncached and never calls TMDB.
+- **Batch Personal Hydration:** private `POST /api/personal/batch` accepts at most 50 full targets and returns each target's authoritative `personal` plus nullable `watchlistItemId`, `favoriteItemId` and `ratingId`. Five bulk reads and exact in-memory target matching avoid HTTP/database N+1 and list-page removal walks; no snapshots or TMDB calls are made.
+- **Detail Metadata Enrichment:** `MediaDetailsDto` exposes full cast and `crew` grouped in stable order (`Director`, `Writer`, `Creator`, `Cinematography`, `Composer`) with person IDs, `runtimeMinutes`, `spokenLanguages`, `productionCountries`, and nullable `imdbId`. TV uses aggregate credits and `external_ids`; missing metadata remains nullable/empty rather than breaking the page.
+- **Reviews List Enrichment:** the existing `GET /api/reviews?mediaType=...&tmdbId=...` collection returns `authorDisplayName`, raw `score` for edit compatibility, display-ready nullable `ratingStars` (`score / 2.0`), `watchedOn`, `rewatch`, `createdAt`, and `body`. Public lists remain `REVIEW`-only.
 
 #### Frontend — Detail Page Layout (`/movies/details/:id` & `/tv/details/:id`)
 - **Top Full-Bleed Backdrop:** Tall atmospheric backdrop image with radial/bottom dark fade.
@@ -249,13 +251,16 @@ Transform Kino from a TMDB-style dark dashboard into a **Letterboxd-inspired, pu
 - Dense 2:3 poster with subtle border hover highlight and title tooltip (`Title (Year)`).
 - **Hover Quick-Action Overlay (logged-in users only):**
   - Compact bottom-center pill on the poster with: **Watched eye**, **Like heart**, and **`···` popover** (5-star quick rate, `Review or log...`, `Add to watchlist`, disabled `Add to lists...`).
-  - Optimistically updates state with rollback on error.
+  - Optimistically updates state with rollback on error. Collection owners hydrate visible targets in bounded batches; cards never issue their own requests. Unknown/loading state disables toggles rather than treating it as false, and row IDs are captured before optimistic removal. Shared controls use the same per-target write coordinator.
+- **Keyboard & Touch:** Actions appear on hover and `focus-within`; a disclosure popover supports Escape/outside-close and focus restoration, uses the native top layer where available, and does not trigger carousel swipes or poster navigation.
 - **Guest Hover:** Clean border highlight + title tooltip only (no broken auth buttons).
 
 #### Acceptance Criteria
-- [ ] Logged-out visitors see full movie/TV descriptions, cast/crew tabs, trailers, ratings histogram, and public reviews, with a single Sign In CTA in the right Action Panel and no editable controls.
-- [ ] Logged-in users can Watch, Like, Watchlist, Rate, or open `+ LOG` directly from the right Action Panel or any poster hover overlay.
-- [ ] Ratings histogram accurately updates after a user submits or changes their rating.
+- [x] Logged-out visitors see full movie/TV descriptions, cast/crew tabs, trailers, ratings histogram, and public reviews, with a single Sign In CTA in the right Action Panel and no editable controls.
+- [x] Logged-in users can Watch, Like, Watchlist, Rate, or open `+ LOG` directly from the right Action Panel or any poster hover overlay.
+- [x] Ratings histogram accurately updates after a user submits or changes their rating.
+
+**S5 verification (2026-12-19):** 401 backend tests, 356 frontend unit tests and 27 Playwright flows pass, along with Angular production and Docker builds (only the non-blocking 500 kB initial-bundle warning; the configured error budget is 1 MB). Coverage includes exact-target/episode isolation, diary-versus-marker watch counts, 50/51 batch chunking, row-ID removal, post-log ID revalidation, optimistic rollback, pending-write gates, guest/member layouts, keyboard tabs/popovers and 375px touch flows. Eight summary/batch integration tests also passed on disposable PostgreSQL 18, followed by a fresh V1–V6 Flyway boot with Hibernate validation. No Flyway migration was required for S5.
 
 ---
 

@@ -46,16 +46,13 @@ describe('FavoriteService', () => {
     expect(service.isFavorite({ mediaType: 'MOVIE', tmdbId: 550 })).toBe(false);
   });
 
-  it('looks up the id from the list before removing a title seeded without one', async () => {
+  it('rejects removal without a hydrated id instead of walking list pages', async () => {
     service.seed({ mediaType: 'MOVIE', tmdbId: 550 }, true);
 
     const removed = firstValueFrom(service.remove({ mediaType: 'MOVIE', tmdbId: 550 }));
-    http.expectOne(req => req.url === `${environment.apiUrl}/favorites`)
-      .flush({ page: 1, totalPages: 1, items: [movie], totalResults: 1 });
-    const request = http.expectOne(`${environment.apiUrl}/favorites/42`);
-    expect(request.request.method).toBe('DELETE');
-    request.flush(null);
-    await removed;
+    await expect(removed).rejects.toThrow('Favorite item id is unknown');
+    http.expectNone(req => req.url === `${environment.apiUrl}/favorites`);
+    expect(service.isFavorite({ mediaType: 'MOVIE', tmdbId: 550 })).toBe(true);
   });
 
   it('tracks a server count and forgets it on reset', () => {

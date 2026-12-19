@@ -33,7 +33,10 @@ It uses **Spring Boot (Java)** for the backend and **Angular** for the frontend,
 **Backend**
 - PostgreSQL + Flyway persistence for users, refresh tokens, watchlist, favorites, ratings, reviews and current watched markers; JWT auth
 - V6 watched/diary model: idempotent watched markers, review-less `WATCH` diary entries, public `REVIEW` entries, legacy backfill and atomic `POST /api/logs`
+- Public exact-target community summaries (`GET /api/ratings/{mediaType}/{tmdbId}/summary`) with half-star distribution, average, diary-based watch counts and Likes; TV episode activity is excluded from show totals
+- Private 50-target batch personal hydration (`POST /api/personal/batch`) with authoritative state and watchlist/favorite/rating row IDs, without TMDB calls or viewer data in public caches
 - Episode-aware personal state (`watched`, `logCount`, watchlist, favorite and rating) with viewer-specific enrichment outside public TMDB caches
+- Full detail metadata: complete cast, grouped crew with person links, languages, production countries and movie/TV IMDb identifiers (TV via external IDs)
 - TMDB API client abstraction (`TmdbClient`)
 - Unified API DTOs — no TMDB leakage to the frontend
 - Film & TV endpoints: trending, popular, top-rated, upcoming (films), on-the-air (TV)
@@ -53,11 +56,13 @@ It uses **Spring Boot (Java)** for the backend and **Angular** for the frontend,
 - Browse Hub (`/films`, `/shows`) with server-side filters, accessible filter pills, weekly hero, recent reviews, and URL-driven pagination
 - Filter & sort controls with URL synchronisation
 - Search page with All / Films / TV tabs and per-tab pagination
-- Details page: backdrop hero, poster, tagline, overview, genres, rating, runtime/status, cast, video gallery with trailer modal, keyword chips, and a "More Like This" carousel
+- Letterboxd-style details: full-bleed backdrop, responsive three-column grid, sticky poster/community stats, linked credits, accessible Cast/Crew/Details/Genres tabs, external links, and a public 10-bar ratings histogram
+- Guest read-only action panel and member Watch/Like/Watchlist/Rate/Clear/Log/Share controls backed by shared hydrated state and optimistic rollback
 - TV details season selector and episode guide (episode codes, air dates, runtimes, ratings)
 - Watchlist page (`/watchlist`) with type filter, sorting, pagination and removal; nav entry with saved count
 - Favorites (heart toggle) and 1–10 ratings shown as five half-stars, on details pages and episode rows; direct ratings also mark watched and remove from Watchlist
 - Watched eye toggles and a root **Review or log...** modal with title search, watched date, rewatch, half-star rating, Like and optional review; movie/TV/episode personal state and navbar counts stay synchronized
+- Reusable poster quick-actions with batch-hydrated active states, quick rating, Like/Watch/Watchlist, root log handoff, keyboard/touch popovers and optimistic rollback
 - Review log on details pages: many dated entries per title with optional score and rewatch flag; review-less diary entries stay out of public review feeds
 - Private profile page with activity counts and watchlist / favorites / ratings / reviews tabs
 - Loading / empty / error states on every page
@@ -85,11 +90,14 @@ Kino/
 │       ├── pages/                # home, media-list-page, search, details
 │       ├── shared/               # media-card, media-carousel, filter-controls,
 │       │                         # video-*, keyword-section, trailer-modal,
-│       │                         # season-episode-guide
+│       │                         # season-episode-guide, detail-metadata-tabs,
+│       │                         # detail-action-panel, ratings-histogram,
+│       │                         # media-poster-card
 │       ├── core/models/          # DTOs mirroring the backend API
 │       ├── core/watched/         # watched state and APIs
 │       ├── core/logs/            # atomic log API and root modal state
-│       ├── core/personal/        # shared viewer-state hydration
+│       ├── core/personal/        # batch viewer-state hydration and write coordination
+│       ├── core/ratings/         # personal ratings and public community summaries
 │       ├── kino-api.service.ts   # HttpClient wrapper
 │       └── app.routes.ts
 │
@@ -152,7 +160,7 @@ Backend tests are hermetic and do not require a TMDB key. The E2E suite mocks th
 ## 📌 Notes
 
 - The project intentionally separates TMDB DTOs from API DTOs to keep the frontend independent of TMDB's data format.
-- JWT authentication guards writes and private reads; accounts, sessions, saved titles, ratings, reviews, diary entries and current watched markers live in PostgreSQL. Public discovery remains anonymous, with `personal: null` for guests.
+- JWT authentication guards writes and private reads; accounts, sessions, saved titles, ratings, reviews, diary entries and current watched markers live in PostgreSQL. Public discovery and exact-target community summaries remain anonymous, with `personal: null` for guests. Batch personal hydration is private and never stored in public TMDB caches.
 
 ## 📄 License
 

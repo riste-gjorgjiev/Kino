@@ -9,7 +9,7 @@
     'border-violet-500/50 bg-violet-600 text-white hover:bg-violet-500': saved(),
     'border-white/10 bg-white/10 text-gray-100 backdrop-blur-sm hover:border-white/20 hover:bg-white/15': !saved()
   }"
-  [disabled]="busy()"
+  [disabled]="busy() || disabled"
   [attr.aria-pressed]="saved()"
   [attr.aria-label]="ariaLabel()"
   [attr.title]="error() || ariaLabel()"

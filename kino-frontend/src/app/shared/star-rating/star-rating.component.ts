@@ -1,58 +1,50 @@
-import { Component, EventEmitter, Input, OnInit, Output, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
-import { RatingService } from '../../core/ratings/rating.service';
 import { describeError } from '../../core/forms/describe-error';
-import { PersonalTarget, toScore, toStars } from '../../core/models/personal.models';
+import { PersonalTarget, toStars } from '../../core/models/personal.models';
+import { PersonalService } from '../../core/personal/personal.service';
+import { PersonalActionsService } from '../../core/personal/personal-actions.service';
 
 /** One clickable half of a star: `value` is the score (1–10) that half stands for. */
 interface StarHalf {
   star: number;
   value: number;
-  /** Left half or right half of the star. */
   side: 'left' | 'right';
 }
 
-/**
- * Five-half-star rating control. The backend stores a 1–10 score; this control only
- * translates. Clicking the half that is already chosen clears the rating.
- */
+/** Five stars with ten half-step buttons and an explicit clear action. */
 @Component({
   selector: 'app-star-rating',
   templateUrl: './star-rating.component.html',
   styleUrl: './star-rating.component.css',
 })
-export class StarRatingComponent implements OnInit {
+export class StarRatingComponent {
   @Input({ required: true }) target!: PersonalTarget;
   @Input() initialScore: number | null = null;
+  @Input() disabled = false;
   @Output() ratingChanged = new EventEmitter<number | null>();
 
-  /** Five stars; each exposes its lower and upper half as separate buttons. */
   readonly stars = [1, 2, 3, 4, 5];
-  readonly halves = this.stars.flatMap(
-    star => [
-      { star, value: star * 2 - 1, side: 'left' },
-      { star, value: star * 2, side: 'right' },
-    ] as StarHalf[],
-  );
+  readonly halves = this.stars.flatMap(star => [
+    { star, value: star * 2 - 1, side: 'left' },
+    { star, value: star * 2, side: 'right' },
+  ] as StarHalf[]);
 
   private readonly auth = inject(AuthService);
-  private readonly ratings = inject(RatingService);
+  private readonly personal = inject(PersonalService);
+  private readonly actions = inject(PersonalActionsService);
   private readonly router = inject(Router);
 
-  readonly score = signal<number | null>(null);
-  /** Score under the pointer/focus, for the preview fill. */
+  readonly score = computed(() => {
+    if (!this.target) return this.initialScore;
+    const state = this.personal.state(this.target);
+    return state ? state.rating : this.initialScore;
+  });
+  readonly busy = computed(() => this.target ? this.actions.isPending(this.target) : false);
   readonly hover = signal<number | null>(null);
   readonly error = signal('');
 
-  ngOnInit(): void {
-    this.score.set(this.initialScore);
-    if (this.initialScore != null) {
-      this.ratings.seed(this.target, this.initialScore);
-    }
-  }
-
-  /** Filled portion of a star in stars (0, 0.5 or 1), from preview or stored score. */
   starFill(star: number): number {
     const stars = toStars(this.hover() ?? this.score());
     return Math.min(1, Math.max(0, stars - (star - 1)));
@@ -64,7 +56,7 @@ export class StarRatingComponent implements OnInit {
   }
 
   preview(value: number): void {
-    this.hover.set(value);
+    if (!this.disabled && !this.busy()) this.hover.set(value);
   }
 
   leave(): void {
@@ -76,36 +68,29 @@ export class StarRatingComponent implements OnInit {
       void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
       return;
     }
-    if (this.hover() === null) this.hover.set(value);
-
+    if (this.disabled || this.busy()) return;
     if (this.score() === value) {
       this.clear();
       return;
     }
 
-    const previous = this.score();
     this.error.set('');
-    this.score.set(value);
-
-    this.ratings.rate(this.target, value).subscribe({
+    this.actions.rate(this.target, value).subscribe({
       next: () => this.ratingChanged.emit(value),
-      error: (err: unknown) => {
-        this.score.set(previous);
-        this.error.set(describeError(err, 'Could not save your rating. Please try again.'));
-      },
+      error: (error: unknown) => this.error.set(describeError(error, 'Could not save your rating. Please try again.')),
     });
   }
 
   clear(): void {
-    const previous = this.score();
+    if (!this.auth.isAuthenticated()) {
+      void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url } });
+      return;
+    }
+    if (this.disabled || this.busy() || this.score() == null) return;
     this.error.set('');
-    this.score.set(null);
-    this.ratings.clear(this.target).subscribe({
+    this.actions.clearRating(this.target).subscribe({
       next: () => this.ratingChanged.emit(null),
-      error: (err: unknown) => {
-        this.score.set(previous);
-        this.error.set(describeError(err, 'Could not clear your rating. Please try again.'));
-      },
+      error: (error: unknown) => this.error.set(describeError(error, 'Could not clear your rating. Please try again.')),
     });
   }
 }

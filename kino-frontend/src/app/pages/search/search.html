@@ -64,7 +64,7 @@
   } @else {
     <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 md:gap-5 lg:grid-cols-5">
       @for (item of currentItems; track item.mediaType + '-' + item.id) {
-        <app-media-card [item]="item" [showType]="true" />
+        <app-media-card [item]="item" [showType]="true" (retryHydration)="retryHydration($event)" />
       }
     </div>
 
